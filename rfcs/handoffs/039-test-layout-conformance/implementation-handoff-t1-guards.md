@@ -1,0 +1,23 @@
+# Developer Handoff — RFC 039, job T1: one rule for "this path is test code", in both source guards
+
+Role and rules as always (commits on `main`, gates chained with `&&` and their exit status tested before commit and push, `git log origin/main..` before every push, wait for CI on each commit, relative `cd`, no tags, no force-push). Governing RFC: [RFC 039](../../accepted/039-test-layout-conformance.md). **No file is moved or renamed in this job**, no version change, no release, no real-window run.
+
+## Why first
+The two source guards (`text_guard_tests/hardcoded_literals.rs::sources`, `text_guard_tests/unused_keys.rs::code_files`) each keep their own copy of a directory walk that recognises test code **by name suffix** (`ui_layout_tests`, `*_tests`, `*_tests.rs`, `test_support.rs`, `tests.rs`). The coming moves put tests in folders named `tests/` with ordinary file names, which those rules do not recognise: the guards would start reading test files as production sources (`unused_keys` would then count a key used only in a test as used, silently). This job makes the recognition one shared, tested rule **before** anything moves, so each later move is checked by it.
+
+## Work
+1. **Before-lists.** On the current tree, make the guards print (a temporary `eprintln!` or a throw-away test, **not committed**) the sorted file lists they scan: `sources()` and `code_files()`. Save both to your scratch folder as the "before" evidence.
+2. **One shared function.** In `crates/app/src/text_guard_tests/`, add a small module (name it `sources.rs`) with `is_test_path(path: &Path) -> bool` and the walk both guards use. A path is test code when **any** component is a directory named `tests`, or a directory named `ui_layout_tests` or ending `_tests` (**transitional**: T3 removes these old names), or the file name is `tests.rs`, ends `_tests.rs`, or is `test_support.rs` (**transitional** for the last two). Both guards call it; each keeps its own extra exclusion (`unused_keys` also skips `message_key.rs`) and its own roots (`unused_keys` also walks `../core/src`). Delete the two private copies of the walk. Behaviour for every existing path must not change.
+3. **Red first** (one commit for the tests, run and shown red, then the rule): a table test of `is_test_path` over synthetic paths, **both layouts**:
+   - test code: `app/tests.rs`, `app/tests/job.rs`, `app/tests/support.rs`, `tests/ui_layout/overflow.rs`, `tests/text_guard/lexer.rs`, `task_queue/tests/zip.rs`, and the old names `app/job_tests.rs`, `ui_layout_tests/overflow.rs`, `app/test_support.rs`, `task_queue/tests.rs`;
+   - not test code: `app/toast.rs`, `app/saved_path.rs`, `ui/drop_zone.rs`, `app/update/download.rs`, a file named `contests.rs`, and a folder named `latest/` (names that merely contain `test`). Use synthetic paths only; create no such file.
+   The new-layout rows must fail against the old rule (show this: run the table test against a copy of the old name rule, or write the test first and watch it fail to compile/assert, and say which).
+4. **Two controls on the real tree** (tests, committed): (a) the walk used by `hardcoded_literals` **includes** `app/toast.rs` and `ui/drop_zone.rs`, and the walk used by `unused_keys` includes those two and at least one file of `core/src` (`services/exporter.rs`); (b) neither walk returns any path that `is_test_path` says is test code (this is the guard on the guards).
+5. **After-lists.** Print the same two lists after the change and compare with the before-lists: **identical** (`diff` empty; paste the empty diff and the two line counts in the report). If they differ, stop and report which file changed sides.
+6. **The silent case, shown not committed.** In a scratch copy (or with a temporary edit you revert), place a file with the **new** layout, `crates/app/src/app/tests/zz_probe.rs`, that mentions a message key which is currently on the unused list; show that with the old rule alone the unused-keys guard would now treat the key as used, and with the shared rule it still does not. Delete the probe; `git status` clean of it. (This is the evidence that the order of the jobs matters.)
+
+## Prohibited
+Moving or renaming any file; changing what either guard reports for the current tree; weakening or removing any assertion; `#[allow]`; new dependencies; edits to `rfcs/` (the architect writes them); a real-window run; version changes, tags, releases, publishing.
+
+## Delivery
+`.git-exclude/review-request/rfc-039-t1-guards/README.md` (report only its path): commits and CI, gates (counts: the total goes up only by the new tests, named), the red proof, the before/after lists and the empty diff, the silent-case evidence, and anything the compiler or a guard surprised you with.

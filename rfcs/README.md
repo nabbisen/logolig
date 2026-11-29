@@ -61,6 +61,7 @@ recommendation; the owner authorizes the plan.
 | [015](./accepted/015-svg-text-and-external-resources.md) | SVG input: text rendering and external resources (phased) | P1 / P2 |
 | [037](./accepted/037-microsoft-store-packaging-automation.md) | Microsoft Store packaging: a guarded version, a Windows build in CI, optional submission | P1 |
 | [023](./accepted/023-flatpak-publication.md) | Flatpak publication (Flathub) | P1 |
+| [039](./accepted/039-test-layout-conformance.md) | Test layout conformance: tests apart from the code, in one place, by one rule, with a guard | P3 |
 ### Proposed (`proposed/`)
 
 | # | Title | Priority |
