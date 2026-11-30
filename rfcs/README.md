@@ -62,6 +62,7 @@ recommendation; the owner authorizes the plan.
 | [037](./accepted/037-microsoft-store-packaging-automation.md) | Microsoft Store packaging: a guarded version, a Windows build in CI, optional submission | P1 |
 | [023](./accepted/023-flatpak-publication.md) | Flatpak publication (Flathub) | P1 |
 | [039](./accepted/039-test-layout-conformance.md) | Test layout conformance: tests apart from the code, in one place, by one rule, with a guard | P3 |
+| [040](./accepted/040-snora-0-67-upgrade.md) | Upgrade snora 0.65 → 0.67 (a focus fix we can use; the checkbox tick becomes a text glyph, gated on evidence) | P2 |
 ### Proposed (`proposed/`)
 
 | # | Title | Priority |
