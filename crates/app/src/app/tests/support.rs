@@ -148,3 +148,22 @@ pub(crate) fn result_assets_of_cards(all_options: bool) -> ResultAssets {
     }
     ResultAssets { items }
 }
+
+/// A result bundle with one item named `name`, to tell two jobs' results apart.
+pub(super) fn assets_named(name: &str) -> ResultAssets {
+    ResultAssets {
+        items: vec![ResultAssetItem {
+            file_name: name.to_string(),
+            relative_path: name.to_string(),
+            bytes: Vec::new(),
+            kind: ResultAssetKind::HtmlSnippet,
+            dimensions: None,
+            thumbnail: None,
+        }],
+    }
+}
+
+/// The task a message starts, as a count of started units (0 = nothing).
+pub(super) fn units_of(state: &mut AppState, message: Message) -> usize {
+    update(state, message).units()
+}
