@@ -9,6 +9,7 @@
 use std::path::{Path, PathBuf};
 
 use super::lexer::{Literal, scan};
+use super::sources::{is_test_path, relative_to, rust_sources};
 
 /// Calls whose literal argument is never shown: a panic message of an invariant, a debug name, a
 /// widget id, an environment variable, a file name of the settings file, a `cfg` value.
@@ -169,27 +170,7 @@ const EXEMPT: &[(&str, &[&str], &str)] = &[
 
 /// Source files of the application that are not tests.
 fn sources() -> Vec<PathBuf> {
-    fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
-        for entry in std::fs::read_dir(dir).expect("read the source folder") {
-            let path = entry.expect("an entry").path();
-            let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
-            if path.is_dir() {
-                if name != "ui_layout_tests" && !name.ends_with("_tests") {
-                    walk(&path, out);
-                }
-            } else if name.ends_with(".rs")
-                && !name.ends_with("_tests.rs")
-                && name != "test_support.rs"
-                && name != "tests.rs"
-            {
-                out.push(path);
-            }
-        }
-    }
-    let mut out = Vec::new();
-    walk(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src"), &mut out);
-    out.sort();
-    out
+    rust_sources(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src"))
 }
 
 /// The part of a file that is not an inline test module (`#[cfg(test)]` followed by `mod x {`).
@@ -345,4 +326,24 @@ fn the_inline_tests_are_cut_off_with_unix_and_with_windows_line_endings() {
     ] {
         assert_eq!(without_inline_tests(src), want, "{name}");
     }
+}
+
+/// Controls on the real tree (RFC 039): the walk reads known production files, and reads no file that
+/// the shared rule calls test code (the guard on the guards).
+#[test]
+fn the_walk_includes_production_files_and_no_test_file() {
+    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let files = sources();
+    let relative: Vec<&Path> = files
+        .iter()
+        .map(|p| relative_to(p, &[&src]).expect("under src"))
+        .collect();
+    for known in ["app/toast.rs", "ui/drop_zone.rs"] {
+        assert!(
+            relative.iter().any(|p| *p == Path::new(known)),
+            "the walk does not include {known}: it would not guard it"
+        );
+    }
+    let tests: Vec<_> = relative.iter().filter(|p| is_test_path(p)).collect();
+    assert!(tests.is_empty(), "the walk returned test code: {tests:?}");
 }

@@ -10,8 +10,11 @@
 //!
 //! They live in the application crate because they read its sources and the core crate's
 //! (`CARGO_MANIFEST_DIR/../core`); the i18n crate cannot see either. `lexer` is the small reader
-//! of Rust source they share (comments, strings, raw strings and char literals told apart).
+//! of Rust source they share (comments, strings, raw strings and char literals told apart), and
+//! `sources` is the one rule for "this path is test code" and the walk that leaves such files out
+//! (RFC 039).
 
 mod hardcoded_literals;
 mod lexer;
+mod sources;
 mod unused_keys;

@@ -12,6 +12,7 @@ use std::path::{Path, PathBuf};
 
 use super::hardcoded_literals::without_inline_tests;
 use super::lexer::scan;
+use super::sources::{is_test_path, relative_to, rust_sources};
 
 /// Keys no screen uses today, kept only for SemVer. Each group has its own reason; delete the
 /// group with the keys at 2.0.
@@ -156,28 +157,10 @@ fn check(
 /// The sources the keys may be used in: the application and the core crate, not their tests, and
 /// not `message_key.rs` itself.
 fn code_files() -> Vec<PathBuf> {
-    fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
-        for entry in std::fs::read_dir(dir).expect("read a source folder") {
-            let path = entry.expect("an entry").path();
-            let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
-            if path.is_dir() {
-                if name != "ui_layout_tests" && !name.ends_with("_tests") {
-                    walk(&path, out);
-                }
-            } else if name.ends_with(".rs")
-                && !name.ends_with("_tests.rs")
-                && name != "test_support.rs"
-                && name != "tests.rs"
-                && name != "message_key.rs"
-            {
-                out.push(path);
-            }
-        }
-    }
     let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let mut out = Vec::new();
-    walk(&manifest.join("src"), &mut out);
-    walk(&manifest.join("../core/src"), &mut out);
+    let mut out = rust_sources(&manifest.join("src"));
+    out.extend(rust_sources(&manifest.join("../core/src")));
+    out.retain(|path| path.file_name().is_none_or(|name| name != "message_key.rs"));
     out
 }
 
@@ -272,4 +255,32 @@ fn the_enum_is_found_with_unix_and_with_windows_line_endings() {
             "{name}: the variants"
         );
     }
+}
+
+/// Controls on the real tree (RFC 039): the walk reads known production files of both crates, and
+/// reads no file that the shared rule calls test code (a key named only in a test must not count as
+/// used).
+#[test]
+fn the_walk_includes_production_files_of_both_crates_and_no_test_file() {
+    let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let (app, core) = (manifest.join("src"), manifest.join("../core/src"));
+    let files = code_files();
+    let relative: Vec<&Path> = files
+        .iter()
+        .map(|p| relative_to(p, &[&app, &core]).expect("under a source root"))
+        .collect();
+    for known in ["app/toast.rs", "ui/drop_zone.rs", "services/exporter.rs"] {
+        assert!(
+            relative.iter().any(|p| *p == Path::new(known)),
+            "the walk does not include {known}: a key used there would be reported unused"
+        );
+    }
+    let tests: Vec<_> = relative.iter().filter(|p| is_test_path(p)).collect();
+    assert!(tests.is_empty(), "the walk returned test code: {tests:?}");
+    assert!(
+        files
+            .iter()
+            .all(|p| p.file_name().is_none_or(|n| n != "message_key.rs")),
+        "message_key.rs defines the keys and is not a use"
+    );
 }
