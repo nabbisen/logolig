@@ -1,6 +1,6 @@
 # RFC 040 — Upgrade snora 0.65 → 0.67 (a focus fix we can use, and a font question we must answer first)
 
-**Status.** Accepted (architect, 2026-11-30; dependency upgrades are the architect's remit as in RFC 028, 032 and 036, and the owner may veto). **Adoption is gated:** job S1 gathers evidence; the architect decides after reading it. Not implemented.
+**Status.** Accepted (architect, 2026-11-30; dependency upgrades are the architect's remit as in RFC 028, 032 and 036, and the owner may veto). **Adoption is gated:** job S1 gathers evidence; the architect decides after reading it. S1 done and reviewed 2026-11-30: **decision: adopt** (the checked state is carried by the accent fill, 7.54:1 Light and 5.67:1 Dark against the unchecked fill, with no glyph; the tick is cosmetic where no font has U+2713). S2 and S3 issued; not implemented.
 **Priority.** P2
 **Target version.** 1.31.0, after RFC 039 job T3 (one job at a time; T3 moves the test files that S3 edits, so S3 lands on the final layout; S1 is evidence only and could run earlier, but the dev team does one job at a time).
 **Touches.** `Cargo.toml` (one version), `Cargo.lock`, `crates/app/src/focus.rs`, `crates/app/src/app/update.rs`, the two disclosure controls, `docs/src/ui-a11y.md`, release notes. A reply to snora (the owner sends it).
@@ -48,3 +48,7 @@ On the Advanced header and the Result preview toggle: `.keeps_focus("…")` next
 ## Risk
 
 Low for the build (the trial). Medium for looks, because the one unmeasured item is a state cue (the tick). Rollback of S2 is one line.
+
+## Decision (architect, 2026-11-30, after S1)
+
+**Adopt 0.67.** Costs recorded, none blocking: (1) on a system with no font for U+2713 the filled box shows the font's missing-glyph mark (state still readable); (2) the toast's close mark is about 7 px against 11 px (the 24 × 24 target is unchanged); (3) three long Japanese toasts at once at 360 × 480 overflow the window, as they already did on 0.65 (a stress case; ROADMAP observation); (4) our documents said the marks are "drawn, not typed": corrected in S2. A letter to snora asking for a font-independent tick and a readable close mark is drafted for the owner to send (`.git-exclude/upstream/snora/send/draft/logolig-to-snora-text-glyph-marks-2026-11-30.md`). S2 and S3 are one handoff, two commits: [handoff](../handoffs/040-snora-0-67-upgrade/implementation-handoff-s2-s3-bump-and-keeps-focus.md).
