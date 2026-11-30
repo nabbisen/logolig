@@ -5,10 +5,11 @@
 //! produced by Python's `calendar.timegm`, and a slow reference (counting years and months one at a
 //! time) checks every day from 1970 to 2110.
 
-use super::zip_time::{
+use super::super::zip_time::{
     DOS_FIRST_UNIX, DOS_LAST_UNIX, civil_from_days, dos_time, extended_timestamp_payload, now_unix,
 };
 use super::*;
+use ::zip;
 
 /// Seconds since the Unix epoch of a UTC date and time, by counting years and months one at a time
 /// (a slow reference that shares no code with the function under test).

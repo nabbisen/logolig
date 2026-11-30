@@ -412,13 +412,4 @@ fn write_zip_blocking(path: &std::path::Path, items: &[ResultAssetItem]) -> Resu
 mod zip_time;
 
 #[cfg(test)]
-mod zip_time_tests;
-
-#[cfg(test)]
-mod blocking_tests;
-
-#[cfg(test)]
-mod zip_tests;
-
-#[cfg(test)]
 mod tests;

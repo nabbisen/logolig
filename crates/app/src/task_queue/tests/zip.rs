@@ -1,6 +1,7 @@
 //! ZIP integrity tests (RFC 009).
 
 use super::*;
+use ::zip;
 
 use std::io::Read;
 use std::time::{SystemTime, UNIX_EPOCH};
