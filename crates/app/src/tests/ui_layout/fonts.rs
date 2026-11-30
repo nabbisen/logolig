@@ -25,9 +25,10 @@ use iced_test::renderer::graphics::text::font_system;
 
 /// The Japanese test font and the few symbols it lacks (subsets; see the README of the
 /// directory for the sources, tools and checksums).
-const JAPANESE_TEST_FONT: &[u8] = include_bytes!("../../test-assets/fonts/NotoSansJP-subset.otf");
+const JAPANESE_TEST_FONT: &[u8] =
+    include_bytes!("../../../test-assets/fonts/NotoSansJP-subset.otf");
 const SYMBOLS_TEST_FONT: &[u8] =
-    include_bytes!("../../test-assets/fonts/AdwaitaSans-symbols-subset.ttf");
+    include_bytes!("../../../test-assets/fonts/AdwaitaSans-symbols-subset.ttf");
 
 /// The family the generic families resolve to.
 const FAMILY: &str = "Fira Sans";
@@ -86,7 +87,7 @@ fn uncovered(text: &str) -> Vec<char> {
 /// On failure, run `scripts/make-test-font.sh` and commit the new subset.
 #[test]
 fn the_font_set_covers_every_character_of_the_japanese_strings() {
-    let missing = uncovered(include_str!("../../../i18n/locales/ja.toml"));
+    let missing = uncovered(include_str!("../../../../i18n/locales/ja.toml"));
     assert!(
         missing.is_empty(),
         "no glyph for {missing:?} in the headless test fonts: run `scripts/make-test-font.sh` \

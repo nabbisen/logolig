@@ -8,6 +8,7 @@
 
 use iced::{Size, Theme};
 
+use super::super::text_guard::sources::rust_sources;
 use super::support::{Case, Combo, Probe, probe_of};
 use crate::app::{AppState, Message, NavPage};
 use crate::ui::colors;
@@ -252,30 +253,20 @@ fn the_active_label_asks_for_a_bold_face() {
 fn no_state_cue_is_a_text_glyph() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
     let mut offenders: Vec<String> = Vec::new();
-    let mut stack = vec![root];
-    while let Some(dir) = stack.pop() {
-        for entry in std::fs::read_dir(&dir).expect("read the source folder") {
-            let path = entry.expect("an entry").path();
-            let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
-            if path.is_dir() {
-                // The tests quote the glyphs on purpose.
-                if name != "ui_layout_tests" {
-                    stack.push(path);
-                }
-            } else if name.ends_with(".rs") && !name.ends_with("_tests.rs") {
-                let text = std::fs::read_to_string(&path).expect("read a source file");
-                for (number, line) in text.lines().enumerate() {
-                    let code = line.trim_start();
-                    if code.starts_with("//") {
-                        continue; // a comment may name the glyphs it replaced
-                    }
-                    for glyph in ["✓", "▣", "⏳", "⚠", "▶", "▼"] {
-                        // The disclosure triangles are state cues too (open or closed): chevrons
-                        // from the icon font since J14b.
-                        if line.contains(glyph) {
-                            offenders.push(format!("{}:{}: {glyph}", path.display(), number + 1));
-                        }
-                    }
+    // The production sources: the tests quote the glyphs on purpose (RFC 039: one rule for what is
+    // test code, shared with the two text guards).
+    for path in rust_sources(&root) {
+        let text = std::fs::read_to_string(&path).expect("read a source file");
+        for (number, line) in text.lines().enumerate() {
+            let code = line.trim_start();
+            if code.starts_with("//") {
+                continue; // a comment may name the glyphs it replaced
+            }
+            for glyph in ["✓", "▣", "⏳", "⚠", "▶", "▼"] {
+                // The disclosure triangles are state cues too (open or closed): chevrons
+                // from the icon font since J14b.
+                if line.contains(glyph) {
+                    offenders.push(format!("{}:{}: {glyph}", path.display(), number + 1));
                 }
             }
         }

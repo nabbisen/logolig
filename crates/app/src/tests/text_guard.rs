@@ -16,5 +16,5 @@
 
 mod hardcoded_literals;
 mod lexer;
-mod sources;
+pub(in crate::tests) mod sources;
 mod unused_keys;

@@ -399,7 +399,7 @@ fn the_inventory_shows_what_was_wrong_before() {
 /// backgrounds of the pairs.
 #[test]
 fn every_color_function_of_colors_rs_is_in_the_inventory() {
-    let source = include_str!("../ui/colors.rs");
+    let source = include_str!("../../ui/colors.rs");
     let in_inventory: String = rows(false)
         .iter()
         .map(|r| r.source)

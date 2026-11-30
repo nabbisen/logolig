@@ -36,7 +36,7 @@ pub(super) fn is_test_path(path: &Path) -> bool {
 }
 
 /// Every `.rs` file under `root` that is not test code, sorted. A test folder is not entered.
-pub(super) fn rust_sources(root: &Path) -> Vec<PathBuf> {
+pub(in crate::tests) fn rust_sources(root: &Path) -> Vec<PathBuf> {
     fn walk(root: &Path, relative: &Path, out: &mut Vec<PathBuf>) {
         for entry in std::fs::read_dir(root.join(relative)).expect("read a source folder") {
             let relative = relative.join(entry.expect("an entry").file_name());
