@@ -10,9 +10,11 @@ use std::path::{Component, Path, PathBuf};
 
 /// Is `path` (relative to the walked folder) test code?
 ///
-/// Test code is: a file named `tests.rs`, `*_tests.rs` or `test_support.rs`; any folder named
-/// `ui_layout_tests` or ending `_tests`. (Names that merely contain `test`, such as `contests.rs`
-/// or `latest/`, are production.)
+/// Test code is: any folder named `tests`, or a file named `tests.rs` (the layout of RFC 039:
+/// `some_mod/tests.rs` and `some_mod/tests/<topic>.rs`). **Transitional, until the moves are done
+/// (T3 removes them):** also a folder named `ui_layout_tests` or ending `_tests`, and a file ending
+/// `_tests.rs` or named `test_support.rs`. Names that merely contain `test` (`contests.rs`,
+/// `latest/`) are production.
 pub(super) fn is_test_path(path: &Path) -> bool {
     let names: Vec<&str> = path
         .components()
@@ -24,7 +26,8 @@ pub(super) fn is_test_path(path: &Path) -> bool {
     let Some((file, folders)) = names.split_last() else {
         return false;
     };
-    let test_folder = |name: &&str| *name == "ui_layout_tests" || name.ends_with("_tests");
+    let test_folder =
+        |name: &&str| *name == "tests" || *name == "ui_layout_tests" || name.ends_with("_tests");
     folders.iter().any(test_folder)
         || test_folder(file)
         || *file == "tests.rs"
@@ -72,6 +75,17 @@ mod tests {
         "app/tests.rs",
     ];
 
+    /// Test code in the layout RFC 039 moves it to: ordinary file names under a folder `tests`.
+    const TEST_PATHS_AFTER_THE_MOVES: [&str; 4] = [
+        "app/tests/job.rs",
+        "app/tests/support.rs",
+        "tests/ui_layout/overflow.rs",
+        "tests/text_guard/lexer.rs",
+    ];
+
+    /// Another module's tests, one level deeper.
+    const TEST_PATHS_NESTED: [&str; 1] = ["task_queue/tests/zip.rs"];
+
     /// Production code, including names that merely contain `test`.
     const PRODUCTION_PATHS: [&str; 6] = [
         "app/toast.rs",
@@ -85,7 +99,12 @@ mod tests {
     #[test]
     fn the_table_of_paths_is_classified_as_expected() {
         let mut wrong = Vec::new();
-        for (paths, want) in [(&TEST_PATHS_NOW[..], true), (&PRODUCTION_PATHS[..], false)] {
+        for (paths, want) in [
+            (&TEST_PATHS_NOW[..], true),
+            (&TEST_PATHS_AFTER_THE_MOVES[..], true),
+            (&TEST_PATHS_NESTED[..], true),
+            (&PRODUCTION_PATHS[..], false),
+        ] {
             for path in paths {
                 if is_test_path(Path::new(path)) != want {
                     wrong.push(format!("{path}: want test code = {want}"));
