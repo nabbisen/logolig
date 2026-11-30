@@ -397,9 +397,9 @@ rather than assigning blame.
   identifiers, the technical detail inside an error, and the pictures the
   mock-ups draw of other applications.
 - Two source tests keep it so and run in `cargo test`:
-  `text_guard_tests::hardcoded_literals` fails on an alphabetic string
+  `tests::text_guard::hardcoded_literals` fails on an alphabetic string
   literal in the application's non-test sources that is not on its named
-  list (each entry has a reason), and `text_guard_tests::unused_keys` fails on
+  list (each entry has a reason), and `tests::text_guard::unused_keys` fails on
   a `MessageKey` that nothing uses, unless it is `#[deprecated]` or on
   `UNUSED_UNTIL_2_0`: keys kept only because removing a public variant is a
   SemVer break (they go at 2.0).

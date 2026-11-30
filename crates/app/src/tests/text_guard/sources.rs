@@ -10,29 +10,14 @@ use std::path::{Component, Path, PathBuf};
 
 /// Is `path` (relative to the walked folder) test code?
 ///
-/// Test code is: any folder named `tests`, or a file named `tests.rs` (the layout of RFC 039:
-/// `some_mod/tests.rs` and `some_mod/tests/<topic>.rs`). **Transitional, until the moves are done
-/// (T3 removes them):** also a folder named `ui_layout_tests` or ending `_tests`, and a file ending
-/// `_tests.rs` or named `test_support.rs`. Names that merely contain `test` (`contests.rs`,
-/// `latest/`) are production.
-pub(super) fn is_test_path(path: &Path) -> bool {
-    let names: Vec<&str> = path
-        .components()
-        .filter_map(|c| match c {
-            Component::Normal(name) => name.to_str(),
-            _ => None,
-        })
-        .collect();
-    let Some((file, folders)) = names.split_last() else {
-        return false;
-    };
-    let test_folder =
-        |name: &&str| *name == "tests" || *name == "ui_layout_tests" || name.ends_with("_tests");
-    folders.iter().any(test_folder)
-        || test_folder(file)
-        || *file == "tests.rs"
-        || file.ends_with("_tests.rs")
-        || *file == "test_support.rs"
+/// Test code is: any folder named `tests`, or a file named `tests.rs`: the layout of RFC 039,
+/// `some_mod/tests.rs` and `some_mod/tests/<topic>.rs`, and `src/tests/` for the crate-wide suites.
+/// Nothing else is: a name that merely contains `test` (`contests.rs`, `latest/`) is production, and
+/// so is one that ends `_tests.rs` (the layout guard, `tests/layout.rs`, forbids that name).
+pub(in crate::tests) fn is_test_path(path: &Path) -> bool {
+    path.components()
+        .any(|c| matches!(c, Component::Normal(name) if name == "tests"))
+        || path.file_name().is_some_and(|name| name == "tests.rs")
 }
 
 /// Every `.rs` file under `root` that is not test code, sorted. A test folder is not entered.
@@ -57,6 +42,27 @@ pub(in crate::tests) fn rust_sources(root: &Path) -> Vec<PathBuf> {
     out
 }
 
+/// The paths of `relative` (relative to a walked folder) that **no walk of production sources may
+/// return**, judged by literal names and not by [`is_test_path`] (so that the check still sees a
+/// rule that has stopped working): a folder named `tests` or ending `_tests`, a file `tests.rs` or
+/// ending `_tests.rs`, `test_support.rs`, and the two known test files `app/tests.rs` and
+/// `app/tests/support.rs`.
+pub(super) fn literal_test_paths(relative: &[&Path]) -> Vec<String> {
+    relative
+        .iter()
+        .filter(|path| {
+            let names: Vec<&str> = path.iter().filter_map(|n| n.to_str()).collect();
+            names.iter().any(|n| *n == "tests" || n.ends_with("_tests"))
+                || names.last().is_some_and(|f| {
+                    *f == "tests.rs" || *f == "test_support.rs" || f.ends_with("_tests.rs")
+                })
+                || path.ends_with("app/tests.rs")
+                || path.ends_with("app/tests/support.rs")
+        })
+        .map(|path| path.display().to_string())
+        .collect()
+}
+
 /// Is `path` under `root`, and then what is it relative to `root`?
 pub(super) fn relative_to<'a>(path: &'a Path, roots: &[&Path]) -> Option<&'a Path> {
     roots.iter().find_map(|root| path.strip_prefix(root).ok())
@@ -66,45 +72,37 @@ pub(super) fn relative_to<'a>(path: &'a Path, roots: &[&Path]) -> Option<&'a Pat
 mod tests {
     use super::*;
 
-    /// Test code in the layout the tests have today.
-    const TEST_PATHS_NOW: [&str; 5] = [
-        "app/job_tests.rs",
-        "ui_layout_tests/overflow.rs",
-        "app/test_support.rs",
-        "task_queue/tests.rs",
+    /// Test code: a folder `tests` at any depth, or a file `tests.rs`.
+    const TEST_PATHS: [&str; 9] = [
         "app/tests.rs",
-    ];
-
-    /// Test code in the layout RFC 039 moves it to: ordinary file names under a folder `tests`.
-    const TEST_PATHS_AFTER_THE_MOVES: [&str; 4] = [
         "app/tests/job.rs",
         "app/tests/support.rs",
+        "app/tests/job/dialogs.rs",
+        "tests.rs",
         "tests/ui_layout/overflow.rs",
         "tests/text_guard/lexer.rs",
+        "task_queue/tests/zip_integrity.rs",
+        "task_queue/tests.rs",
     ];
 
-    /// Another module's tests, one level deeper.
-    const TEST_PATHS_NESTED: [&str; 1] = ["task_queue/tests/zip.rs"];
-
-    /// Production code, including names that merely contain `test`.
-    const PRODUCTION_PATHS: [&str; 6] = [
+    /// Production code, including names that merely contain `test`, and the **old** test names: they
+    /// are not special to this rule any more (the layout guard forbids them).
+    const PRODUCTION_PATHS: [&str; 9] = [
         "app/toast.rs",
         "app/saved_path.rs",
         "ui/drop_zone.rs",
         "app/update/download.rs",
         "contests.rs",
         "latest/mod.rs",
+        "app/job_tests.rs",
+        "ui_layout_tests/overflow.rs",
+        "app/test_support.rs",
     ];
 
     #[test]
     fn the_table_of_paths_is_classified_as_expected() {
         let mut wrong = Vec::new();
-        for (paths, want) in [
-            (&TEST_PATHS_NOW[..], true),
-            (&TEST_PATHS_AFTER_THE_MOVES[..], true),
-            (&TEST_PATHS_NESTED[..], true),
-            (&PRODUCTION_PATHS[..], false),
-        ] {
+        for (paths, want) in [(&TEST_PATHS[..], true), (&PRODUCTION_PATHS[..], false)] {
             for path in paths {
                 if is_test_path(Path::new(path)) != want {
                     wrong.push(format!("{path}: want test code = {want}"));
@@ -112,5 +110,46 @@ mod tests {
             }
         }
         assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    }
+
+    /// A real folder (made under the system temp folder, removed at the end), walked by the real
+    /// `rust_sources`: only the production files come back.
+    #[test]
+    fn the_walk_of_a_real_folder_returns_production_files_only() {
+        struct Folder(PathBuf);
+        impl Drop for Folder {
+            fn drop(&mut self) {
+                let _ = std::fs::remove_dir_all(&self.0);
+            }
+        }
+        let unique = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("the clock is after 1970")
+            .as_nanos();
+        let root = Folder(
+            std::env::temp_dir().join(format!("logolig-sources-{}-{unique}", std::process::id())),
+        );
+        for file in [
+            "a.rs",
+            "tests/b.rs",
+            "tests.rs",
+            "c/tests/d.rs",
+            "contests.rs",
+            "latest/e.rs",
+        ] {
+            let path = root.0.join(file);
+            std::fs::create_dir_all(path.parent().expect("a parent")).expect("make a folder");
+            std::fs::write(&path, "// a file\n").expect("write a file");
+        }
+        let found: Vec<String> = rust_sources(&root.0)
+            .iter()
+            .map(|p| {
+                p.strip_prefix(&root.0)
+                    .expect("under the folder")
+                    .to_string_lossy()
+                    .replace('\\', "/")
+            })
+            .collect();
+        assert_eq!(found, ["a.rs", "contests.rs", "latest/e.rs"]);
     }
 }

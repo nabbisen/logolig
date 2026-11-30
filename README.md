@@ -377,7 +377,7 @@ are plain `update()` tests with no interface. **The headless interface** lays th
 on the CPU, without a window, a GPU or a display (`iced_test`), and checks properties of the layout
 in every combination of window size, screen, language and theme: nothing lies beyond the right
 edge, no text is squeezed to nothing, every interactive area is at least 24 x 24 px, and the
-main controls are fully visible. These tests are in `crates/app/src/ui_layout_tests/`, run with the
+main controls are fully visible. These tests are in `crates/app/src/tests/ui_layout/`, run with the
 rest of `cargo test` and in CI (about half a minute); the probe names the CPU renderer explicitly.
 They also check the keyboard model: Tab visits every control in the order of the screen, the focused
 control is always fully visible, and no control can be reached by the pointer but not by Tab.

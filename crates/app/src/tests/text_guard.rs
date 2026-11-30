@@ -15,6 +15,6 @@
 //! (RFC 039).
 
 mod hardcoded_literals;
-mod lexer;
+pub(in crate::tests) mod lexer;
 pub(in crate::tests) mod sources;
 mod unused_keys;

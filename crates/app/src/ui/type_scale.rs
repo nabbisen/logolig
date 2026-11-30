@@ -1,6 +1,6 @@
 //! The type scale (RFC 034, job J22): every text size of the interface is one of five named steps,
 //! and every icon one of two. No literal size is written under `ui/` or in `shell.rs`; a source test
-//! (`ui_layout_tests/type_scale.rs`) fails on one. The preview's mock-ups (`preview_panel/mockups.rs`)
+//! (`tests/ui_layout/type_scale.rs`) fails on one. The preview's mock-ups (`preview_panel/mockups.rs`)
 //! depict other applications (a browser tab, a phone's home screen) and are exempt.
 //!
 //! Steps are in logical pixels and ascend. Text with no size set draws at iced's default of 16 px,

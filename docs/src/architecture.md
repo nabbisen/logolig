@@ -59,7 +59,7 @@ logolig/
             ├── app.rs               # run / theme / subscription / view (wiring only)
             ├── app/                 # state.rs, message.rs, update.rs + update/*.rs (input, convert,
             │                        # download, nav, settings, manifest, toast), toast.rs, persist.rs,
-            │                        # test_support.rs and the update tests (*_tests.rs)
+            │                        # (the update tests are in app/tests.rs + app/tests/)
             ├── shell.rs             # snora::AppLayout assembly
             ├── focus.rs             # Tab routing and keeping the focused control in view
             ├── shortcuts.rs         # the global keyboard shortcuts (one owner)
@@ -78,8 +78,9 @@ logolig/
             │   ├── cues.rs          # busy and success marks from the icon font (1.28)
             │   ├── command_keys.rs  # a command chord carries no text (1.28)
             │   └── colors.rs        # theme-aware colour helpers (since v1.14)
-            ├── ui_layout_tests.rs + ui_layout_tests/    # the headless UI test level (1.28)
-            └── …_tests.rs / tests/  # unit tests, each in its own file
+            └── tests.rs + tests/    # the crate-wide suites: text_guard/ (source guards), ui_layout/ (the
+                                     # headless UI test level, 1.28), layout.rs (where tests may live);
+                                     # a module's own unit tests are its tests.rs + tests/<topic>.rs
 ```
 
 The split is **enforced by the dependency graph**: `logolig (core)`

@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 
 use super::hardcoded_literals::without_inline_tests;
 use super::lexer::scan;
-use super::sources::{is_test_path, relative_to, rust_sources};
+use super::sources::{is_test_path, literal_test_paths, relative_to, rust_sources};
 
 /// Keys no screen uses today, kept only for SemVer. Each group has its own reason; delete the
 /// group with the keys at 2.0.
@@ -277,6 +277,12 @@ fn the_walk_includes_production_files_of_both_crates_and_no_test_file() {
     }
     let tests: Vec<_> = relative.iter().filter(|p| is_test_path(p)).collect();
     assert!(tests.is_empty(), "the walk returned test code: {tests:?}");
+    // The same, by literal names: this does not ask the rule, so it fails if the rule stops working.
+    let literal = literal_test_paths(&relative);
+    assert!(
+        literal.is_empty(),
+        "the walk returned test code by name: {literal:?}"
+    );
     assert!(
         files
             .iter()

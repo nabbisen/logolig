@@ -9,7 +9,7 @@
 use std::path::{Path, PathBuf};
 
 use super::lexer::{Literal, scan};
-use super::sources::{is_test_path, relative_to, rust_sources};
+use super::sources::{is_test_path, literal_test_paths, relative_to, rust_sources};
 
 /// Calls whose literal argument is never shown: a panic message of an invariant, a debug name, a
 /// widget id, an environment variable, a file name of the settings file, a `cfg` value.
@@ -346,4 +346,10 @@ fn the_walk_includes_production_files_and_no_test_file() {
     }
     let tests: Vec<_> = relative.iter().filter(|p| is_test_path(p)).collect();
     assert!(tests.is_empty(), "the walk returned test code: {tests:?}");
+    // The same, by literal names: this does not ask the rule, so it fails if the rule stops working.
+    let literal = literal_test_paths(&relative);
+    assert!(
+        literal.is_empty(),
+        "the walk returned test code by name: {literal:?}"
+    );
 }

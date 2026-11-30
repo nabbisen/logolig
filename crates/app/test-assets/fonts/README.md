@@ -1,7 +1,7 @@
 # Test fonts of the headless layout tests
 
 **Test fixtures: not shipped.** They are read by `include_bytes!` inside `#[cfg(test)]` code
-(`crates/app/src/ui_layout_tests/fonts.rs`), excluded from the published package
+(`crates/app/src/tests/ui_layout/fonts.rs`), excluded from the published package
 (`exclude = ["test-assets/"]` in `crates/app/Cargo.toml`) and not part of the binary. Their
 reason: the width of a piece of text depends on the font that draws it, so the headless layout
 tests (RFC 035) must not use the fonts of the machine they run on. The probe's font system
@@ -29,5 +29,5 @@ pyftsubset AdwaitaSans-Regular.ttf --text-file=<the characters the CJK face lack
 
 The characters are every character of `crates/i18n/locales/*.toml` and of the Rust sources of
 `crates/`, plus ASCII, the kana and the CJK and full-width punctuation. The test
-`ui_layout_tests::fonts::the_font_set_covers_every_character_of_the_japanese_strings` fails, naming the
+`tests::ui_layout::fonts::the_font_set_covers_every_character_of_the_japanese_strings` fails, naming the
 characters, when a Japanese string needs a glyph the fonts do not have; run the script and commit.

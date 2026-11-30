@@ -9,7 +9,7 @@
 //! * `favicon` and `ICO` are each explained once: the first in the PNG-sizes blurb, the second in the
 //!   grayscale blurb, and `ICO` is named nowhere else on the page.
 //!
-//! Layout is not tested here: the matrix of `ui_layout_tests` lays every one of these strings out at
+//! Layout is not tested here: the matrix of `ui_layout` (in the application crate's `src/tests/`) lays every one of these strings out at
 //! eight window sizes in both languages.
 
 use logolig::MessageKey;

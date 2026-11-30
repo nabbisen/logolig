@@ -11,15 +11,15 @@ pub(super) struct Literal {
 }
 
 /// Everything the reader finds in one file.
-pub(super) struct Scan {
+pub(in crate::tests) struct Scan {
     pub(super) literals: Vec<Literal>,
     /// The code with comments removed and every literal replaced by `\u{1}`.
-    pub(super) code: String,
+    pub(in crate::tests) code: String,
 }
 
 /// Reads `src`. A `'` starts a char literal only when it closes (`'x'`, `'\n'`); otherwise it is a
 /// lifetime. Block comments nest.
-pub(super) fn scan(src: &str) -> Scan {
+pub(in crate::tests) fn scan(src: &str) -> Scan {
     let chars: Vec<char> = src.chars().collect();
     let mut literals = Vec::new();
     let mut code = String::new();

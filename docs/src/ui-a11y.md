@@ -212,9 +212,9 @@ window, and says nothing about Windows or macOS beyond that the colours are the 
   a browser tab and a phone home screen, not interface text; they are measured as drawn and
   pass); a disabled control; the focus ring (drawn by the interface engine at 4.58:1 or more
   against what is behind it, checked in the ring tests).
-- **How it is checked:** `ui_layout_tests/contrast.rs` finds every text piece of every screen
+- **How it is checked:** `tests/ui_layout/contrast.rs` finds every text piece of every screen
   in both themes in the CPU-rendered picture and measures its ink against its ground (1,100
-  pieces, toasts of all three intents included); `ui_layout_tests/contrast_inventory.rs`
+  pieces, toasts of all three intents included); `tests/ui_layout/contrast_inventory.rs`
   checks the colours the helpers and the themes give, including the states a resting screen
   does not show (hover, pressed, the drop-zone hover tint), and fails if a colour helper is
   not in the list. The table is what the inventory measures (ratio before → after, 1.28.0 →
