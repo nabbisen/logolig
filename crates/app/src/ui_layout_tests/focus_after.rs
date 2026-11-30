@@ -13,7 +13,8 @@ use iced_test::runtime::user_interface::Cache;
 use logolig_i18n::Locale;
 
 use super::support::{Case, Combo, Probe, key_press_with};
-use crate::app::{AppState, Message, runtime_event, update_for_test};
+use crate::app::tests::update_for_test;
+use crate::app::{AppState, Message, runtime_event};
 
 pub(super) struct Session {
     pub(super) state: AppState,
@@ -181,7 +182,7 @@ fn a_conversion_ending_keeps_the_focus_on_the_navigation() {
     s.tab();
     assert_eq!(s.focus().0, Some(0));
     s.state.screen = crate::app::Screen::Result;
-    s.state.result_assets = Some(crate::app::test_support::result_assets_of_cards(false));
+    s.state.result_assets = Some(crate::app::tests::support::result_assets_of_cards(false));
     let (focus, stops) = s.focus();
     assert_eq!(focus, Some(0), "still on the first navigation item");
     assert!(

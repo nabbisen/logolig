@@ -59,7 +59,7 @@ fn an_ordinary_path_is_shown_in_full_as_before() {
 // ---- `path_for_message` itself (pure: the runtime directory is an argument) ----
 
 mod pure {
-    use super::super::saved_path::path_for_message;
+    use super::super::super::saved_path::path_for_message;
     use std::path::Path;
 
     fn text(path: &str, runtime_dir: Option<&str>) -> String {

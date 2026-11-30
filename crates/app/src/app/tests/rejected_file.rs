@@ -5,7 +5,7 @@
 //! (shown on the start screen while there is a result), the source path and the screen come back. The
 //! results of superseded jobs are still dropped by their job ids (RFC 011).
 
-use super::test_support::{dummy_result_assets, dummy_source_asset, ingest_ok, plain};
+use super::support::{dummy_result_assets, dummy_source_asset, ingest_ok, plain};
 use super::*;
 
 fn bad_file() -> AppError {

@@ -16,7 +16,7 @@ use iced_test::selector::{Candidate, Selector as _};
 use logolig::{ExportPlan, WebManifestSettings};
 use logolig_i18n::{Locale, Translator};
 
-use crate::app::test_support::result_assets_of_cards;
+use crate::app::tests::support::result_assets_of_cards;
 use crate::app::{AppState, Message, NavPage, Screen};
 
 /// What a piece of the widget tree is.

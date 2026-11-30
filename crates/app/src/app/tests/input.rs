@@ -2,7 +2,7 @@
 
 use super::*;
 
-use super::test_support::{
+use super::support::{
     SVG_BOTH, SVG_IMAGE, SVG_PLAIN, SVG_TEXT, analyzed, dummy_result_assets, dummy_source_asset,
     ingest_ok, plain, state_with_svg_source, svg_asset,
 };

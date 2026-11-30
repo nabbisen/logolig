@@ -2,7 +2,7 @@
 
 use super::*;
 
-use super::test_support::{SVG_BOTH, analyzed, ingest_ok, state_with_svg_source};
+use super::support::{SVG_BOTH, analyzed, ingest_ok, state_with_svg_source};
 
 use crate::toast_time::seconds_for;
 use snora::ToastLifetime;

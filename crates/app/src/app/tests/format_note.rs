@@ -4,7 +4,7 @@
 //! the advisory that `PreviewBuilt` would push for a JPEG is not pushed again. A mislabelled PNG
 //! gets exactly one notice. A file with an unknown extension, or a matching one, gets none.
 
-use super::test_support::{dummy_source_asset, noted, opaque_preview_cache, plain};
+use super::support::{dummy_source_asset, noted, opaque_preview_cache, plain};
 use super::*;
 
 use logolig::SourceKind;

@@ -3,7 +3,7 @@
 //! The results of the asynchronous work carry the id of the job that started them; only the
 //! newest job may change state or raise a toast. Messages are built by hand, so no task runs.
 
-use super::test_support::{
+use super::support::{
     SVG_BOTH, dummy_source_asset, ingest_ok, opaque_preview_cache, plain, svg_asset,
 };
 use super::*;

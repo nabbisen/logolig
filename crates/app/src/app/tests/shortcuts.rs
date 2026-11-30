@@ -2,7 +2,7 @@
 
 use super::*;
 
-use super::test_support::{dummy_result_assets, dummy_source_asset};
+use super::support::{dummy_result_assets, dummy_source_asset};
 
 use crate::shortcuts::Shortcut;
 

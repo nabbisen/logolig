@@ -1,4 +1,4 @@
-//! Test helpers shared by the `*_tests` modules: source assets, results and SVG fixtures.
+//! Test helpers shared by the topic files of `app/tests/`: source assets, results and SVG fixtures.
 
 use super::*;
 use std::sync::Arc;

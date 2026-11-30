@@ -144,7 +144,7 @@ fn the_minimum_window_size_is_the_smallest_size_the_layout_is_tested_at() {
 /// chain that nothing else exercises.
 #[test]
 fn the_application_hands_iced_the_factor_and_asks_for_the_minimum_at_boot() {
-    let src = include_str!("../app.rs");
+    let src = include_str!("../../app.rs");
     let run =
         &src[src.find("pub fn run()").expect("run")..src.find("fn window_title").expect("end")];
     assert!(

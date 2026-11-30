@@ -17,7 +17,7 @@
 //! | `app/update.rs`, `app/update/*.rs` | the dispatch and the handlers |
 //! | `app/toast.rs` | the toast helpers and the advisory toasts |
 //! | `app/persist.rs` | saving the settings |
-//! | `app/*_tests.rs`, `app/test_support.rs` | the `update` tests, by theme, and the helpers they share |
+//! | `app/tests.rs`, `app/tests/*.rs` | the `update` tests, by theme, and `app/tests/support.rs`, the helpers they share |
 
 mod manifest_inputs;
 mod message;
@@ -29,8 +29,6 @@ mod update;
 
 pub use manifest_inputs::{ManifestField, ManifestInputs};
 pub use message::{DialogKind, Message};
-#[cfg(test)]
-pub(crate) use state::min_window_size;
 pub use state::{AppState, IngestReturn, NavPage, Screen};
 pub(crate) use state::{is_mobile, min_window_size_task, resolve_mode, resolve_theme, scale_for};
 
@@ -39,22 +37,6 @@ use iced::{Element, Subscription, Task, Theme};
 use logolig::MessageKey;
 
 use update::update;
-
-// Names the tests under `app/` reach through `use super::*` (the items they test moved out of
-// this file; the tests themselves are unchanged).
-#[cfg(test)]
-use logolig::{AppError, SourceAsset, ThemeMode};
-#[cfg(test)]
-use persist::snapshot_persisted;
-#[cfg(test)]
-use snora::Toast;
-#[cfg(test)]
-use std::{path::PathBuf, time::Instant};
-#[cfg(test)]
-use toast::{
-    is_non_square, push_error_toast, push_jpeg_input_warning, push_long_success_toast,
-    push_warning_toast,
-};
 
 // ----------------------------------------------------------------------
 // Entry point
@@ -163,68 +145,5 @@ fn view(state: &AppState) -> Element<'_, Message> {
     crate::shell::view(state)
 }
 
-// ----------------------------------------------------------------------
-// Tests
-// ----------------------------------------------------------------------
-//
-// Smoke tests for the `update` state machine. They exercise the
-// synchronous state transitions only; the returned `Task` is dropped,
-// since each handler tested here either returns `Task::none()` or applies
-// its state change synchronously before returning.
-//
-// No GUI test harness (e.g. iced_test) is used. `update` takes
-// `&mut AppState` and `AppState: Default`, so plain construction plus
-// assertion is sufficient. `persist_settings` is a no-op when
-// `state.store` is `None` (the default), so these tests never touch disk.
-
 #[cfg(test)]
-mod format_note_tests;
-
-#[cfg(test)]
-mod interface_size_tests;
-
-#[cfg(test)]
-mod input_tests;
-
-#[cfg(test)]
-mod job_tests;
-
-#[cfg(test)]
-mod manifest_input_tests;
-
-#[cfg(test)]
-mod rejected_file_tests;
-
-#[cfg(test)]
-mod result_tests;
-
-#[cfg(test)]
-mod settings_tests;
-
-#[cfg(test)]
-mod shortcuts_tests;
-
-#[cfg(test)]
-mod system_theme_tests;
-
-#[cfg(test)]
-pub(crate) mod test_support;
-
-/// `update`, for the headless session tests of the keyboard (they rebuild the view after each
-/// message, as iced does).
-#[cfg(test)]
-pub(crate) fn update_for_test(state: &mut AppState, message: Message) -> Task<Message> {
-    update(state, message)
-}
-
-#[cfg(test)]
-mod error_toast_title_tests;
-
-#[cfg(test)]
-mod saved_path_tests;
-
-#[cfg(test)]
-mod toast_hold_tests;
-
-#[cfg(test)]
-mod toast_lifetime_tests;
+pub(crate) mod tests;
