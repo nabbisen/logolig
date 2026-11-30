@@ -2,7 +2,7 @@
 
 **Status.** Accepted (architect, 2026-11-30; dependency upgrades are the architect's remit as in RFC 028, 032 and 036, and the owner may veto). **Adoption is gated:** job S1 gathers evidence; the architect decides after reading it. Not implemented.
 **Priority.** P2
-**Target version.** 1.31.0, after RFC 039 job T2 (one job at a time; both touch `app.rs`).
+**Target version.** 1.31.0, after RFC 039 job T3 (one job at a time; T3 moves the test files that S3 edits, so S3 lands on the final layout; S1 is evidence only and could run earlier, but the dev team does one job at a time).
 **Touches.** `Cargo.toml` (one version), `Cargo.lock`, `crates/app/src/focus.rs`, `crates/app/src/app/update.rs`, the two disclosure controls, `docs/src/ui-a11y.md`, release notes. A reply to snora (the owner sends it).
 
 ## Evidence
