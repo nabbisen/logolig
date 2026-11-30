@@ -142,10 +142,11 @@ file…" control, so it does nothing there.
 
 **Known behaviour**
 
-- A mouse click on the "Advanced settings" header or the preview toggle leaves the focus ring
-  on that control, as Space does (the application cannot tell the two presses apart); the ring
-  goes at the next click elsewhere or at the next Tab. The same holds for a click on an option
-  of the Interface size group.
+- A mouse click on an option of the Interface size group leaves the focus ring on the group, as an
+  arrow key does (the application cannot tell the two presses apart); the ring goes at the next
+  click elsewhere or at the next Tab. A click on the "Advanced settings" header or the preview
+  toggle leaves no ring (since 1.31.0: the interface library keeps the focus on these two controls
+  after a key press only).
 - A step chosen with ↑ ↓ keeps the focus on the Interface size group, also when the step switches
   the layout (Extra large is the phone layout in a window that is a desktop layout at Normal): the
   ring stays and the next arrow key chooses the next step (RFC 034, J24b).
