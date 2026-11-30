@@ -1,6 +1,6 @@
 # RFC 039 — Test layout conformance (tests apart from the code, in one place, by one rule)
 
-**Status.** Accepted; the owner asked for this RFC and its handoff on 2026-11-30. T1 and T2 done and reviewed 2026-11-30; T3 not done.
+**Status.** Accepted; the owner asked for this RFC and its handoff on 2026-11-30. T1, T2 and T3 done and reviewed 2026-11-30 (544 tests; Windows 533, run 46361929980). Moves to `done/` with the 1.31.0 candidate.
 **Priority.** P3 (maintenance; no change a user can see)
 **Target version.** 1.31.0 (may land earlier; it touches no tag Flathub builds from)
 **Touches.** `crates/app/src/` (`app/`, `task_queue/`, `main.rs`, `ui_layout_tests*`, `text_guard_tests*`), `crates/i18n/tests/i18n.rs`, live documents that name test paths. No production behaviour, no public API, no dependency, no version.
@@ -59,6 +59,6 @@ Changing any test's meaning, assertion or name beyond its module path; weakening
 |---|---|
 | **T1** | The shared recognition rule for both guards, its table test and controls, on the current layout; before/after file lists. **Done and reviewed 2026-11-30** (539 tests; the scanned sets verified identical). [Handoff](../handoffs/039-test-layout-conformance/implementation-handoff-t1-guards.md). |
 | **T2** | `app/` and `task_queue/` moved to `tests.rs` + `tests/`; `app.rs` loses its test-only code; `job` split. **Done and reviewed 2026-11-30** (539 tests, names equal as multisets). [Handoff](../handoffs/039-test-layout-conformance/implementation-handoff-t2-moves.md). |
-| **T3** | Whole-crate suites under `src/tests/`; `support.rs` and `i18n.rs` split; the old name rules removed from the guards; the layout guard; live documents. [Handoff](../handoffs/039-test-layout-conformance/implementation-handoff-t3-suites-splits-guard.md). |
+| **T3** | **Done and reviewed 2026-11-30.** Whole-crate suites under `src/tests/`; `support.rs` and `i18n.rs` split; the old name rules removed from the guards; the layout guard; live documents. [Handoff](../handoffs/039-test-layout-conformance/implementation-handoff-t3-suites-splits-guard.md). |
 
 T3 adds controls that do not call the rule they check (T1 and T2 reviews: the first ones re-applied the predicate and could not see it disappear).
