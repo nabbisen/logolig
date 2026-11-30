@@ -436,7 +436,10 @@ Not persisted: the Advanced accordion's expanded/collapsed state
 - Active state is never colour alone: the current nav item has a filled item, a
   bold label and a thin accent bar toward the content; the chosen language,
   theme and other single choices are a filled dot in a ring; a checked option is
-  a ticked box. The marks are drawn from the bundled icon font, not typed.
+  a ticked box. The box fill, the dot and the ring are drawn; the tick is a text glyph
+  (U+2713) and needs a font that has it (every common system font family does). Where
+  none has it, a checked box is still filled with the accent and an unchecked one is an
+  outline, so the state stays clear.
 - Keyboard: every control can be reached and operated without the mouse. Tab and
   Shift+Tab move the focus through the controls in the order of the screen (side
   navigation, then the page; no wrap), a neutral ring shows the focused control and
