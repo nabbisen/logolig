@@ -1,6 +1,4 @@
-use super::zip_time as zip_time_tests;
 use super::*;
-use ::zip;
 
 use std::io::Read;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -77,9 +75,9 @@ fn write_zip_blocking_writes_expected_contents_with_current_modified_time() {
 fn the_entries_are_stamped_with_utc_now() {
     let output = TempZip::new("bundle-utc");
     let items = vec![asset("favicon.svg", b"<svg/>")];
-    let before = zip_time_tests::reference_now();
+    let before = zip_time::reference_now();
     write_zip_blocking(&output.0, &items).expect("zip write should succeed");
-    let after = zip_time_tests::reference_now();
+    let after = zip_time::reference_now();
 
     let file = std::fs::File::open(&output.0).expect("zip should be created");
     let mut archive = zip::ZipArchive::new(file).expect("zip should be readable");
@@ -88,7 +86,7 @@ fn the_entries_are_stamped_with_utc_now() {
         .expect("one entry")
         .last_modified()
         .expect("a modified time");
-    let stamped = zip_time_tests::reference_unix(
+    let stamped = zip_time::reference_unix(
         modified.year(),
         modified.month(),
         modified.day(),
