@@ -152,9 +152,14 @@ const EXEMPT: &[(&str, &[&str], &str)] = &[
         "the mock-ups depict another application (a browser tab, a phone's home screen): the address and the app name drawn in them are part of the picture; the captions are `MessageKey`s",
     ),
     (
-        "focus.rs",
-        &["disclosure-advanced-header", "disclosure-preview-toggle"],
-        "widget ids of the two disclosure controls: identifiers, never drawn",
+        "ui/advanced_drawer.rs",
+        &["disclosure-advanced-header"],
+        "widget id of the Advanced header (`keeps_focus`): an identifier, never drawn",
+    ),
+    (
+        "ui/result_view.rs",
+        &["disclosure-preview-toggle"],
+        "widget id of the Result preview toggle (`keeps_focus`): an identifier, never drawn",
     ),
     (
         "ui/theme.rs",

@@ -117,17 +117,17 @@ pub fn view<'a>(state: &'a AppState) -> Element<'a, Message> {
     } else {
         lucide::ChevronRight
     };
-    let preview_toggle = crate::focus::disclosure(
-        snora::control(
-            row![
-                icon_element_sized::<Message>(&Icon::Lucide(chevron), type_scale::ICON_SMALL),
-                text(t.t(MessageKey::ResultPreviewToggle)).size(type_scale::BODY),
-            ]
-            .spacing(6)
-            .align_y(iced::Alignment::Center),
-        ),
-        crate::focus::Disclosure::PreviewToggle,
+    // `keeps_focus`: pressing it from the keyboard adds or removes Tab stops, and the focus
+    // stays on this control (snora 0.66, RFC-137); a click focuses nothing.
+    let preview_toggle = snora::control(
+        row![
+            icon_element_sized::<Message>(&Icon::Lucide(chevron), type_scale::ICON_SMALL),
+            text(t.t(MessageKey::ResultPreviewToggle)).size(type_scale::BODY),
+        ]
+        .spacing(6)
+        .align_y(iced::Alignment::Center),
     )
+    .keeps_focus("disclosure-preview-toggle")
     .padding([6, 12])
     .on_press(Message::ResultPreviewToggled)
     .style(toggle_button_style);

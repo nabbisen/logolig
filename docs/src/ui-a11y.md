@@ -53,7 +53,10 @@ Run again on the release candidate, in real windows as above:
   Space opens the section, Space closes it, and the ring stays on the header each time;
   after opening, the next Tab goes on from the header (not back to the start). On the Result
   screen the ring stays on the preview toggle through Space (open) and Space (close); Tab
-  after it is checked by the automated tests only.
+  after it is checked by the automated tests only. Both controls declare snora's `keeps_focus`
+  (the focus stays on them after a key press, whatever tab stops the press adds); a mouse click
+  on either opens or closes the section and leaves **no** ring, as on every other control (also
+  checked by the automated tests only, not yet in a real window).
 
 Not run in a real window: the Japanese interface (the automated layout tests cover it).
 
@@ -331,7 +334,7 @@ the system's own scaling); the choice is saved and read back at start, an unknow
 as Normal. The window's minimum size is 360 × 480 logical pixels (the smallest size the layout is
 tested at), asked again after every change of the step. The group is one Tab stop, ↑ ↓ choose and
 apply at once, the group keeps the focus when the layout switches (the update asks for it back by a
-fixed id, as the disclosure controls do), and the page keeps the focus in view as it grows. The breakpoint to the phone layout is
+fixed id; the disclosure controls use snora's `keeps_focus` for the same), and the page keeps the focus in view as it grows. The breakpoint to the phone layout is
 read in scaled pixels, so a larger step reaches it at a wider window. The page makes no claim about
 the system's own scaling, which the application did not follow under X11 when it was last checked.
 

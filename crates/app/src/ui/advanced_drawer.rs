@@ -198,22 +198,19 @@ pub fn body<'a>(state: &'a AppState) -> Element<'a, Message> {
     } else {
         lucide::ChevronRight
     };
-    let extras_header = crate::focus::disclosure(
-        snora::control(
-            row![
-                icon_element_sized::<Message>(
-                    &Icon::Lucide(extras_chevron),
-                    type_scale::ICON_SMALL
-                ),
-                text(t.t(MessageKey::AdvancedExtrasSection))
-                    .size(type_scale::BODY)
-                    .color(colors::group_heading(&theme)),
-            ]
-            .spacing(8)
-            .align_y(Alignment::Center),
-        ),
-        crate::focus::Disclosure::AdvancedHeader,
+    // `keeps_focus`: pressing it from the keyboard adds or removes Tab stops, and the focus
+    // stays on this control (snora 0.66, RFC-137); a click focuses nothing.
+    let extras_header = snora::control(
+        row![
+            icon_element_sized::<Message>(&Icon::Lucide(extras_chevron), type_scale::ICON_SMALL),
+            text(t.t(MessageKey::AdvancedExtrasSection))
+                .size(type_scale::BODY)
+                .color(colors::group_heading(&theme)),
+        ]
+        .spacing(8)
+        .align_y(Alignment::Center),
     )
+    .keeps_focus("disclosure-advanced-header")
     .padding(Padding::default().top(8).bottom(8))
     .width(Length::Fill)
     .on_press(Message::AdvancedExtrasToggled)

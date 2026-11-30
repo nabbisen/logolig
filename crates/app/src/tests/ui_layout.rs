@@ -29,7 +29,7 @@
 //! | `ui_layout/support.rs`, `ui_layout/support/*.rs` | the probe (layout, widget bounds, hover hit-testing; `probe`, `scans`), the states and the matrix (`matrix`), the events (`events`) |
 //! | `ui_layout/overflow.rs` | P1: nothing lies beyond the right edge of the window |
 //! | `ui_layout/focus_after.rs` | where the focus is after Back, a conversion, a page change, a toast's close, Esc in a field: never lost, never a trap |
-//! | `ui_layout/focus_disclosure.rs` | the "Advanced settings" header and the preview toggle keep the focus when they open or close a section (Space, Enter), and Tab goes on from them |
+//! | `ui_layout/focus_disclosure.rs` | the "Advanced settings" header and the preview toggle keep the focus when they open or close a section (Space, Enter), Tab goes on from them, and a click leaves no ring |
 //! | `ui_layout/focus_in_view.rs` | after every Tab and Shift+Tab the focused control is fully visible, on every page of the matrix |
 //! | `ui_layout/focus_keys.rs` | Tab and Shift+Tab through the real key path: routed, in order, out of a text field, no wrap |
 //! | `ui_layout/manifest_input.rs` | the web manifest form: an icon and a sentence under an invalid field (both languages), no error on an untouched field, the field is still a Tab stop and keeps its focus when the error appears, Enter submits |

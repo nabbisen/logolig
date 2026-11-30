@@ -133,27 +133,49 @@ fn tab_goes_on_from_the_disclosure_control_in_layout_order() {
     }
 }
 
-/// What the pointer does, stated: a click on the control publishes the same message as Space, so
-/// it also leaves the control focused (a ring). This is a known consequence, not a goal: the
-/// message cannot tell the two apart, and snora's public `Control` does not report focus
-/// changes. If it ever can, the click should leave nothing focused and this test changes.
+/// What the pointer does (snora 0.66: `keeps_focus` acts after a press **from the keyboard** only;
+/// a click focuses nothing): a click on a disclosure control opens or closes its section and
+/// leaves **no** focus ring, as on every other snora control. Before 0.66 the control kept the focus
+/// after a click as well (the message could not tell a click from Space), and a ring stayed.
 #[test]
-fn a_click_on_the_control_leaves_it_focused_as_well() {
-    let mut s = customize_closed();
-    let at = s.with(|p| {
-        p.walk()
-            .iter()
-            .find(|w| w.text == "Advanced settings")
-            .expect("the header text")
-            .bounds
-            .center()
-    });
-    let events = super::support::click_events(at);
-    let (_statuses, messages) = s.with(|p| p.send(&events, iced::mouse::Cursor::Available(at)));
-    assert_eq!(messages.len(), 1, "one message: {messages:?}");
-    for m in messages {
-        s.apply(m);
+fn a_click_on_a_disclosure_control_leaves_no_focus_ring() {
+    for (case, label) in [
+        (Case::CustomizeAdvanced, "Advanced settings"),
+        (Case::ResultDefault, "Preview"),
+    ] {
+        let mut s = Session::new(case, SIZE);
+        if case == Case::CustomizeAdvanced {
+            s.state.advanced_extras_open = false;
+        }
+        assert_eq!(
+            s.focus().0,
+            None,
+            "{label}: nothing is focused at the start"
+        );
+        let at = s.with(|p| {
+            p.walk()
+                .iter()
+                .find(|w| w.text == label)
+                .unwrap_or_else(|| panic!("the text {label:?}"))
+                .bounds
+                .center()
+        });
+        for round in ["opens", "closes"] {
+            let events = super::support::click_events(at);
+            let (_statuses, messages) =
+                s.with(|p| p.send(&events, iced::mouse::Cursor::Available(at)));
+            assert_eq!(messages.len(), 1, "{label}: one message: {messages:?}");
+            let before = (s.state.advanced_extras_open, s.state.result_preview_open);
+            for m in messages {
+                s.apply(m);
+            }
+            let after = (s.state.advanced_extras_open, s.state.result_preview_open);
+            assert_ne!(before, after, "{label}: the click {round} the section");
+            assert_eq!(
+                s.focus().0,
+                None,
+                "{label}: the click {round} it and no control holds the focus (no ring)"
+            );
+        }
     }
-    assert!(s.state.advanced_extras_open, "the click opened it");
-    assert!(s.focus().0.is_some(), "and the control holds the focus");
 }

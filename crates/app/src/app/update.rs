@@ -116,7 +116,7 @@ pub(super) fn update(state: &mut AppState, message: Message) -> Task<Message> {
         // v1.16.0: toggle the collapsible preview panel on the Result screen
         Message::ResultPreviewToggled => {
             state.result_preview_open = !state.result_preview_open;
-            crate::focus::keep_focus(crate::focus::Disclosure::PreviewToggle)
+            Task::none()
         }
 
         // v1.17.0: window resize → update window_size
@@ -132,7 +132,7 @@ pub(super) fn update(state: &mut AppState, message: Message) -> Task<Message> {
         }
         Message::AdvancedExtrasToggled => {
             state.advanced_extras_open = !state.advanced_extras_open;
-            crate::focus::keep_focus(crate::focus::Disclosure::AdvancedHeader)
+            Task::none()
         }
         // v1.17.0: PNG preset size checkbox toggled
         Message::PngPresetSizeAdded(size) => settings::png_preset_size_added(state, size),

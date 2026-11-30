@@ -141,7 +141,8 @@ fn tab_goes_on_from_the_group_in_the_new_layout() {
 
 /// What the pointer does, stated: a click on an option publishes the same message as an arrow key,
 /// so the group is focused afterwards (a ring after a click). Reported, and chosen as the smaller
-/// evil: the message cannot tell the two apart (the same finding as for the disclosure controls).
+/// evil: the message cannot tell the two apart (a radio group is not a `control`, so snora's
+/// `keeps_focus`, which the disclosure controls use and which leaves a click without a ring, does not apply).
 #[test]
 fn a_click_on_an_option_leaves_the_group_focused_as_well() {
     let mut s = settings();
