@@ -179,7 +179,7 @@ vision or color-blindness do not lose information. Each cue has one meaning:
   conversion, resize algorithm): a **filled dot in a ring** (a radio group).
 - Checked option: a **box with a tick** (a checkbox). The box fill, the radio's dot and ring are
   drawn; the **tick is a text glyph** (U+2713, since snora 0.67) and needs a font that has it
-  (every common system font family does). Where none does, the checked box still shows the state:
+  (most desktop systems have one). Where none does, the checked box still shows the state:
   it is filled with the accent (7.5:1 on light, 5.7:1 on dark against the unchecked fill) and the
   unchecked one is only an outline; the glyph's place then shows a missing-glyph mark. The marks
   (the box fill, the radio's dot and ring) are **the accent, the same colour as the primary button** in both themes: `#3C47B8` on

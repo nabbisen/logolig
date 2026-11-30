@@ -64,6 +64,16 @@
   </provides>
 
   <releases>
+    <release version="1.31.0" date="2026-11-30">
+      <url type="details">https://github.com/nabbisen/logolig/blob/1.31.0/docs/release-notes/1.31.0.md</url>
+      <description>
+        <p>The focus ring no longer stays on a section header after a click, and notifications carry a shape mark as a second cue besides colour.</p>
+        <ul>
+          <li>Clicking the Advanced settings header or the Preview toggle leaves no focus ring on it; the keyboard keeps the focus there</li>
+          <li>Each notification starts with a small mark: a disc with a bar for errors, a square with an exclamation mark for warnings, a ring with a dot for success</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.30.0" date="2026-11-27">
       <url type="details">https://github.com/nabbisen/logolig/blob/1.30.0/docs/release-notes/1.30.0.md</url>
       <description>

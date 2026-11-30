@@ -129,7 +129,7 @@ content; the chosen option of a choice (language, theme, View as, Surface, SVG
 conversion, resize algorithm) is a filled dot in a ring; a checked option is a
 ticked box. The box fill, the dot and the ring are drawn, so they do not depend
 on the fonts installed; the tick inside a checked box is a text glyph (U+2713)
-and needs a font that has it (every common system font family does). Where no
+and needs a font that has it (most desktop systems have one). Where no
 font has it, the checked box is still filled with the accent and an unchecked
 one is only an outline, so the state stays clear.
 

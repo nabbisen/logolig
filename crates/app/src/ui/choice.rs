@@ -63,7 +63,8 @@ where
 }
 
 /// A checkbox for an independent option (RFC 021): one Tab stop, Enter or Space toggles, the mark
-/// is a box with a tick (a shape), and the label is inside the target. The caller adds
+/// is a box (drawn: its fill shows the state) with a tick (a text glyph, U+2713, since snora 0.67),
+/// and the label is inside the target. The caller adds
 /// `.label(..)` and `.on_toggle(..)`. The application is left to right.
 pub(crate) fn checkbox<'a>(checked: bool) -> snora::Checkbox<'a, Message> {
     snora::checkbox(checked, LayoutDirection::Ltr)
