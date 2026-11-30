@@ -1,6 +1,6 @@
 # RFC 039 — Test layout conformance (tests apart from the code, in one place, by one rule)
 
-**Status.** Accepted; the owner asked for this RFC and its handoff on 2026-11-30. T1 done and reviewed 2026-11-30 (the shared recognition rule); T2 and T3 not done.
+**Status.** Accepted; the owner asked for this RFC and its handoff on 2026-11-30. T1 and T2 done and reviewed 2026-11-30; T3 not done.
 **Priority.** P3 (maintenance; no change a user can see)
 **Target version.** 1.31.0 (may land earlier; it touches no tag Flathub builds from)
 **Touches.** `crates/app/src/` (`app/`, `task_queue/`, `main.rs`, `ui_layout_tests*`, `text_guard_tests*`), `crates/i18n/tests/i18n.rs`, live documents that name test paths. No production behaviour, no public API, no dependency, no version.
@@ -58,7 +58,7 @@ Changing any test's meaning, assertion or name beyond its module path; weakening
 | Job | Content |
 |---|---|
 | **T1** | The shared recognition rule for both guards, its table test and controls, on the current layout; before/after file lists. **Done and reviewed 2026-11-30** (539 tests; the scanned sets verified identical). [Handoff](../handoffs/039-test-layout-conformance/implementation-handoff-t1-guards.md). |
-| **T2** | `app/` and `task_queue/` moved to `tests.rs` + `tests/`; `app.rs` loses its test-only code; `job` split. [Handoff](../handoffs/039-test-layout-conformance/implementation-handoff-t2-moves.md). |
-| **T3** | Whole-crate suites under `src/tests/`; `support.rs` and `i18n.rs` split; the old name rules removed from the guards; the layout guard; live documents. |
+| **T2** | `app/` and `task_queue/` moved to `tests.rs` + `tests/`; `app.rs` loses its test-only code; `job` split. **Done and reviewed 2026-11-30** (539 tests, names equal as multisets). [Handoff](../handoffs/039-test-layout-conformance/implementation-handoff-t2-moves.md). |
+| **T3** | Whole-crate suites under `src/tests/`; `support.rs` and `i18n.rs` split; the old name rules removed from the guards; the layout guard; live documents. [Handoff](../handoffs/039-test-layout-conformance/implementation-handoff-t3-suites-splits-guard.md). |
 
-The T3 handoff is issued after T2 is reviewed. T3 adds a positive control to the layout guard (a moved test file is excluded, a production file is not), as the T1 review noted.
+T3 adds controls that do not call the rule they check (T1 and T2 reviews: the first ones re-applied the predicate and could not see it disappear).
