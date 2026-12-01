@@ -1,6 +1,6 @@
 # RFC 039 — Test layout conformance (tests apart from the code, in one place, by one rule)
 
-**Status.** Accepted; the owner asked for this RFC and its handoff on 2026-11-30. T1, T2 and T3 done and reviewed 2026-11-30 (544 tests; Windows 533, run 46361929980). Moves to `done/` with the 1.31.0 candidate.
+**Status.** Implemented (1.31.0); accepted by the architect, the owner asked for it 2026-11-30. T1, T2 and T3 done and reviewed 2026-11-30 (544 tests; Windows 533, runs 46361929980 and 46525652807).
 **Priority.** P3 (maintenance; no change a user can see)
 **Target version.** 1.31.0 (may land earlier; it touches no tag Flathub builds from)
 **Touches.** `crates/app/src/` (`app/`, `task_queue/`, `main.rs`, `ui_layout_tests*`, `text_guard_tests*`), `crates/i18n/tests/i18n.rs`, live documents that name test paths. No production behaviour, no public API, no dependency, no version.

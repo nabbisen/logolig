@@ -1,6 +1,6 @@
 # RFC 040 — Upgrade snora 0.65 → 0.67 (a focus fix we can use, and a font question we must answer first)
 
-**Status.** Accepted (architect, 2026-11-30; dependency upgrades are the architect's remit as in RFC 028, 032 and 036, and the owner may veto). **Adoption is gated:** job S1 gathers evidence; the architect decides after reading it. S1 done and reviewed 2026-11-30: **decision: adopt** (the checked state is carried by the accent fill, 7.54:1 Light and 5.67:1 Dark against the unchecked fill, with no glyph; the tick is cosmetic where no font has U+2713). S2 and S3 done and reviewed 2026-11-30 (544 tests; Windows 533, run 46423271606). Moves to `done/` with the 1.31.0 candidate.
+**Status.** Implemented (1.31.0); accepted by the architect 2026-11-30 (the owner may veto dependency upgrades). S1 evidence, then S2 and S3 done and reviewed 2026-11-30: snora 0.67, `keeps_focus`, toast marks (544 tests; Windows 533). Costs recorded: the tick is a text glyph, the toast close mark is smaller, three long toasts overflow 360 × 480 (as on 0.65).
 **Priority.** P2
 **Target version.** 1.31.0, after RFC 039 job T3 (one job at a time; T3 moves the test files that S3 edits, so S3 lands on the final layout; S1 is evidence only and could run earlier, but the dev team does one job at a time).
 **Touches.** `Cargo.toml` (one version), `Cargo.lock`, `crates/app/src/focus.rs`, `crates/app/src/app/update.rs`, the two disclosure controls, `docs/src/ui-a11y.md`, release notes. A reply to snora (the owner sends it).

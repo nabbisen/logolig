@@ -53,6 +53,8 @@ recommendation; the owner authorizes the plan.
 | [035](./done/035-headless-ui-test-level.md) | A headless UI test level (layout, size, language and theme matrix without a window) | 1.28.0 |
 | [036](./done/036-snora-0-62-upgrade.md) | Upgrade snora 0.57 → 0.65 (steps 0.62 and 0.65; the keyboard `control` and form controls) | 1.28.0 |
 | [038](./done/038-drop-zone-wording-honesty.md) | Drop-zone wording that is true on every system | 1.30.0 |
+| [039](./done/039-test-layout-conformance.md) | Test layout conformance: tests apart from the code, in one place, by one rule, with a guard | 1.31.0 |
+| [040](./done/040-snora-0-67-upgrade.md) | Upgrade snora 0.65 → 0.67 (a focus fix we can use; the checkbox tick becomes a text glyph, gated on evidence) | 1.31.0 |
 
 ### Accepted (`accepted/`)
 
@@ -61,8 +63,6 @@ recommendation; the owner authorizes the plan.
 | [015](./accepted/015-svg-text-and-external-resources.md) | SVG input: text rendering and external resources (phased) | P1 / P2 |
 | [037](./accepted/037-microsoft-store-packaging-automation.md) | Microsoft Store packaging: a guarded version, a Windows build in CI, optional submission | P1 |
 | [023](./accepted/023-flatpak-publication.md) | Flatpak publication (Flathub) | P1 |
-| [039](./accepted/039-test-layout-conformance.md) | Test layout conformance: tests apart from the code, in one place, by one rule, with a guard | P3 |
-| [040](./accepted/040-snora-0-67-upgrade.md) | Upgrade snora 0.65 → 0.67 (a focus fix we can use; the checkbox tick becomes a text glyph, gated on evidence) | P2 |
 | [041](./accepted/041-vtracer-1-0-migration.md) | Migrate to vtracer 1.0 (a new tracing engine, not a bump): spike first, then adoption | P2 |
 ### Proposed (`proposed/`)
 
