@@ -22,12 +22,13 @@ pub enum Locale {
     En,
     /// Japanese (v1.6.0).
     Ja,
+    It,
 }
 
 impl Locale {
     /// All variants in order, for pick_list display.
     pub fn all() -> [Self; 2] {
-        [Self::En, Self::Ja]
+        [Self::En, Self::Ja, Self::It]
     }
 
     /// IETF BCP-47-style tag, matching the value stored in `PersistedSettings.locale`.
@@ -35,6 +36,7 @@ impl Locale {
         match self {
             Self::En => "en",
             Self::Ja => "ja",
+            Self::It => "it",
         }
     }
 
@@ -55,6 +57,7 @@ impl Locale {
         match primary.as_str() {
             "en" => Some(Self::En),
             "ja" => Some(Self::Ja),
+            "it" => Some(Self::It),
             _ => None,
         }
     }
