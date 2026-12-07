@@ -276,7 +276,7 @@ nothing that is not also said by a larger label next to them; they are secondary
 
 The rule (RFC 034, requirements 1 and 4), measured on the 1.29.0 interface with the headless
 renderer; **not** claimed: an interface-size setting of the application's own (use the operating
-system's display scaling, see the README), a run in a real window, Windows or macOS.
+system's display scaling, see the user guide), a run in a real window, Windows or macOS.
 
 - **Five text steps, no others** (`ui/type_scale.rs`; a source test fails on a literal size under
   `ui/` or in `shell.rs`): `CAPTION` **13** (only text no action depends on: the footer line

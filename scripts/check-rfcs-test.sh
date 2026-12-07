@@ -63,6 +63,12 @@ t=$(fresh); printf '```\n[x](/not/there.md)\n```\nand `[y](also/not.md)` inline\
 t=$(fresh); echo '[x](/docs/src/a.md)' >> "$t/docs/src/a.md"; pass "6 pass: a /-rooted link resolves from the root, not the file" "$t"
 t=$(fresh); echo '[x](/a.md)' >> "$t/docs/src/a.md"; fail "6 fail: a /-rooted link is not relative to the file" "$t" "'/a.md' does not exist"
 
+# 7 README.md is the entry page (RFC 043): at most 120 lines
+t=$(fresh); pass "7 pass: a short README" "$t"
+t=$(fresh); yes 'a line' | head -120 > "$t/README.md"; pass "7 pass: exactly 120 lines" "$t"
+t=$(fresh); yes 'a line' | head -121 > "$t/README.md"; fail "7 fail: 121 lines" "$t" "README.md: has 121 lines, the limit is 120"
+t=$(fresh); rm "$t/README.md"; echo plain > "$t/docs/src/a.md"; pass "7 pass: no README.md at all" "$t"
+
 # The real repository.
 if "$CHECK" > "$WORK/real.txt" 2>&1; then echo "ok   the real repository passes"; else echo "FAIL the real repository:"; cat "$WORK/real.txt"; BAD=$((BAD + 1)); fi
 [ "$BAD" = 0 ] && echo "ALL CHECK-RFCS CASES BEHAVE" || { echo "$BAD case(s) FAILED"; exit 1; }

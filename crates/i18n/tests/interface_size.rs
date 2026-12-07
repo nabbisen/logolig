@@ -34,7 +34,7 @@ fn every_text_of_the_setting_is_the_confirmed_one_in_both_languages() {
 }
 
 /// The three names are words, not percentages (RFC 034 D2), and the blurb makes no claim about the
-/// system's own scaling: under X11 the application does not follow it (README, checked), so the
+/// system's own scaling: under X11 the application does not follow it (the user guide, checked), so the
 /// sentence would be untrue there.
 #[test]
 fn the_names_are_words_and_the_blurb_promises_nothing_about_the_system_scale() {

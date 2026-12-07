@@ -4,7 +4,7 @@
 # Exit 0 only when every check passes; each failure is printed as "file: what is wrong"; the last line is the count.
 #   1 Status matches the folder   2 filename NNN-slug.md   3 no number in two folders   4 index both ways
 #   5 handoff directories match an RFC number (or are a release folder, `release-[0-9]*`, which is not tied to one RFC),
-#     and have no state subfolders   6 relative links resolve
+#     and have no state subfolders   6 relative links resolve   7 README.md is at most 120 lines (RFC 043)
 # Links (check 6): Markdown `](target)` and HTML src="..." / href="..." in rfcs/, docs/src/, README.md, ROADMAP.md.
 # A leading `/` means the repository root (RFC 033); otherwise the target is relative to the file. URLs (any scheme:),
 # mailto: and anchor-only targets are skipped; a trailing #anchor is ignored (anchors are NOT checked); fenced code
@@ -79,6 +79,15 @@ check_links() {
   done < <(find "$RFCS" "$ROOT/docs/src" -name '*.md' 2>/dev/null; ls "$ROOT/README.md" "$ROOT/ROADMAP.md" 2>/dev/null)
 }
 
-check_rfc_files; check_index; check_handoffs; check_links
+# README.md is the entry page, not the manual (RFC 043): at most README_MAX_LINES lines; what does not fit goes to docs/src/.
+README_MAX_LINES=120
+check_readme_size() {
+  local n
+  [ -f "$ROOT/README.md" ] || return 0
+  n=$(wc -l < "$ROOT/README.md")
+  [ "$n" -le "$README_MAX_LINES" ] || bad "README.md" "has $n lines, the limit is $README_MAX_LINES (RFC 043): move the detail to docs/src/ and link it"
+}
+
+check_rfc_files; check_index; check_handoffs; check_links; check_readme_size
 FAILS=$(wc -l < "$LOG")
 if [ "$FAILS" = 0 ]; then echo "check-rfcs: all checks passed"; else echo "check-rfcs: $FAILS problem(s)"; exit 1; fi
