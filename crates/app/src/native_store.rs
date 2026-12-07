@@ -70,6 +70,12 @@ impl fmt::Display for NativeStoreError {
             ConfigError::Io(e) => write!(f, "settings I/O error: {e}"),
             ConfigError::Serialize(e) => write!(f, "settings serialize error: {e}"),
             ConfigError::Deserialize(e) => write!(f, "settings deserialize error: {e}"),
+            // The two variants added in app-json-settings 2.7 carry text that is already a true
+            // message; it comes from the library's own `Display`, so there is no new literal here.
+            // They are named, not matched by `_`, so that a further variant stops the build again.
+            ConfigError::InvalidPathComponent(_) | ConfigError::Platform(_) => {
+                write!(f, "{}", self.0)
+            }
         }
     }
 }
@@ -79,6 +85,11 @@ impl std::error::Error for NativeStoreError {
         match &self.0 {
             ConfigError::Io(e) => Some(e),
             ConfigError::Serialize(e) | ConfigError::Deserialize(e) => Some(e),
+            // These two hold only a `String`: there is no inner error to return.
+            ConfigError::InvalidPathComponent(_) | ConfigError::Platform(_) => None,
         }
     }
 }
+
+#[cfg(test)]
+mod tests;
