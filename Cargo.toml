@@ -25,13 +25,16 @@ snora                   = { version = "0.67", default-features = false, features
 app-json-settings       = "2"
 rfd                     = "0.15"
 sys-locale              = "0.3"
-tiny-skia               = "0.11"
+# iced still uses tiny-skia 0.11 (iced_tiny_skia, sctk-adwaita), so two versions stay in the tree until iced moves.
+tiny-skia               = "0.12"
 
 fast_image_resize       = { version = "5", features = ["image"] }
 ico                     = "0.4"
 image                   = { version = "0.25", default-features = false, features = ["png", "webp", "jpeg", "ico"] }
-resvg                   = "0.45"
-usvg                    = "0.45"
+# usvg 0.50 turns `svgz` on by default: an unbounded gunzip, also of a gzipped SVG nested in a data URL
+# (a 250 KB file expanded to 256 MiB). Keep default-features off and list the rest (RFC 042 D3; guard: tests/svg.rs T10-T12).
+resvg                   = { version = "0.50", default-features = false, features = ["text", "system-fonts", "memmap-fonts", "raster-images"] }
+usvg                    = { version = "0.50", default-features = false, features = ["text", "system-fonts", "memmap-fonts"] }
 
 serde                   = { version = "1", features = ["derive"] }
 serde_json              = "1"

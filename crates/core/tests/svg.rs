@@ -47,6 +47,31 @@ fn magenta_png() -> Vec<u8> {
     fixtures::png_rgba(16, 16, MAGENTA)
 }
 
+/// Minimal base64 encoder (no new dependency): standard alphabet with padding.
+fn b64(data: &[u8]) -> String {
+    use std::fmt::Write as _;
+    const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::new();
+    for chunk in data.chunks(3) {
+        let n = (u32::from(chunk[0]) << 16)
+            | (u32::from(*chunk.get(1).unwrap_or(&0)) << 8)
+            | u32::from(*chunk.get(2).unwrap_or(&0));
+        let _ = write!(out, "{}", T[(n >> 18) as usize & 63] as char);
+        let _ = write!(out, "{}", T[(n >> 12) as usize & 63] as char);
+        out.push(if chunk.len() > 1 {
+            T[(n >> 6) as usize & 63] as char
+        } else {
+            '='
+        });
+        out.push(if chunk.len() > 2 {
+            T[n as usize & 63] as char
+        } else {
+            '='
+        });
+    }
+    out
+}
+
 fn render(svg: &str, size: u32) -> logolig::Rgba8 {
     let asset = ingest::ingest_bytes("fixture.svg", svg.as_bytes().to_vec())
         .expect("fixture SVG should ingest");
@@ -140,35 +165,103 @@ fn t4_nested_svg_file_reference_is_not_rendered() {
 /// T5: an embedded `data:` image still renders.
 #[test]
 fn t5_data_url_image_still_renders() {
-    use std::fmt::Write as _;
-    // Minimal base64 encoder (no new dependency): standard alphabet with padding.
-    fn b64(data: &[u8]) -> String {
-        const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-        let mut out = String::new();
-        for chunk in data.chunks(3) {
-            let n = (u32::from(chunk[0]) << 16)
-                | (u32::from(*chunk.get(1).unwrap_or(&0)) << 8)
-                | u32::from(*chunk.get(2).unwrap_or(&0));
-            let _ = write!(out, "{}", T[(n >> 18) as usize & 63] as char);
-            let _ = write!(out, "{}", T[(n >> 12) as usize & 63] as char);
-            out.push(if chunk.len() > 1 {
-                T[(n >> 6) as usize & 63] as char
-            } else {
-                '='
-            });
-            out.push(if chunk.len() > 2 {
-                T[n as usize & 63] as char
-            } else {
-                '='
-            });
-        }
-        out
-    }
     let svg = fixtures::svg_with_image(&format!("data:image/png;base64,{}", b64(&magenta_png())));
     let img = render(&svg, 64);
     assert!(
         count_colour(&img, [255, 0, 255]) > 64 * 64 * 9 / 10,
         "the embedded image must fill the canvas"
+    );
+}
+
+const RED: [u8; 3] = [255, 0, 0];
+
+/// A small valid SVG that draws a red square over the whole canvas.
+const SVG_RED_64: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><rect width="64" height="64" fill="#ff0000"/></svg>"##;
+
+/// A valid gzip stream holding `data`, written with one stored (uncompressed) deflate block, so
+/// the test needs no compression crate and no large payload. CRC-32 and length as RFC 1952 says.
+fn gzip_stored(data: &[u8]) -> Vec<u8> {
+    let mut crc: u32 = 0xFFFF_FFFF;
+    for byte in data {
+        crc ^= u32::from(*byte);
+        for _ in 0..8 {
+            crc = if crc & 1 == 1 {
+                (crc >> 1) ^ 0xEDB8_8320
+            } else {
+                crc >> 1
+            };
+        }
+    }
+    let crc = !crc;
+    let len = u16::try_from(data.len()).expect("a stored block holds at most 65535 bytes");
+    let mut out = vec![0x1f, 0x8b, 8, 0, 0, 0, 0, 0, 0, 3];
+    out.push(1); // BFINAL = 1, BTYPE = 00 (stored)
+    out.extend_from_slice(&len.to_le_bytes());
+    out.extend_from_slice(&(!len).to_le_bytes());
+    out.extend_from_slice(data);
+    out.extend_from_slice(&crc.to_le_bytes());
+    out.extend_from_slice(&u32::from(len).to_le_bytes());
+    out
+}
+
+/// Red pixels when an `<image>` holds `payload` as a base64 `image/svg+xml` data URL.
+fn red_in_svg_data_url(payload: &[u8], size: u32) -> usize {
+    let svg = fixtures::svg_with_image(&format!("data:image/svg+xml;base64,{}", b64(payload)));
+    count_colour(&render(&svg, size), RED)
+}
+
+/// T10 (security, RFC 042 D3): a gzip-compressed SVG inside a `data:` URL is not drawn.
+///
+/// usvg 0.50 turns the `svgz` feature on by default, which gunzips such a payload without an
+/// upper bound (a 250 KB file expanded to 256 MiB; 0.45 did the same). The manifest keeps that
+/// feature off. The payload here is small on purpose: what is observed is that the inner picture
+/// is not drawn, not how much memory a bomb would take.
+#[test]
+fn t10_gzipped_svg_in_a_data_url_is_not_drawn() {
+    let gz = gzip_stored(SVG_RED_64.as_bytes());
+    assert_eq!(&gz[..2], &[0x1f, 0x8b], "the fixture is a gzip stream");
+    assert_eq!(
+        red_in_svg_data_url(&gz, 64),
+        0,
+        "a gzipped SVG must not be decompressed and drawn (usvg feature `svgz` must stay off)"
+    );
+}
+
+/// T11: the same inner SVG, not compressed, is still drawn: the feature is not over-disabled.
+/// (A PNG data URL still draws too: T5.)
+#[test]
+fn t11_plain_svg_in_a_data_url_still_draws() {
+    assert!(
+        red_in_svg_data_url(SVG_RED_64.as_bytes(), 64) > 64 * 64 * 9 / 10,
+        "an uncompressed SVG data URL must fill the canvas"
+    );
+}
+
+/// T12 (guard): `usvg` must not depend on `flate2` in `Cargo.lock`. `flate2` is what the `svgz`
+/// feature brings in; if another dependency's features turn `svgz` back on, this fails before the
+/// unbounded decompression is shipped unnoticed (RFC 042 D3; T10 would then fail as well).
+#[test]
+fn t12_cargo_lock_has_no_flate2_under_usvg() {
+    let lock_path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../Cargo.lock");
+    let lock = std::fs::read_to_string(&lock_path).expect("Cargo.lock of the workspace");
+    let mut seen = 0;
+    for package in lock.split("[[package]]") {
+        let name = package
+            .lines()
+            .find_map(|l| l.strip_prefix("name = \""))
+            .and_then(|l| l.strip_suffix('"'));
+        if name != Some("usvg") {
+            continue;
+        }
+        seen += 1;
+        assert!(
+            !package.lines().any(|l| l.trim() == "\"flate2\","),
+            "usvg depends on flate2 again: its `svgz` feature is on, which gunzips data URLs without a limit; keep `default-features = false` (RFC 042 D3)"
+        );
+    }
+    assert!(
+        seen >= 1,
+        "no usvg package in Cargo.lock: the guard is looking at the wrong file"
     );
 }
 
