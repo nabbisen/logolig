@@ -6,4 +6,6 @@ Governing RFC: [RFC 042](../../accepted/042-dependency-refresh-and-advisories.md
 
 - [`implementation-handoff-d2-major-versions-evidence.md`](./implementation-handoff-d2-major-versions-evidence.md) (D2, **starts after RFC 043's R1 is reviewed**): the major versions, evidence only in scratch worktrees; the architect then decides which groups are adopted (one commit each, a later handoff).
 
+- [`implementation-handoff-d3-adopt-majors.md`](./implementation-handoff-d3-adopt-majors.md) (D3): adopt `resvg`/`usvg`/`tiny-skia` (with `svgz` off: a security fix with a regression test), `toml`, `fast_image_resize`, `ico` and `snora` 0.69, one commit each. `rfd`/`zbus` (job E) is held.
+
 Review requests and evidence produced by the implementer are working material and are not stored here.
