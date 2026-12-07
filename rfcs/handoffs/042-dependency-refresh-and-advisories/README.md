@@ -4,6 +4,6 @@ Governing RFC: [RFC 042](../../accepted/042-dependency-refresh-and-advisories.md
 
 - [`implementation-handoff-d0-d1-advisories-and-compatible-refresh.md`](./implementation-handoff-d0-d1-advisories-and-compatible-refresh.md) (D0 and D1): the two `serde_json` advisories first (one small commit), then the semver-compatible refresh of the whole lock with the `app-json-settings` 2.7.0 fix (one commit).
 
-The D2 handoff (the major versions, evidence first) is issued by the architect after D1 is reviewed.
+- [`implementation-handoff-d2-major-versions-evidence.md`](./implementation-handoff-d2-major-versions-evidence.md) (D2, **starts after RFC 043's R1 is reviewed**): the major versions, evidence only in scratch worktrees; the architect then decides which groups are adopted (one commit each, a later handoff).
 
 Review requests and evidence produced by the implementer are working material and are not stored here.
