@@ -16,7 +16,8 @@ The architecture exists to enforce four properties from the spec:
 logolig/
 ├── Cargo.toml                       # [workspace] manifest (members: crates/app, crates/core, crates/i18n)
 ├── README.md, ROADMAP.md, LICENSE
-├── docs/                            # src/ (this book), assets/ (screenshot), release-notes/
+├── docs/                            # src/ (this book: architecture, functional-spec, export-spec, ui-a11y,
+│                                    #   user-guide, development), assets/ (screenshot), release-notes/
 ├── packaging/                       # linux/, windows/, icons/ (see packaging/README.md)
 ├── rfcs/                            # RFCs by lifecycle folder, handoffs/ (see rfcs/README.md)
 ├── scripts/                         # gui-session.sh, gui-verify*.{sh,py} (real-window runs),

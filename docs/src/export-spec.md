@@ -66,6 +66,92 @@ the wide 310×150 output. The existing "Keep transparency" setting still
 applies; when disabled, these PNGs are flattened to white like other raster
 outputs.
 
+## Optional web manifest (`manifest.webmanifest`)
+
+Off by default. In Customize → Advanced settings, **Save the app details (manifest.webmanifest)** makes
+Logolig write a [W3C Web App Manifest](https://www.w3.org/TR/appmanifest/) next to the icons, and adds one
+line to the HTML snippet so that the page links it:
+
+```html
+<link rel="manifest" href="/manifest.webmanifest">
+```
+
+(The path prefix follows the snippet's base path, see "HTML snippet". Serving the file with the media type
+`application/manifest+json` is up to your web server; Logolig writes only the file and the link.)
+
+| Manifest member | Value |
+| --- | --- |
+| `name`, `short_name` | what you typed (**App name**, **Short name**); a name must not be empty; a short name of about 12 characters or fewer fits small spaces |
+| `theme_color`, `background_color` | what you typed, written as `#RRGGBB` in upper case (the short form `#RGB` is accepted: `#1ab` is written `#11AABB`) |
+| `icons` | one entry for **each PNG size you ticked** (`favicon-32.png`, ...), with `sizes` `NxN`, `type` `image/png` and `purpose` `any`, so the list always matches the files that are written |
+| `start_url`, `display` | fixed: `"/"` and `"standalone"`. There is no setting for them: a favicon user rarely needs another value |
+
+How a value is typed and checked (the error line under a field, Enter, a bad value in a hand-edited settings
+file) is specified in the functional specification, Customize page. The export itself refuses an empty name or
+a colour that is not `#RRGGBB`.
+
+## Optional monochrome set (`mono/`)
+
+Off by default. In Customize → Advanced settings, **Also save grayscale copies (in the mono folder)** adds a
+grayscale version of every PNG size you ticked and of the ICO (if the ICO is on) in a `mono/` subdirectory,
+with the same file names:
+
+```
+your-output-dir/
+├── favicon.svg
+├── favicon.ico
+├── apple-touch-icon.png
+├── favicon-32.png
+├── favicon-192.png
+├── favicon-512.png
+├── favicon-snippet.html
+└── mono/
+    ├── favicon.ico
+    ├── favicon-32.png
+    ├── favicon-192.png
+    └── favicon-512.png
+```
+
+- The conversion uses the [BT.709 luma formula](https://en.wikipedia.org/wiki/Rec._709),
+  `Y = 0.2126 R + 0.7152 G + 0.0722 B`. Alpha is kept per pixel: transparent areas stay transparent.
+- **Not in the set:** the SVG (there is no monochrome SVG), `apple-touch-icon.png`, the HTML snippet and the
+  manifest. The snippet never links the `mono/` files: how to use them is too project-specific to template.
+- Use it for one-colour printing and for icons that follow the visitor's light or dark mode (below).
+  `mono/favicon.ico` is there for completeness; a legacy `/favicon.ico` at a site root cannot easily be swapped
+  by theme.
+
+### Using the monochrome set in your `<head>` (optional)
+
+One common pattern swaps the icon in dark mode with `prefers-color-scheme`. Paste these lines after the ones
+Logolig wrote (the first six are the default snippet; the lines marked `+` are the addition):
+
+```diff
+ <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+ <link rel="icon" href="/favicon.ico" sizes="any">
+ <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+ <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
+ <link rel="icon" type="image/png" sizes="512x512" href="/favicon-512.png">
+ <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
++
++<!-- Dark-mode icon overrides (monochrome set) -->
++<link rel="icon" type="image/png" sizes="32x32"
++      href="/mono/favicon-32.png" media="(prefers-color-scheme: dark)">
++<link rel="icon" type="image/png" sizes="192x192"
++      href="/mono/favicon-192.png" media="(prefers-color-scheme: dark)">
++<link rel="icon" type="image/png" sizes="512x512"
++      href="/mono/favicon-512.png" media="(prefers-color-scheme: dark)">
+```
+
+Another: use a mono PNG as a CSS mask, so that the icon takes the colour of the text around it:
+
+```css
+.app-icon {
+  background: currentColor;
+  mask-image: url("/mono/favicon-192.png");
+  mask-size: cover;
+}
+```
+
 ## Quality strategy
 
 Each output PNG is rendered:

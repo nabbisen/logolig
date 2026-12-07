@@ -339,8 +339,8 @@ persisted. There is no 200 % step, no zoom shortcut and no free value.
   changes, so choosing a step rescales the size the application holds for the window (the window
   itself does not change); a real run showed the sidebar staying in a 694 px viewport before that.
 - **The system's own display scaling** is multiplied with the step where the application follows it
-  (a native Wayland session); under X11 it was not followed in the last check (see the README), so
-  the page makes no claim about it.
+  (a native Wayland session); under X11 it was not followed in the last check (see the user guide,
+  "Interface size and display scaling"), so the page makes no claim about it.
 - **Reachable at every step:** a Tab stop (one for the group), ↑ ↓ choose and apply at once, the page
   scrolls to keep the focus in view, and the pointer works. The headless matrix needs no extra sizes:
   a layout depends only on the logical window size, and 853 × 480 (a 1280 × 720 window at Extra large)
@@ -366,13 +366,22 @@ Every toast has a close button (`×`).
 | Event | Content |
 |---|---|
 | Download complete | Title "Exported"; the body says where the file was saved: the **full path** the file chooser returned, or **only the file name** when that path is a document-portal path (inside a Flatpak the chooser is the portal, and `/run/user/<uid>/doc/<id>/<name>` is a place the user cannot find; the folder was chosen in the chooser a moment ago) |
-| Transparency warning (PNG/SVG/WebP) | Advisory when the source is fully opaque |
+| Transparency warning (PNG/SVG/WebP) | "No transparency detected": advisory when the source is fully opaque (every pixel has alpha 255): the icon may show as a white square on dark browser tabs |
+| **Empty image** | "Image is empty": every pixel is fully transparent, so the wrong file was probably loaded |
 | **File name does not match the content** | "The file name does not match its content": the content is *X* but the name suggests *Y*; Logolig goes by the content. Shown once per loaded file, only when a **known** extension contradicts the content. For a JPEG the same toast also holds the JPEG explanation (below), so a mislabelled JPEG is explained once. |
 | **JPEG educational warning** | "JPEG cannot store transparency. Consider converting to PNG." |
 | **Non-square source advisory** | "Your logo is not square" / the logo is shown in full with empty space around it, so the icon may look small. Shown once per loaded image when the sides differ by more than 2 % (any source kind). |
 | **SVG parts not shown** | "Some parts of your SVG are not shown": one toast per loaded SVG when it refers to image files on the computer (not read, for safety) and/or contains text (not drawn yet); the body holds the applicable sentences, images first. Nothing is shown for an SVG without either. |
 | **No file dialog available** | "No file dialog available" with a body that says to install a desktop portal with a file dialog or, if the system allows it, to drop a file onto the window (a similar body for the Save dialogs). Shown when the application has positive evidence that no dialog can appear; **persistent** (stays until dismissed); **shown once**: while it is on screen, asking again does not add another. |
 | Error | Decode failure, write failure, etc. |
+
+### Transparency warnings
+
+The two warnings above are shown once per loaded image, as an ordinary transient toast; loading and
+conversion go on regardless. Only these two extreme cases are reported (alpha everywhere 255, alpha
+everywhere 0): halo detection and pre-multiplied-alpha analysis are deliberately not done, because their
+thresholds would produce false positives on legitimate anti-aliasing. The **Checker** view in the
+preview (§7) shows transparent regions directly.
 
 ### JPEG vs. generic transparency warning
 
@@ -430,6 +439,28 @@ Stored as JSON in the OS standard config directory.
 
 Not persisted: the Advanced accordion's expanded/collapsed state
 (session-only).
+
+**Where.** One file, `settings.json`, in a folder named after the program (`logolig`) inside the
+operating system's configuration folder:
+
+| System | File |
+|---|---|
+| Linux | `$XDG_CONFIG_HOME/logolig/settings.json`, or `~/.config/logolig/settings.json` when that variable is not set |
+| macOS | `~/Library/Application Support/logolig/settings.json` |
+| Windows | `%APPDATA%\logolig\settings.json` |
+
+(Read from `app-json-settings`; Windows and macOS were not run by a person.)
+
+- The file is plain JSON. It is written after every change; a user may edit it by hand, or delete it to go
+  back to the defaults.
+- It is read at start. A file that does not exist is created with the defaults. A key that is missing takes
+  its default, and an unknown key is ignored (so a file written by a newer version can be read by an older
+  one).
+- **A file that cannot be read or parsed** gives the defaults and the application starts, with one warning
+  toast, "Settings could not be loaded" (its text ends "running with defaults. Your changes won't be
+  persisted."): **nothing is saved during that session**, so a damaged file is never overwritten.
+- **If saving fails** (for example a read-only configuration folder), a warning toast, "Settings save
+  failed", says so and the application keeps running; the changes stay in memory for the session.
 
 ## 14. Accessibility (ABDD §12)
 
