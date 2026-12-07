@@ -28,7 +28,8 @@ sys-locale              = "0.3"
 # iced still uses tiny-skia 0.11 (iced_tiny_skia, sctk-adwaita), so two versions stay in the tree until iced moves.
 tiny-skia               = "0.12"
 
-fast_image_resize       = { version = "5", features = ["image"] }
+# fast_image_resize 6: resize output byte-identical for 4 sources x 5 algorithms x 8 sizes (RFC 042 D2); no source change.
+fast_image_resize       = { version = "6", features = ["image"] }
 ico                     = "0.4"
 image                   = { version = "0.25", default-features = false, features = ["png", "webp", "jpeg", "ico"] }
 # usvg 0.50 turns `svgz` on by default: an unbounded gunzip, also of a gzipped SVG nested in a data URL
