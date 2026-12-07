@@ -64,6 +64,8 @@ recommendation; the owner authorizes the plan.
 | [037](./accepted/037-microsoft-store-packaging-automation.md) | Microsoft Store packaging: a guarded version, a Windows build in CI, optional submission | P1 |
 | [023](./accepted/023-flatpak-publication.md) | Flatpak publication (Flathub) | P1 |
 | [041](./accepted/041-vtracer-1-0-migration.md) | Migrate to vtracer 1.0 (a new tracing engine, not a bump): spike first, then adoption | P2 |
+| [042](./accepted/042-dependency-refresh-and-advisories.md) | Dependency refresh: two `serde_json` advisories first, then the compatible updates, then the major versions one by one | P1 / P2 |
+| [043](./accepted/043-readme-as-entry-page.md) | The README becomes the entry page; the rest moves to the documentation | P2 |
 ### Proposed (`proposed/`)
 
 | # | Title | Priority |
