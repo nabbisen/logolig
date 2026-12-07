@@ -2,7 +2,7 @@
 
 **Status.** Accepted (architect, 2026-11-30; the owner asked for `vtracer` 1.0 on 2026-11-30 and accepted the recommendation to do it; the order was changed after the trial, see below). **Spike first, adoption gated.** Not implemented.
 **Priority.** P2 (security hygiene and a maintained tracer; the output of every vector preset may change)
-**Target version.** 1.32.0 (not 1.31.0: see "Why not before 1.31.0")
+**Target version.** 1.33.0 (moved from 1.32.0 on 2026-12-08: the owner authorized bringing 1.32.0 forward without it, to ship two security fixes; see ROADMAP)
 **Touches.** `Cargo.toml` (one value), `Cargo.lock`, `crates/core/src/services/vectorize.rs` (three call sites), the vector presets (RFC 022), the golden and quality tests, performance bounds (RFC 030), release notes.
 
 ## Evidence (architect's trial, 2026-11-30, a scratch worktree of `main` at `7895574`, not the repository)
