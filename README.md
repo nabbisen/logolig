@@ -54,7 +54,8 @@ cargo install --path crates/app
 ```
 
 Windows and macOS: the program builds from source, but **no person has run it there yet**. Windows is built
-and tested by a workflow in CI that is started by hand; macOS is not built or tested.
+and tested by a CI workflow that runs on each release tag and can be started by hand; macOS is not built or
+tested.
 
 ## Use
 

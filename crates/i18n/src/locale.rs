@@ -6,7 +6,7 @@
 //! 1. Add a variant to the `Locale` enum
 //! 2. Update `Locale::all()` array length and elements
 //! 3. Add a match arm to `as_bcp47` and `from_bcp47`
-//! 4. Create `crates/logolig-i18n/locales/<tag>.toml`
+//! 4. Create `crates/i18n/locales/<tag>.toml`
 //! 5. Add an `include_str!` branch in `dictionary::load`
 
 use serde::{Deserialize, Serialize};

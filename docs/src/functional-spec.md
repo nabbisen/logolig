@@ -1,7 +1,7 @@
 # Logolig Functional Specification
 
 > This document describes **what logolig can do and how it behaves** in the
-> current tree (release 1.30.0; the previous release is 1.29.0), as observable
+> current tree (the version history is in the release notes), as observable
 > behaviour rather than implementation detail.
 > It is intended as input for UX review and external design decisions.
 >
