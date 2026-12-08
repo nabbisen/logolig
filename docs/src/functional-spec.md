@@ -467,10 +467,10 @@ operating system's configuration folder:
 - Active state is never colour alone: the current nav item has a filled item, a
   bold label and a thin accent bar toward the content; the chosen language,
   theme and other single choices are a filled dot in a ring; a checked option is
-  a ticked box. The box fill, the dot and the ring are drawn; the tick is a text glyph
-  (U+2713) and needs a font that has it (most desktop systems have one). Where
-  none has it, a checked box is still filled with the accent and an unchecked one is an
-  outline, so the state stays clear.
+  a ticked box. The box fill, the dot and the ring are drawn; the tick is drawn from a small
+  font of the interface library's own (snora, since 0.69) that travels with the program, so it
+  looks the same on every system and no system font is needed. A checked box is also filled
+  with the accent and an unchecked one is an outline, so the state does not rest on the tick.
 - Keyboard: every control can be reached and operated without the mouse. Tab and
   Shift+Tab move the focus through the controls in the order of the screen (side
   navigation, then the page; no wrap), a neutral ring shows the focused control and

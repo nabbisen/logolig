@@ -179,10 +179,10 @@ vision or color-blindness do not lose information. Each cue has one meaning:
 - Chosen option of a single choice (language, theme, View as, Surface, SVG
   conversion, resize algorithm): a **filled dot in a ring** (a radio group).
 - Checked option: a **box with a tick** (a checkbox). The box fill, the radio's dot and ring are
-  drawn; the **tick is a text glyph** (U+2713, since snora 0.67) and needs a font that has it
-  (most desktop systems have one). Where none does, the checked box still shows the state:
-  it is filled with the accent (7.5:1 on light, 5.7:1 on dark against the unchecked fill) and the
-  unchecked one is only an outline; the glyph's place then shows a missing-glyph mark. The marks
+  drawn; the **tick is drawn from a small font of snora's own** (since snora 0.69; it travels with the
+  program, so it needs no system font and is never a missing-glyph mark). The state does not rest on
+  the tick: the checked box is filled with the accent (7.5:1 on light, 5.7:1 on dark against the
+  unchecked fill) and the unchecked one is only an outline. The marks
   (the box fill, the radio's dot and ring) are **the accent, the same colour as the primary button** in both themes: `#3C47B8` on
   light (7.5:1 against the page, 5.6:1 against a hovered row, 4.8:1 against a pressed row) and
   `#979FF8` on dark (5.7 / 3.8 / 3.1:1); the tick on them reads at 7:1. The interface engine

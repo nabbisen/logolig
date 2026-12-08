@@ -20,7 +20,8 @@ logolig-i18n            = { version = "1", path = "crates/i18n" }
 
 iced                    = { version = "0.14", features = ["tokio", "image", "advanced"] }
 iced_test               = "0.14"
-snora                   = { version = "0.67", default-features = false, features = ["widgets", "lucide-icons"] }
+# snora 0.69: no code change; the tick, chevron and x come from snora's own font, the focus ring is 2 px further out, the toast stack draws only the toasts that fit whole (RFC 042 D2/D3).
+snora                   = { version = "0.69", default-features = false, features = ["widgets", "lucide-icons"] }
 
 app-json-settings       = "2"
 rfd                     = "0.15"
