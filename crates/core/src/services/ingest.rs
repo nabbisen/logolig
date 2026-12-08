@@ -46,6 +46,13 @@ pub const MAX_SIDE: u32 = 16_384;
 /// ceiling; at this limit the peak is under it (see the K1 review request for both numbers).
 pub const MAX_PIXELS: u64 = 50_000_000;
 
+/// Whether a raster picture of this declared size is within [`MAX_SIDE`] and [`MAX_PIXELS`]. The
+/// one place the two limits are applied: a file the user opens and a picture embedded in an SVG
+/// (RFC 045) are held to the same numbers.
+pub(crate) fn within_raster_limits(width: u32, height: u32) -> bool {
+    width <= MAX_SIDE && height <= MAX_SIDE && u64::from(width) * u64::from(height) <= MAX_PIXELS
+}
+
 /// The name a user sees for `path`: the file name, never the directory.
 fn name_of(path: &Path) -> String {
     path.file_name()
@@ -138,11 +145,9 @@ fn analyse(path: PathBuf, raw: Vec<u8>) -> Result<Ingested, AppError> {
     };
     if kind != SourceKind::Svg
         && let Some((w, h)) = intrinsic_size
+        && !within_raster_limits(w, h)
     {
-        let pixels = u64::from(w) * u64::from(h);
-        if w > MAX_SIDE || h > MAX_SIDE || pixels > MAX_PIXELS {
-            return Err(AppError::image_too_large(name, pixels));
-        }
+        return Err(AppError::image_too_large(name, u64::from(w) * u64::from(h)));
     }
     let note = ext_kind
         .filter(|named| *named != kind)

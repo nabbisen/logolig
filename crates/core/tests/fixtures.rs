@@ -184,6 +184,20 @@ pub fn b64(data: &[u8]) -> String {
 /// A valid gzip stream holding `data`, written with one stored (uncompressed) deflate block, so
 /// the test needs no compression crate and no large payload. CRC-32 and length as RFC 1952 says.
 pub fn gzip_stored(data: &[u8]) -> Vec<u8> {
+    let crc = crc32(data);
+    let len = u16::try_from(data.len()).expect("a stored block holds at most 65535 bytes");
+    let mut out = vec![0x1f, 0x8b, 8, 0, 0, 0, 0, 0, 0, 3];
+    out.push(1); // BFINAL = 1, BTYPE = 00 (stored)
+    out.extend_from_slice(&len.to_le_bytes());
+    out.extend_from_slice(&(!len).to_le_bytes());
+    out.extend_from_slice(data);
+    out.extend_from_slice(&crc.to_le_bytes());
+    out.extend_from_slice(&u32::from(len).to_le_bytes());
+    out
+}
+
+/// CRC-32 (IEEE, reflected), as gzip and PNG use it.
+pub fn crc32(data: &[u8]) -> u32 {
     let mut crc: u32 = 0xFFFF_FFFF;
     for byte in data {
         crc ^= u32::from(*byte);
@@ -195,14 +209,61 @@ pub fn gzip_stored(data: &[u8]) -> Vec<u8> {
             };
         }
     }
-    let crc = !crc;
-    let len = u16::try_from(data.len()).expect("a stored block holds at most 65535 bytes");
-    let mut out = vec![0x1f, 0x8b, 8, 0, 0, 0, 0, 0, 0, 3];
-    out.push(1); // BFINAL = 1, BTYPE = 00 (stored)
-    out.extend_from_slice(&len.to_le_bytes());
-    out.extend_from_slice(&(!len).to_le_bytes());
-    out.extend_from_slice(data);
-    out.extend_from_slice(&crc.to_le_bytes());
-    out.extend_from_slice(&u32::from(len).to_le_bytes());
+    !crc
+}
+
+/// The signature, the IHDR chunk and an empty IDAT chunk of a PNG that says it is `width` x `height` (8-bit grey), and
+/// nothing else: no pixel data, so a test can carry the header of a picture of any size without
+/// carrying the picture. The CRC is right, so a reader of the header believes it.
+pub fn png_header_only(width: u32, height: u32) -> Vec<u8> {
+    let mut ihdr = Vec::new();
+    ihdr.extend_from_slice(&width.to_be_bytes());
+    ihdr.extend_from_slice(&height.to_be_bytes());
+    ihdr.extend_from_slice(&[8, 0, 0, 0, 0]); // 8-bit, grey, deflate, adaptive filter, no interlace
+    let mut crc_input = b"IHDR".to_vec();
+    crc_input.extend_from_slice(&ihdr);
+    let mut out = vec![0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A];
+    out.extend_from_slice(&13u32.to_be_bytes());
+    out.extend_from_slice(&crc_input);
+    out.extend_from_slice(&crc32(&crc_input).to_be_bytes());
+    // One IDAT chunk holding an empty zlib stream: a reader of the header (`png` stops at the
+    // first IDAT) needs the chunk to exist; no pixel is in it.
+    let idat = [
+        b'I', b'D', b'A', b'T', 0x78, 0x9C, 0x03, 0x00, 0x00, 0x00, 0x00, 0x01,
+    ];
+    out.extend_from_slice(&8u32.to_be_bytes());
+    out.extend_from_slice(&idat);
+    out.extend_from_slice(&crc32(&idat).to_be_bytes());
     out
+}
+
+/// A JPEG whose frame header (SOF) says it is `width` x `height`: the 8x8 fixture with the two
+/// numbers replaced. The data is that of the 8x8 picture; only the header is of interest.
+pub fn jpeg_declaring(width: u16, height: u16) -> Vec<u8> {
+    let mut jpeg = jpeg_8x8_red();
+    let sof = jpeg
+        .windows(2)
+        .position(|w| w == [0xFF, 0xC0] || w == [0xFF, 0xC2])
+        .expect("the fixture has a SOF marker");
+    jpeg[sof + 5..sof + 7].copy_from_slice(&height.to_be_bytes());
+    jpeg[sof + 7..sof + 9].copy_from_slice(&width.to_be_bytes());
+    jpeg
+}
+
+/// The beginning of an extended WebP (VP8X) whose canvas is 16,777,216 x 16,777,216: a header
+/// and no picture.
+pub fn webp_declaring_a_huge_canvas() -> Vec<u8> {
+    let mut out = b"RIFF".to_vec();
+    out.extend_from_slice(&22u32.to_le_bytes());
+    out.extend_from_slice(b"WEBPVP8X");
+    out.extend_from_slice(&10u32.to_le_bytes());
+    out.extend_from_slice(&[0, 0, 0, 0]); // flags
+    out.extend_from_slice(&[0xFF, 0xFF, 0xFF]); // canvas width - 1
+    out.extend_from_slice(&[0xFF, 0xFF, 0xFF]); // canvas height - 1
+    out
+}
+
+/// A GIF of 1 x 1 (the smallest valid one is a header, a screen descriptor and the trailer).
+pub fn gif_1x1() -> Vec<u8> {
+    b"GIF89a\x01\x00\x01\x00\x00\x00\x00;".to_vec()
 }

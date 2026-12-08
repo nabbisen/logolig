@@ -65,10 +65,21 @@ pub(crate) fn options_counting(refused: Arc<AtomicUsize>) -> usvg::Options<'stat
 ///
 /// * An SVG inside an SVG is never accepted, plain or compressed: it is parsed once per use, and
 ///   what a small file expands to has no bound.
+/// * A raster picture is accepted only if its header, read as the declared type (the renderer
+///   decodes by the declared type, so that is what must be checked), is of a size `ingest` would
+///   accept. JPEG, PNG and WebP are read by `image`'s header readers, which take the numbers from
+///   the places the decoders do and allocate nothing. GIF is refused: Logolig does not read it
+///   and the size of its first frame is not the size in its first bytes.
 fn embedded_resolver(refused: Arc<AtomicUsize>) -> usvg::ImageHrefDataResolverFn<'static> {
     let default = usvg::ImageHrefResolver::default_data_resolver();
     Box::new(move |mime, data, opts| {
-        if is_nested_svg(mime, &data) {
+        let accepted = match classify(mime, &data) {
+            Embedded::Svg | Embedded::Gif => false,
+            Embedded::Raster(format) => declared_size(&data, format)
+                .is_some_and(|(w, h)| super::ingest::within_raster_limits(w, h)),
+            Embedded::Other => return default(mime, data, opts),
+        };
+        if !accepted {
             refused.fetch_add(1, Ordering::SeqCst);
             return None;
         }
@@ -76,14 +87,41 @@ fn embedded_resolver(refused: Arc<AtomicUsize>) -> usvg::ImageHrefDataResolverFn
     })
 }
 
-/// Whether the picture is an SVG: declared as one, or declared as text that is not a raster
-/// picture (`usvg` then tries it as an SVG, so it is one as far as the cost goes).
-fn is_nested_svg(mime: &str, data: &[u8]) -> bool {
+/// What an embedded picture is, from its declared type (and, for `text/plain`, from its bytes).
+enum Embedded {
+    Svg,
+    Gif,
+    Raster(image::ImageFormat),
+    /// A type that `usvg` does not resolve: it resolves to nothing, as before.
+    Other,
+}
+
+fn classify(mime: &str, data: &[u8]) -> Embedded {
+    use image::ImageFormat;
     match mime {
-        "image/svg+xml" => true,
-        "text/plain" => image::guess_format(data).is_err(),
-        _ => false,
+        "image/svg+xml" => Embedded::Svg,
+        "image/png" => Embedded::Raster(ImageFormat::Png),
+        "image/jpg" | "image/jpeg" => Embedded::Raster(ImageFormat::Jpeg),
+        "image/webp" => Embedded::Raster(ImageFormat::WebP),
+        "image/gif" => Embedded::Gif,
+        // `usvg` takes the type from the bytes, and falls back to an SVG.
+        "text/plain" => match image::guess_format(data) {
+            Ok(ImageFormat::Png) => Embedded::Raster(ImageFormat::Png),
+            Ok(ImageFormat::Jpeg) => Embedded::Raster(ImageFormat::Jpeg),
+            Ok(ImageFormat::WebP) => Embedded::Raster(ImageFormat::WebP),
+            Ok(ImageFormat::Gif) => Embedded::Gif,
+            _ => Embedded::Svg,
+        },
+        _ => Embedded::Other,
     }
+}
+
+/// The size that the header of `data`, read as `format`, declares. `None` when it cannot be read
+/// as `format`: the renderer would try to decode it as that format all the same.
+fn declared_size(data: &[u8], format: image::ImageFormat) -> Option<(u32, u32)> {
+    image::ImageReader::with_format(std::io::Cursor::new(data), format)
+        .into_dimensions()
+        .ok()
 }
 
 /// Inspect an SVG for parts that are not shown.

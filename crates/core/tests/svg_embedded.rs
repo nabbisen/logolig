@@ -147,3 +147,150 @@ fn a_small_png_is_not_refused() {
     assert_eq!(refused(&svg), 0);
     let _ = RED;
 }
+
+// ---------------------------------------------------------------------------------------------
+// Rule 2: a raster picture is checked, from its header, before anything decodes it
+// ---------------------------------------------------------------------------------------------
+
+/// The most the resident memory of this process may have peaked at while a test refuses a
+/// picture whose header declares billions of pixels: a decode of such a picture takes 7 GB. (The
+/// test binary itself, a debug build with the SVG parser, stays under 150 MB.)
+const PEAK_RSS_CEILING_KB: u64 = 1_000_000;
+
+/// Peak resident memory of this process, kB (`VmHWM`); `None` where `/proc` does not tell.
+fn peak_rss_kb() -> Option<u64> {
+    let status = std::fs::read_to_string("/proc/self/status").ok()?;
+    status
+        .lines()
+        .find(|l| l.starts_with("VmHWM:"))?
+        .split_whitespace()
+        .nth(1)?
+        .parse()
+        .ok()
+}
+
+/// Ingests and renders `svg_text`; fails the test if either takes a second or more, or if the
+/// process's peak memory passes the ceiling. Returns the report of the analysis.
+fn refuse_cheaply(svg_text: &str) -> svg::SvgReport {
+    let t = Instant::now();
+    let asset = ingest::ingest_bytes("p.svg", svg_text.as_bytes().to_vec()).expect("ingests");
+    let img = rasterize_svg::rasterize(&asset, 64).expect("renders");
+    let report = svg::analyze(svg_text.as_bytes());
+    let spent = t.elapsed();
+    assert!(
+        spent < Duration::from_secs(1),
+        "ingest, render and analysis took {spent:?}"
+    );
+    if let Some(peak) = peak_rss_kb() {
+        assert!(
+            peak < PEAK_RSS_CEILING_KB,
+            "peak resident memory {peak} kB: a picture was decoded"
+        );
+    }
+    assert!(
+        img.pixels.iter().skip(3).step_by(4).all(|a| *a == 0),
+        "a refused picture draws nothing"
+    );
+    report
+}
+
+fn png_declaring(width: u32, height: u32) -> String {
+    svg_with_image(&data_url(
+        "image/png",
+        &fixtures::png_header_only(width, height),
+    ))
+}
+
+/// The picture that took 7.6 GB and 3.6 s on `usvg` 0.50 with `resvg` 0.50 (a 1.5 MB file whose
+/// header says 40,000 x 40,000): refused from its header, so no buffer for it is ever made. The
+/// payload here is the header alone; what is checked is that it is not accepted and that the
+/// refusal costs nothing.
+#[test]
+fn a_png_declaring_40000_by_40000_is_refused_from_its_header() {
+    let report = refuse_cheaply(&png_declaring(40_000, 40_000));
+    assert_eq!(report.refused_pictures, 1);
+}
+
+/// Each limit of `ingest` applies on its own: the side (20,000 x 10 is two hundred thousand
+/// pixels) and the pixel count (10,000 x 10,000 is under 16,384 per side).
+#[test]
+fn a_picture_over_the_side_limit_or_the_pixel_limit_is_refused() {
+    let side = ingest::MAX_SIDE;
+    assert_eq!(refused(&png_declaring(side + 1, 10)), 1, "too wide");
+    assert_eq!(refused(&png_declaring(10, side + 1)), 1, "too tall");
+    assert_eq!(refused(&png_declaring(10_000, 10_000)), 1, "100 megapixels");
+}
+
+/// At the limits it is accepted: the same numbers as `ingest`, from `ingest`'s constants. (The
+/// header alone does not decode, so nothing is drawn; what is checked is that it was not refused.)
+#[test]
+fn a_picture_exactly_at_the_limits_is_not_refused() {
+    let side = ingest::MAX_SIDE;
+    let height = u32::try_from(ingest::MAX_PIXELS / u64::from(side)).expect("fits");
+    assert!(u64::from(side) * u64::from(height) <= ingest::MAX_PIXELS);
+    assert_eq!(refused(&png_declaring(side, height)), 0);
+    assert_eq!(
+        refused(&png_declaring(side, height + 1)),
+        1,
+        "one row more is over"
+    );
+}
+
+/// The same for JPEG and WebP: the header says how big, in the format's own place.
+#[test]
+fn jpeg_and_webp_headers_are_checked_too() {
+    let jpeg = svg_with_image(&data_url(
+        "image/jpeg",
+        &fixtures::jpeg_declaring(60_000, 60_000),
+    ));
+    assert_eq!(
+        refuse_cheaply(&jpeg).refused_pictures,
+        1,
+        "JPEG 60000 x 60000"
+    );
+    let webp = svg_with_image(&data_url(
+        "image/webp",
+        &fixtures::webp_declaring_a_huge_canvas(),
+    ));
+    assert_eq!(refuse_cheaply(&webp).refused_pictures, 1, "WebP 16M x 16M");
+}
+
+/// A declared type that the content does not match is refused (the renderer decodes by the
+/// declared type, so what is checked must be what is decoded), and so is text that holds a
+/// picture over the limit.
+#[test]
+fn a_wrong_declared_type_and_the_text_type_are_checked_as_what_they_hold() {
+    let jpeg_as_png = svg_with_image(&data_url("image/png", &fixtures::jpeg_8x8_red()));
+    assert_eq!(refused(&jpeg_as_png), 1, "a JPEG declared as PNG");
+    let big_as_text = svg_with_image(&data_url(
+        "text/plain",
+        &fixtures::png_header_only(40_000, 40_000),
+    ));
+    assert_eq!(
+        refuse_cheaply(&big_as_text).refused_pictures,
+        1,
+        "text/plain holding a big PNG"
+    );
+}
+
+/// GIF is not a format of Logolig (it is not accepted as input) and its header does not bound
+/// what is decoded (the first frame has a size of its own), so it is not drawn.
+#[test]
+fn a_gif_is_refused() {
+    let svg = svg_with_image(&data_url("image/gif", &fixtures::gif_1x1()));
+    assert_eq!(refused(&svg), 1);
+}
+
+/// The ordinary pictures are not refused, in the three formats Logolig reads.
+#[test]
+fn ordinary_pictures_are_not_refused() {
+    for (mime, bytes) in [
+        ("image/png", fixtures::png_4x4_red()),
+        ("image/jpeg", fixtures::jpeg_8x8_red()),
+        ("image/webp", fixtures::webp_8x8_blue()),
+        ("text/plain", fixtures::png_4x4_red()),
+    ] {
+        let svg = svg_with_image(&data_url(mime, &bytes));
+        assert_eq!(refused(&svg), 0, "{mime}");
+    }
+}
