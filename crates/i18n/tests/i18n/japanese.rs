@@ -107,7 +107,6 @@ fn japanese_every_key_has_non_empty_translation() {
         MessageKey::ErrorIo,
         MessageKey::ErrorInputTooLarge,
         MessageKey::ErrorImageTooLarge,
-        MessageKey::ErrorSvgRepeatsPicture,
         MessageKey::ErrorDecode,
         MessageKey::ErrorRasterize,
         MessageKey::ErrorResize,

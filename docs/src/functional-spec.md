@@ -66,9 +66,7 @@ Checked before the image is decoded, from the file's length and from the dimensi
 | Width or height of a raster image | 16 384 px |
 | Pixels of a raster image | 50 megapixels |
 
-The pictures embedded in an SVG as `data:` URLs are held to the same two limits on their own size, and share the pixel limit among them (RFC 045).
-
-An SVG whose longest `data:` URL, multiplied by its number of `<use` elements, is over 1.5 x 10^9 bytes is not loaded either (one message: the picture is used too many times; RFC 045).
+The pictures embedded in an SVG as `data:` URLs are held to the same two limits on their own size, and share the pixel limit among them (RFC 045). These limits are for pictures: a very complex drawing in an SVG can still take a long time or much memory.
 
 An image over a limit is not loaded; one message states the limit and the next step (use a smaller file, or reduce the size of the image) in English or Japanese. An image whose header cannot be read is decoded with the same limits as a ceiling, so a damaged file cannot make the application allocate without bound. Error messages about a file name the **file only**, never its folder.
 

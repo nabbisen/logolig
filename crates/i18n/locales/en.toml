@@ -106,7 +106,6 @@ error_unsupported_file = "{path} is not a supported image. Choose a PNG, SVG, We
 error_io = "I/O error on {path}: {cause}"
 error_input_too_large = "{path} is larger than {limit} MiB, which is more than Logolig reads. Choose a smaller file and try again."
 error_image_too_large = "{path} is too large. Logolig accepts images of up to {limit} megapixels and {side} pixels on one side. Reduce the size of the image and try again."
-error_svg_repeats_picture = "{path} uses one large embedded picture too many times, so Logolig cannot read it safely. Use the picture once, or make it smaller, and try again."
 error_decode = "Image decode failed: {detail}"
 error_rasterize = "SVG rasterize failed: {detail}"
 error_resize = "Resize failed: {detail}"

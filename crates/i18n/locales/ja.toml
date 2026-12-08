@@ -108,7 +108,6 @@ error_unsupported_file = "{path} は対応していない形式です。 PNG、 
 error_io = "{path} の入出力エラー: {cause}"
 error_input_too_large = "{path} は {limit} MiB を超えているため読み込めません。 より小さいファイルを選んで、 もう一度お試しください。"
 error_image_too_large = "{path} は大きすぎます。 読み込めるのは {limit} メガピクセル以下で、 かつ 1 辺が {side} ピクセル以下の画像です。 画像を縮小して、 もう一度お試しください。"
-error_svg_repeats_picture = "{path} は大きな埋め込み画像を使いすぎているため、 安全に読み込めません。 画像を小さくするか、 使う回数を少なくして、 もう一度お試しください。"
 error_decode = "画像のデコードに失敗: {detail}"
 error_rasterize = "SVG のラスタライズに失敗: {detail}"
 error_resize = "リサイズに失敗: {detail}"

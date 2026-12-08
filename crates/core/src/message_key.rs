@@ -139,9 +139,6 @@ pub enum MessageKey {
     ErrorInputTooLarge,
     /// The image is larger than the size limits (RFC 014); states the limits and the next step.
     ErrorImageTooLarge,
-    /// An SVG that repeats one large embedded picture too many times (RFC 045 S2); names the
-    /// file and the next step.
-    ErrorSvgRepeatsPicture,
     ErrorDecode,
     ErrorRasterize,
     ErrorResize,

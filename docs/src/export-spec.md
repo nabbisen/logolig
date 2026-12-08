@@ -195,13 +195,7 @@ An SVG is self-contained as far as Logolig is concerned:
   pictures of one SVG share 50 megapixels in all: every use of a picture counts (`<use>` makes
   the same picture again), and a use counts for at least 64 x 64 pixels and for its size in bytes.
   An SVG inside an SVG (compressed or not) and a GIF are not drawn. What is not drawn is told
-  once, in the toast "Some parts of your SVG are not shown". A picture that cannot be read at
-  all (damaged) is not drawn and not announced.
-- **A large picture used very often is refused when the file is opened** (RFC 045 S2). Reading
-  a data URL costs time in proportion to its length for every use of it, so a file in which
-  (the length of its longest `data:` URL) x (the number of its `<use` elements) is over 1.5 x 10^9
-  is refused with the error "... uses one large embedded picture too many times". An honest
-  file is far under: a 500 KB picture used 100 times is a thirtieth of the limit.
+  once, in the toast "Some parts of your SVG are not shown".
 - **Text is not drawn yet.** No fonts are loaded, so `<text>` renders as nothing. Convert text to
   outlines (paths) in your design tool before loading the SVG; the result is then the same on
   every computer.
