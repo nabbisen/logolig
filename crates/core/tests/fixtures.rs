@@ -267,3 +267,19 @@ pub fn webp_declaring_a_huge_canvas() -> Vec<u8> {
 pub fn gif_1x1() -> Vec<u8> {
     b"GIF89a\x01\x00\x01\x00\x00\x00\x00;".to_vec()
 }
+
+/// `png` with an ancillary text chunk of `padding` bytes after its IHDR: the same picture, as many
+/// bytes bigger as asked (a decoder skips the chunk; a reader that copies the file pays for it).
+pub fn png_with_padding(png: &[u8], padding: usize) -> Vec<u8> {
+    const AFTER_IHDR: usize = 8 + 4 + 4 + 13 + 4;
+    let mut data = b"k\0".to_vec();
+    data.resize(2 + padding, b'A');
+    let mut crc_input = b"tEXt".to_vec();
+    crc_input.extend_from_slice(&data);
+    let mut out = png[..AFTER_IHDR].to_vec();
+    out.extend_from_slice(&u32::try_from(data.len()).expect("fits").to_be_bytes());
+    out.extend_from_slice(&crc_input);
+    out.extend_from_slice(&crc32(&crc_input).to_be_bytes());
+    out.extend_from_slice(&png[AFTER_IHDR..]);
+    out
+}

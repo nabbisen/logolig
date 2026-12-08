@@ -294,3 +294,85 @@ fn ordinary_pictures_are_not_refused() {
         assert_eq!(refused(&svg), 0, "{mime}");
     }
 }
+
+// ---------------------------------------------------------------------------------------------
+// Rule 3: the pictures of one document share a budget, and every use is charged
+// ---------------------------------------------------------------------------------------------
+
+/// A picture that is allowed alone is not allowed over and over: `usvg` calls the resolver once
+/// per `<use>`, the renderer decodes once per draw, and 100 uses of a 49-megapixel picture took
+/// 6.8 s (release) on 0.50. The first use is accepted and the second is not: together they are
+/// over the budget, which is what one picture may be.
+#[test]
+fn a_picture_used_twice_is_over_the_budget_when_one_use_takes_nearly_all_of_it() {
+    let one = data_url("image/png", &fixtures::png_header_only(7_000, 7_000));
+    assert_eq!(
+        refused(&svg_using(&one, 1)),
+        0,
+        "one use is within the budget"
+    );
+    assert_eq!(refused(&svg_using(&one, 2)), 1, "the second is over");
+    assert_eq!(refused(&svg_using(&one, 10)), 9, "and every one after it");
+}
+
+/// The same when the document writes the `<image>` again instead of using it.
+#[test]
+fn the_same_picture_written_twice_is_charged_twice() {
+    let href = data_url("image/png", &fixtures::png_header_only(7_000, 7_000));
+    let image = format!(r#"<image width="64" height="64" xlink:href="{href}"/>"#);
+    let svg = format!(
+        r#"<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="64" height="64">{image}{image}{image}</svg>"#
+    );
+    assert_eq!(refused(&svg), 2);
+}
+
+/// Small pictures add up too: ten of 2,000 x 2,000 (4 megapixels each) are 40 megapixels, within
+/// the budget; twelve are not.
+#[test]
+fn small_pictures_add_up() {
+    let four_mp = data_url("image/png", &fixtures::png_header_only(2_000, 2_000));
+    assert_eq!(refused(&svg_using(&four_mp, 12)), 0, "48 megapixels");
+    assert_eq!(refused(&svg_using(&four_mp, 13)), 1, "52 megapixels");
+}
+
+/// A use costs something however small the picture is: 0.1 ms of drawing (release; 6 ms in a
+/// debug build) for a 16 x 16 picture, so 220,000 uses (what 8 MiB holds) took 22 s. Each use is
+/// charged at least 64 x 64 pixels. (The analysis is what is run: it parses, and counts.)
+#[test]
+fn a_tiny_picture_used_very_often_is_charged_a_minimum_per_use() {
+    let one_pixel = data_url("image/png", &fixtures::png_rgba(1, 1, [255, 0, 0, 255]));
+    let allowed = usize::try_from(ingest::MAX_PIXELS / (64 * 64)).expect("fits");
+    let uses = allowed + 500;
+    assert_eq!(refused(&svg_using(&one_pixel, uses)), 500);
+}
+
+/// The bytes of a picture are charged too: the tree keeps the bytes of every accepted use (1,000
+/// uses of a 16 x 16 picture carrying 1 MB of padding held 1 GB), so a picture is charged for the
+/// larger of its pixels and its bytes. 100 uses of 500 KB are 50 million; the 101st is over.
+#[test]
+fn the_bytes_of_a_picture_are_charged_too() {
+    let padded = fixtures::png_with_padding(&fixtures::png_rgba(16, 16, [255, 0, 0, 255]), 500_000);
+    let svg = svg_using(&data_url("image/png", &padded), 105);
+    assert_eq!(
+        refused(&svg),
+        105 - 99,
+        "99 fit: 99 x (500,000 + the chunk's overhead)"
+    );
+}
+
+/// A refused picture takes nothing of the budget: a document that opens with a nested SVG, a GIF
+/// and a picture over the limits, and then has an ordinary one, still shows the ordinary one.
+#[test]
+fn what_is_refused_costs_the_budget_nothing() {
+    let huge = data_url("image/png", &fixtures::png_header_only(40_000, 40_000));
+    let nested = data_url("image/svg+xml", SVG_RED_64.as_bytes());
+    let png = data_url("image/png", &fixtures::png_rgba(16, 16, [255, 0, 0, 255]));
+    let svg = format!(
+        r#"<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="64" height="64"><image width="64" height="64" xlink:href="{huge}"/><image width="64" height="64" xlink:href="{nested}"/><image width="64" height="64" xlink:href="{png}"/></svg>"#
+    );
+    assert_eq!(refused(&svg), 2);
+    assert!(
+        red_pixels(&svg) > 64 * 64 / 2,
+        "the ordinary picture is drawn"
+    );
+}

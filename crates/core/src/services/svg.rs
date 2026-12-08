@@ -15,8 +15,8 @@
 //! This phase does **not** load fonts: SVG `<text>` still renders as nothing.
 //! [`analyze`] lets the application say so, plainly, once per loaded SVG.
 
-use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex, PoisonError};
 
 /// What an SVG contains that Logolig does not show.
 ///
@@ -56,6 +56,16 @@ pub(crate) fn options_counting(refused: Arc<AtomicUsize>) -> usvg::Options<'stat
     }
 }
 
+/// The most the raster pictures of one SVG may be charged in total: what one picture may be on
+/// its own (RFC 045), so a document may hold one picture at the limit, or many smaller ones that
+/// add up to it. The same number as `ingest`'s, not a copy of it.
+const EMBEDDED_BUDGET: u64 = super::ingest::MAX_PIXELS;
+
+/// The least that one use of a raster picture is charged, in pixels: 64 x 64. Drawing costs
+/// about 0.1 ms per use however small the picture is (measured, release), and `usvg` makes a use
+/// of 37 bytes, so without a floor 8 MiB of `<use>` is 22 seconds of drawing.
+const EMBEDDED_MIN_CHARGE: u64 = 64 * 64;
+
 /// The resolver for pictures embedded in an SVG as `data:` URLs (RFC 045).
 ///
 /// `usvg` calls it once per `<image>` and again once per `<use>` of that image, and decodes
@@ -70,13 +80,25 @@ pub(crate) fn options_counting(refused: Arc<AtomicUsize>) -> usvg::Options<'stat
 ///   accept. JPEG, PNG and WebP are read by `image`'s header readers, which take the numbers from
 ///   the places the decoders do and allocate nothing. GIF is refused: Logolig does not read it
 ///   and the size of its first frame is not the size in its first bytes.
+/// * The raster pictures of one document share [`EMBEDDED_BUDGET`]. Every use is charged (the
+///   resolver is called once per use): the larger of the picture's pixels, its bytes (the tree
+///   keeps the bytes of every accepted use) and [`EMBEDDED_MIN_CHARGE`]. A picture that would
+///   take the total over the budget is refused and charged nothing.
+///
+/// The budget belongs to the options it is made with, which is to say to one parse of one
+/// document.
 fn embedded_resolver(refused: Arc<AtomicUsize>) -> usvg::ImageHrefDataResolverFn<'static> {
     let default = usvg::ImageHrefResolver::default_data_resolver();
+    let spent = Mutex::new(0u64);
     Box::new(move |mime, data, opts| {
         let accepted = match classify(mime, &data) {
             Embedded::Svg | Embedded::Gif => false,
-            Embedded::Raster(format) => declared_size(&data, format)
-                .is_some_and(|(w, h)| super::ingest::within_raster_limits(w, h)),
+            Embedded::Raster(format) => declared_size(&data, format).is_some_and(|(w, h)| {
+                let charge = (u64::from(w) * u64::from(h))
+                    .max(data.len() as u64)
+                    .max(EMBEDDED_MIN_CHARGE);
+                super::ingest::within_raster_limits(w, h) && charge_within_budget(&spent, charge)
+            }),
             Embedded::Other => return default(mime, data, opts),
         };
         if !accepted {
@@ -85,6 +107,20 @@ fn embedded_resolver(refused: Arc<AtomicUsize>) -> usvg::ImageHrefDataResolverFn
         }
         default(mime, data, opts)
     })
+}
+
+/// Adds `charge` to `spent` if the total stays within [`EMBEDDED_BUDGET`]; says whether it did.
+fn charge_within_budget(spent: &Mutex<u64>, charge: u64) -> bool {
+    // Nothing between taking the lock and writing the number can panic, so a poisoned lock holds
+    // a right number: use it.
+    let mut so_far = spent.lock().unwrap_or_else(PoisonError::into_inner);
+    match so_far.checked_add(charge) {
+        Some(total) if total <= EMBEDDED_BUDGET => {
+            *so_far = total;
+            true
+        }
+        _ => false,
+    }
 }
 
 /// What an embedded picture is, from its declared type (and, for `text/plain`, from its bytes).
