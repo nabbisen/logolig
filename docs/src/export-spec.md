@@ -190,6 +190,12 @@ An SVG is self-contained as far as Logolig is concerned:
   neither when the SVG is loaded nor when it is rendered. This protects against an SVG from a
   third party pulling a private local file into the icons you publish. Embed the images in the
   SVG to include them.
+- **Embedded pictures are bounded** (RFC 045). A PNG, JPEG or WebP data URL is drawn if its header
+  declares at most 16 384 px on a side and 50 megapixels, the limits of a file you open, and the
+  pictures of one SVG share 50 megapixels in all: every use of a picture counts (`<use>` makes
+  the same picture again), and a use counts for at least 64 x 64 pixels and for its size in bytes.
+  An SVG inside an SVG (compressed or not) and a GIF are not drawn. What is not drawn is told
+  once, in the toast "Some parts of your SVG are not shown".
 - **Text is not drawn yet.** No fonts are loaded, so `<text>` renders as nothing. Convert text to
   outlines (paths) in your design tool before loading the SVG; the result is then the same on
   every computer.

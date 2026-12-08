@@ -177,6 +177,7 @@ toast_non_square_input_title = "Your logo is not square"
 toast_non_square_input_body = "It is shown in full, with empty space around it, so the icon may look small. A square version of your logo gives a larger icon."
 toast_svg_parts_title = "Some parts of your SVG are not shown"
 toast_svg_images_body = "It refers to image files on your computer. For your safety Logolig does not read them. Embed the images in the SVG to include them."
+toast_svg_pictures_body = "Some pictures inside it are not drawn, for your safety: SVG or GIF pictures placed in the SVG, and pictures that are very large or very many. Use fewer, smaller PNG, JPEG or WebP pictures."
 toast_svg_text_body = "Logolig does not draw text in SVG files yet. Convert the text to outlines (paths) in your design tool and load the SVG again."
 
 # --- Edit-screen flow + preview redesign (v1.12.0) ---

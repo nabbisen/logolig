@@ -152,7 +152,9 @@ pub(super) fn svg_analyzed(
         .source_asset
         .as_ref()
         .is_some_and(|asset| asset.path == path);
-    if is_current && (report.has_text || report.ignored_external_images > 0) {
+    if is_current
+        && (report.has_text || report.ignored_external_images > 0 || report.refused_pictures > 0)
+    {
         push_svg_parts_warning(state, report);
     }
     Task::none()

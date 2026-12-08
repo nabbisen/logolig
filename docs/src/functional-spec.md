@@ -66,6 +66,8 @@ Checked before the image is decoded, from the file's length and from the dimensi
 | Width or height of a raster image | 16 384 px |
 | Pixels of a raster image | 50 megapixels |
 
+The pictures embedded in an SVG as `data:` URLs are held to the same two limits on their own size, and share the pixel limit among them (RFC 045).
+
 An image over a limit is not loaded; one message states the limit and the next step (use a smaller file, or reduce the size of the image) in English or Japanese. An image whose header cannot be read is decoded with the same limits as a ceiling, so a damaged file cannot make the application allocate without bound. Error messages about a file name the **file only**, never its folder.
 
 ## 3. Output (generated artifacts)
@@ -371,7 +373,7 @@ Every toast has a close button (`×`).
 | **File name does not match the content** | "The file name does not match its content": the content is *X* but the name suggests *Y*; Logolig goes by the content. Shown once per loaded file, only when a **known** extension contradicts the content. For a JPEG the same toast also holds the JPEG explanation (below), so a mislabelled JPEG is explained once. |
 | **JPEG educational warning** | "JPEG cannot store transparency. Consider converting to PNG." |
 | **Non-square source advisory** | "Your logo is not square" / the logo is shown in full with empty space around it, so the icon may look small. Shown once per loaded image when the sides differ by more than 2 % (any source kind). |
-| **SVG parts not shown** | "Some parts of your SVG are not shown": one toast per loaded SVG when it refers to image files on the computer (not read, for safety) and/or contains text (not drawn yet); the body holds the applicable sentences, images first. Nothing is shown for an SVG without either. |
+| **SVG parts not shown** | "Some parts of your SVG are not shown": one toast per loaded SVG when it refers to image files on the computer (not read, for safety), has embedded pictures that are not drawn (an SVG or a GIF inside it, or pictures that are very large or very many: RFC 045), and/or contains text (not drawn yet); the body holds the applicable sentences, in that order. Nothing is shown for an SVG without any. |
 | **No file dialog available** | "No file dialog available" with a body that says to install a desktop portal with a file dialog or, if the system allows it, to drop a file onto the window (a similar body for the Save dialogs). Shown when the application has positive evidence that no dialog can appear; **persistent** (stays until dismissed); **shown once**: while it is on screen, asking again does not add another. |
 | Error | Decode failure, write failure, etc. |
 

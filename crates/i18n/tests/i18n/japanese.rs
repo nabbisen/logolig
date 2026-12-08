@@ -41,6 +41,7 @@ fn japanese_translation_differs_from_english_for_ui_text() {
         MessageKey::ToastNonSquareInputBody,
         MessageKey::ToastSvgPartsTitle,
         MessageKey::ToastSvgImagesBody,
+        MessageKey::ToastSvgPicturesBody,
         MessageKey::ToastSvgTextBody,
     ];
     for key in differing_keys {
@@ -90,6 +91,7 @@ fn japanese_every_key_has_non_empty_translation() {
         MessageKey::ToastNonSquareInputBody,
         MessageKey::ToastSvgPartsTitle,
         MessageKey::ToastSvgImagesBody,
+        MessageKey::ToastSvgPicturesBody,
         MessageKey::ToastSvgTextBody,
         MessageKey::ToastFormatMismatchTitle,
         MessageKey::ToastFormatMismatchBody,

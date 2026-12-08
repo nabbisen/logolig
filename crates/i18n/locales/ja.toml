@@ -177,6 +177,7 @@ toast_non_square_input_title = "ロゴが正方形ではありません"
 toast_non_square_input_body = "ロゴ全体を表示するため、アイコンの周りに余白が付きます。正方形のロゴ画像を用意すると、アイコンを大きく表示できます。"
 toast_svg_parts_title = "SVG の一部が表示されません"
 toast_svg_images_body = "SVG がこのコンピューター上の画像ファイルを参照しています。安全のため、Logolig はそれらを読み込みません。画像を SVG に埋め込むと反映されます。"
+toast_svg_pictures_body = "SVG の中の一部の画像は、安全のため描画されません。描画されないのは、SVG や GIF の画像、大きすぎる画像、多すぎる画像です。小さな PNG・JPEG・WebP の画像を少なめに使ってください。"
 toast_svg_text_body = "Logolig は SVG 内の文字をまだ描画できません。デザインツールで文字をアウトライン化（パス化）してから、SVG を読み込み直してください。"
 
 # --- 編集画面の動線整備 + プレビュー領域刷新 (v1.12.0) ---

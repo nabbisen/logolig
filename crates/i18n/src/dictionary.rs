@@ -202,6 +202,7 @@ pub(crate) struct Dictionary {
     pub toast_manifest_reset_body: String,
     pub toast_svg_parts_title: String,
     pub toast_svg_images_body: String,
+    pub toast_svg_pictures_body: String,
     pub toast_svg_text_body: String,
 
     // Edit-screen flow + preview redesign (v1.12.0)
@@ -471,6 +472,7 @@ impl Dictionary {
             MessageKey::ToastManifestResetBody => &self.toast_manifest_reset_body,
             MessageKey::ToastSvgPartsTitle => &self.toast_svg_parts_title,
             MessageKey::ToastSvgImagesBody => &self.toast_svg_images_body,
+            MessageKey::ToastSvgPicturesBody => &self.toast_svg_pictures_body,
             MessageKey::ToastSvgTextBody => &self.toast_svg_text_body,
 
             // v1.12.0

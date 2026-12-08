@@ -41,6 +41,10 @@ fn svg_toast_texts_match_the_specification() {
         "It refers to image files on your computer. For your safety Logolig does not read them. Embed the images in the SVG to include them."
     );
     assert_eq!(
+        en.t(MessageKey::ToastSvgPicturesBody),
+        "Some pictures inside it are not drawn, for your safety: SVG or GIF pictures placed in the SVG, and pictures that are very large or very many. Use fewer, smaller PNG, JPEG or WebP pictures."
+    );
+    assert_eq!(
         en.t(MessageKey::ToastSvgTextBody),
         "Logolig does not draw text in SVG files yet. Convert the text to outlines (paths) in your design tool and load the SVG again."
     );
@@ -52,6 +56,10 @@ fn svg_toast_texts_match_the_specification() {
     assert_eq!(
         ja.t(MessageKey::ToastSvgImagesBody),
         "SVG がこのコンピューター上の画像ファイルを参照しています。安全のため、Logolig はそれらを読み込みません。画像を SVG に埋め込むと反映されます。"
+    );
+    assert_eq!(
+        ja.t(MessageKey::ToastSvgPicturesBody),
+        "SVG の中の一部の画像は、安全のため描画されません。描画されないのは、SVG や GIF の画像、大きすぎる画像、多すぎる画像です。小さな PNG・JPEG・WebP の画像を少なめに使ってください。"
     );
     assert_eq!(
         ja.t(MessageKey::ToastSvgTextBody),

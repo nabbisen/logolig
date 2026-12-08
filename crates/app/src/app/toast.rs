@@ -164,13 +164,16 @@ pub(super) fn push_non_square_warning(state: &mut AppState) {
 }
 
 /// RFC 015 phase 2a: one combined warning for an SVG whose parts are not shown. The body holds
-/// the applicable sentences (images first, then text), one per line, so there is never more than
+/// the applicable sentences (files not read, pictures not drawn, then text), one per line, so there is never more than
 /// one toast per loaded SVG. Transient and non-blocking.
 pub(super) fn push_svg_parts_warning(state: &mut AppState, report: logolig::SvgReport) {
     let title = state.translator.t(MessageKey::ToastSvgPartsTitle);
-    let mut sentences: Vec<String> = Vec::with_capacity(2);
+    let mut sentences: Vec<String> = Vec::with_capacity(3);
     if report.ignored_external_images > 0 {
         sentences.push(state.translator.t(MessageKey::ToastSvgImagesBody));
+    }
+    if report.refused_pictures > 0 {
+        sentences.push(state.translator.t(MessageKey::ToastSvgPicturesBody));
     }
     if report.has_text {
         sentences.push(state.translator.t(MessageKey::ToastSvgTextBody));

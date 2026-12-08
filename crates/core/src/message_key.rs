@@ -247,6 +247,9 @@ pub enum MessageKey {
     ToastSvgPartsTitle,
     /// Toast body sentence: the SVG refers to image files on the computer (not read).
     ToastSvgImagesBody,
+    /// Toast body sentence: pictures embedded in the SVG were not drawn (RFC 045): an SVG or a
+    /// GIF inside it, or pictures that are very large or very many.
+    ToastSvgPicturesBody,
     /// Toast body sentence: the SVG contains text (not drawn yet).
     ToastSvgTextBody,
 

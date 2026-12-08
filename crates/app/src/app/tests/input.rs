@@ -3,8 +3,8 @@
 use super::*;
 
 use super::support::{
-    SVG_BOTH, SVG_IMAGE, SVG_PLAIN, SVG_TEXT, analyzed, dummy_result_assets, dummy_source_asset,
-    ingest_ok, plain, state_with_svg_source, svg_asset,
+    SVG_BOTH, SVG_EMBEDDED_PNG, SVG_IMAGE, SVG_PLAIN, SVG_REFUSED_PICTURE, SVG_TEXT, analyzed,
+    dummy_result_assets, dummy_source_asset, ingest_ok, plain, state_with_svg_source, svg_asset,
 };
 
 #[test]
@@ -125,6 +125,52 @@ fn svg_with_only_text_gets_only_the_text_sentence() {
         state.toasts[0].message,
         state.translator.t(MessageKey::ToastSvgTextBody)
     );
+}
+
+/// RFC 045: a picture inside the SVG that Logolig refuses is told once, in the same toast as the
+/// other parts that are not shown.
+#[test]
+fn svg_with_a_refused_embedded_picture_gets_the_pictures_sentence() {
+    let mut state = state_with_svg_source();
+    analyzed(&mut state, "logo.svg", SVG_REFUSED_PICTURE);
+    assert_eq!(state.toasts.len(), 1);
+    assert_eq!(
+        state.toasts[0].title,
+        state.translator.t(MessageKey::ToastSvgPartsTitle)
+    );
+    assert_eq!(
+        state.toasts[0].message,
+        state.translator.t(MessageKey::ToastSvgPicturesBody)
+    );
+}
+
+/// With the other advisories the sentences keep their order: files not read, pictures not drawn,
+/// then text; one toast.
+#[test]
+fn the_pictures_sentence_sits_between_the_images_and_the_text_sentences() {
+    let svg = SVG_BOTH.replace(
+        "<text",
+        r#"<image width="8" height="8" xlink:href="data:image/gif;base64,R0lGODlhAQABAAAAADs="/><text"#,
+    );
+    let mut state = state_with_svg_source();
+    analyzed(&mut state, "logo.svg", &svg);
+    assert_eq!(state.toasts.len(), 1);
+    let t = &state.translator;
+    let expected = format!(
+        "{}\n{}\n{}",
+        t.t(MessageKey::ToastSvgImagesBody),
+        t.t(MessageKey::ToastSvgPicturesBody),
+        t.t(MessageKey::ToastSvgTextBody)
+    );
+    assert_eq!(state.toasts[0].message, expected);
+}
+
+/// An ordinary embedded picture is drawn and says nothing.
+#[test]
+fn svg_with_an_ordinary_embedded_picture_gets_no_toast() {
+    let mut state = state_with_svg_source();
+    analyzed(&mut state, "logo.svg", SVG_EMBEDDED_PNG);
+    assert!(state.toasts.is_empty());
 }
 
 #[test]
