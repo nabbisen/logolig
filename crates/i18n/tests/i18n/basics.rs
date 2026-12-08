@@ -69,6 +69,7 @@ fn translate_error_handles_all_variants() {
         AppError::io("/x", "denied"),
         AppError::input_too_large("big.png", 64 * 1024 * 1024),
         AppError::image_too_large("huge.png", 5_000_000_000),
+        AppError::svg_repeats_picture("logo.svg"),
         AppError::manifest_invalid("theme_color"),
         AppError::decode("bad PNG"),
         AppError::rasterize("bad SVG"),

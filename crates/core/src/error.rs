@@ -42,6 +42,12 @@ pub enum AppError {
     #[error("image too large: {path} ({pixels} pixels declared)")]
     ImageTooLarge { path: String, pixels: u64 },
 
+    /// An SVG that uses one large embedded picture so many times that reading it would take
+    /// minutes (RFC 045 S2): the product of the longest `data:` URL and the number of `<use`
+    /// elements is over the limit. `path` is the file **name**.
+    #[error("SVG repeats a large embedded picture too many times: {path}")]
+    SvgRepeatsPicture { path: String },
+
     /// Raster image decode failure.
     #[error("image decode failed: {detail}")]
     Decode { detail: String },
@@ -80,6 +86,7 @@ impl AppError {
             Self::Io { .. } => MessageKey::ErrorIo,
             Self::InputTooLarge { .. } => MessageKey::ErrorInputTooLarge,
             Self::ImageTooLarge { .. } => MessageKey::ErrorImageTooLarge,
+            Self::SvgRepeatsPicture { .. } => MessageKey::ErrorSvgRepeatsPicture,
             Self::Decode { .. } => MessageKey::ErrorDecode,
             Self::Rasterize { .. } => MessageKey::ErrorRasterize,
             Self::Resize { .. } => MessageKey::ErrorResize,
@@ -113,6 +120,7 @@ impl AppError {
                 ),
                 ("side", crate::services::ingest::MAX_SIDE.to_string()),
             ],
+            Self::SvgRepeatsPicture { path } => vec![("path", path.clone())],
             Self::Decode { detail } => vec![("detail", detail.clone())],
             Self::Rasterize { detail } => vec![("detail", detail.clone())],
             Self::Resize { detail } => vec![("detail", detail.clone())],
@@ -152,6 +160,10 @@ impl AppError {
             path: path.into(),
             pixels,
         }
+    }
+
+    pub fn svg_repeats_picture(path: impl Into<String>) -> Self {
+        Self::SvgRepeatsPicture { path: path.into() }
     }
 
     pub fn decode(detail: impl Into<String>) -> Self {

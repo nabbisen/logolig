@@ -136,6 +136,11 @@ fn analyse(path: PathBuf, raw: Vec<u8>) -> Result<Ingested, AppError> {
     if kind == SourceKind::Svg && raw.len() as u64 > MAX_SVG_BYTES {
         return Err(AppError::input_too_large(name, MAX_SVG_BYTES));
     }
+    // 3b. An SVG that uses one large embedded picture very many times costs more than any rule of
+    // the SVG resolver can stop (RFC 045 S2): looked at before `usvg` sees a byte of it.
+    if kind == SourceKind::Svg && crate::services::svg::scan_repetition(&raw).is_too_much() {
+        return Err(AppError::svg_repeats_picture(name));
+    }
     // 4. The declared dimensions, from the header, before any decode.
     let intrinsic_size = match kind {
         SourceKind::Png => parse_png_size(&raw),

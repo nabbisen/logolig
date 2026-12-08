@@ -136,3 +136,25 @@ fn drop_zone_wording_names_the_click_first_and_the_drop_only_if_the_system_allow
         );
     }
 }
+
+/// RFC 045 S2: the error for an SVG that repeats a large picture names the file only and the next
+/// step, in both languages, and leaves no placeholder.
+#[test]
+fn the_error_for_a_repeated_large_picture_names_the_file_and_the_next_step() {
+    for locale in [Locale::En, Locale::Ja] {
+        let t = Translator::for_locale(locale);
+        let text = t.translate_error(&AppError::svg_repeats_picture("logo.svg"));
+        assert!(text.contains("logo.svg"), "{locale:?}: {text}");
+        assert!(!text.contains('/'), "{locale:?}: no path in {text}");
+        assert!(
+            !text.contains('{') && !text.contains('}'),
+            "{locale:?}: a placeholder is left in {text}"
+        );
+    }
+    let en = Translator::for_locale(Locale::En)
+        .translate_error(&AppError::svg_repeats_picture("logo.svg"));
+    assert_eq!(
+        en,
+        "logo.svg uses one large embedded picture too many times, so Logolig cannot read it safely. Use the picture once, or make it smaller, and try again."
+    );
+}

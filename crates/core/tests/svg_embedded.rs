@@ -427,3 +427,62 @@ fn a_damaged_picture_is_not_drawn_and_not_announced() {
         "the huge one, the GIF and the cut huge one; not the damaged one"
     );
 }
+
+// ---------------------------------------------------------------------------------------------
+// RFC 045 S2: the pre-scan (the time that no rule of the resolver can reach)
+// ---------------------------------------------------------------------------------------------
+
+/// An SVG whose longest `data:` URL is `url_len` bytes long and that has `uses` `<use` elements.
+/// The URL is not base64 (`!` is not a base64 digit), so reading it fails at once wherever it is
+/// read: what a test of the pre-scan carries is the *size* of the attack, not its cost.
+fn svg_repeating(url_len: usize, uses: usize) -> String {
+    let prefix = "data:image/png;base64,";
+    let url = format!("{prefix}{}", "!".repeat(url_len - prefix.len()));
+    svg_using(&url, uses)
+}
+
+/// A big picture used very often is refused when the file is read, before anything is parsed: the
+/// product of the longest URL (300,000 bytes) and the uses (10,001) is twice the limit, in a file
+/// of about 0.5 MB. (Without the pre-scan `usvg` decodes the URL once per use: at 2.8 MB x 5 000
+/// that was 16.5 s per parse, three parses to load.)
+#[test]
+fn a_large_picture_used_very_often_is_refused_before_anything_is_parsed() {
+    let svg = svg_repeating(300_000, 10_001);
+    assert!(svg.len() < 600_000, "the attack is {} bytes", svg.len());
+    let err = ingest::ingest_bytes("repeats.svg", svg.into_bytes()).expect_err("refused");
+    match &err {
+        logolig::AppError::SvgRepeatsPicture { path } => assert_eq!(path, "repeats.svg"),
+        other => panic!("the wrong error: {other:?}"),
+    }
+    assert!(!err.to_string().contains('/'), "no directory in {err}");
+}
+
+/// The same file with half the uses is read: the product is half the limit.
+#[test]
+fn half_of_it_is_read() {
+    let svg = svg_repeating(300_000, 2_500);
+    ingest::ingest_bytes("fewer.svg", svg.into_bytes()).expect("under the limit: read");
+}
+
+/// An honest case: a 500 KB picture used 100 times (a thirtieth of the limit) is read.
+#[test]
+fn an_honest_picture_used_a_hundred_times_is_read() {
+    let svg = svg_repeating(500_000, 100);
+    ingest::ingest_bytes("honest.svg", svg.into_bytes()).expect("read");
+}
+
+/// Many uses and no picture: the pre-scan has nothing to multiply (the element limit of `usvg`
+/// is that case's protection), so the file is read.
+#[test]
+fn many_uses_and_no_data_url_are_read() {
+    let svg = svg_using("#nothing", 100_000);
+    assert!(!svg.contains("data:"));
+    ingest::ingest_bytes("uses.svg", svg.into_bytes()).expect("read");
+}
+
+/// A large picture used once is read (the product is its own size).
+#[test]
+fn a_large_picture_used_once_is_read() {
+    let svg = svg_repeating(7_000_000, 1);
+    ingest::ingest_bytes("once.svg", svg.into_bytes()).expect("read");
+}
