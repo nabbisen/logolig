@@ -419,11 +419,11 @@ fn a_damaged_picture_is_not_drawn_and_not_announced() {
         &fixtures::png_header_only(40_000, 40_000)[..33],
     );
     let svg = format!(
-        r#"<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="64" height="64"><image width="8" height="8" xlink:href="{huge}"/><image width="8" height="8" xlink:href="{damaged}"/><image width="8" height="8" xlink:href="{gif}"/></svg>"#
+        r#"<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="64" height="64"><image width="8" height="8" xlink:href="{huge}"/><image width="8" height="8" xlink:href="{damaged}"/><image width="8" height="8" xlink:href="{gif}"/><image width="8" height="8" xlink:href="{cut_huge}"/></svg>"#
     );
     assert_eq!(
         refused(&svg),
-        2,
-        "the huge one and the GIF, not the damaged one"
+        3,
+        "the huge one, the GIF and the cut huge one; not the damaged one"
     );
 }
