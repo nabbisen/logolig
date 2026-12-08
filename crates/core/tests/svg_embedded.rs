@@ -79,38 +79,51 @@ fn a_nested_svg_declared_as_text_is_refused_and_counted() {
     assert_eq!(refused(&svg), 1);
 }
 
-/// The cost of the `<use>` shape: one nested SVG of 20,000 rectangles used 50 times took 9 s to
-/// ingest on 0.50 and the same again per render (it is parsed once per `<use>`). Refused, the file
-/// costs nothing: the ingest and the analysis each finish in well under two seconds, and every
-/// use is counted.
-#[test]
-fn many_uses_of_a_nested_svg_cost_nothing() {
-    let mut inner = String::from(
-        r#"<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">"#,
+/// An SVG of about 1.5 KB that expands to 100,000 rectangles: five levels of ten `<use>`.
+fn small_svg_that_expands() -> String {
+    let mut s = String::from(
+        r#"<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="64" height="64" viewBox="0 0 64 64"><defs><g id="l0">"#,
     );
-    for i in 0..20_000 {
-        inner.push_str(&format!(
-            r##"<rect x="{}" y="{}" width="1" height="1" fill="#ff0000" opacity="0.5"/>"##,
-            i % 64,
-            (i / 64) % 64
+    s.push_str(&r##"<rect width="1" height="1" fill="#ff0000"/>"##.repeat(10));
+    s.push_str("</g>");
+    for level in 1..5 {
+        s.push_str(&format!(
+            r##"<g id="l{level}">{}</g>"##,
+            format!(r##"<use xlink:href="#l{}"/>"##, level - 1).repeat(10)
         ));
     }
-    inner.push_str("</svg>");
-    let svg = svg_using(&data_url("image/svg+xml", inner.as_bytes()), 50);
+    s.push_str(r##"</defs><use xlink:href="#l4"/></svg>"##);
+    s
+}
+
+/// The cost of the `<use>` shape (RFC 045): a 1.5 KB nested SVG that expands to 100,000
+/// rectangles, used 10 times, took 7.4 s and 460 MB to ingest and 10 s to render on `usvg` 0.50
+/// (it is parsed once per `<use>`). Refused, the file costs nothing: the ingest and the render
+/// each finish in well under a second (a debug build on a slow machine included), and every use
+/// is counted. The payload is small on purpose: the time is spent expanding, not reading bytes.
+#[test]
+fn many_uses_of_a_nested_svg_cost_nothing() {
+    let inner = small_svg_that_expands();
+    assert!(
+        inner.len() < 2_000,
+        "the fixture stays small ({} bytes)",
+        inner.len()
+    );
+    let svg = svg_using(&data_url("image/svg+xml", inner.as_bytes()), 10);
 
     let t = Instant::now();
     let asset = ingest::ingest_bytes("uses.svg", svg.clone().into_bytes()).expect("ingests");
     let ingest_time = t.elapsed();
     assert!(
-        ingest_time < Duration::from_secs(2),
+        ingest_time < Duration::from_secs(1),
         "ingest took {ingest_time:?}: the nested SVG is still being parsed once per <use>"
     );
     let t = Instant::now();
     let img = rasterize_svg::rasterize(&asset, 64).expect("renders");
     let render_time = t.elapsed();
     assert!(
-        render_time < Duration::from_secs(2),
-        "rasterize took {render_time:?}"
+        render_time < Duration::from_secs(1),
+        "rasterize took {render_time:?}: the nested SVG is still being rendered once per <use>"
     );
     assert_eq!(
         img.pixels
@@ -121,7 +134,7 @@ fn many_uses_of_a_nested_svg_cost_nothing() {
             .count(),
         0
     );
-    assert_eq!(refused(&svg), 50, "each of the 50 uses is counted");
+    assert_eq!(refused(&svg), 10, "each of the 10 uses is counted");
 }
 
 /// The other side: a normal picture is not refused (T5 in `svg.rs` checks that it draws).
