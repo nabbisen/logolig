@@ -11,7 +11,9 @@ use std::sync::Arc;
 
 use iced::Task;
 
-use logolig::{AppError, ExportPlan, InMemoryArtifact, ResizeAlgorithm, Rgba8, SourceAsset};
+use logolig::{
+    AppError, ExportPlan, InMemoryArtifact, ResizeAlgorithm, Rgba8, SourceAsset, SvgReport,
+};
 
 use crate::app::Message;
 use crate::result::{ResultAssetItem, ResultAssetKind, ResultAssets};
@@ -58,16 +60,24 @@ pub fn pick_file_task(title: String, filter: String) -> Task<Message> {
 
 /// Spawn the analysis of an SVG source (RFC 015 phase 2a): which parts of it are not shown.
 ///
-/// CPU-bound, off the UI thread. The result carries the source path so the receiver can
-/// discard it if a newer file has been loaded in the meantime.
+/// CPU-bound (it parses the whole file), run on the blocking pool via [`analysis_report`]
+/// (RFC 030). The result carries the source path so the receiver can discard it if a newer file
+/// has been loaded in the meantime.
 pub fn analyze_svg_task(asset: Arc<SourceAsset>, job: u64) -> Task<Message> {
+    let path = asset.path.clone();
     Task::perform(
-        async move {
-            let report = logolig::services::svg::analyze(&asset.raw);
-            (asset.path.clone(), report)
-        },
-        move |(path, report)| Message::SvgAnalyzed(job, path, report),
+        analysis_report(move || logolig::services::svg::analyze(&asset.raw)),
+        move |report| Message::SvgAnalyzed(job, path, report),
     )
+}
+
+/// Run the analysis `work` on the blocking pool. A job that panics gives the empty report: the
+/// analysis only adds a notice, so there is nothing to tell the user about its failure (the
+/// preview and the conversion report their own).
+async fn analysis_report(work: impl FnOnce() -> SvgReport + Send + 'static) -> SvgReport {
+    run_blocking("analysis", move || Ok(work()))
+        .await
+        .unwrap_or_default()
 }
 
 /// Spawn a task that generates preview images (16×16 and 120×120). CPU-bound,

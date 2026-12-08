@@ -65,3 +65,47 @@ fn a_blocked_job_does_not_stop_the_executor() {
         "the executor was blocked by the job"
     );
 }
+
+/// The SVG analysis parses the whole file, which for a complex drawing takes seconds: its task
+/// must do that on the blocking pool. The observation is which pool runs it, not how long it takes:
+/// a current-thread runtime starts a thread only for the blocking pool.
+#[test]
+fn the_svg_analysis_task_runs_on_the_blocking_pool() {
+    use iced_test::futures::futures::StreamExt as _;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    let pool_threads = Arc::new(AtomicUsize::new(0));
+    let counter = Arc::clone(&pool_threads);
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .on_thread_start(move || {
+            counter.fetch_add(1, Ordering::SeqCst);
+        })
+        .build()
+        .expect("a current-thread runtime should build");
+    let svg =
+        r#"<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><text>a</text></svg>"#;
+    let asset = logolig::services::ingest::ingest_bytes("logo.svg", svg.as_bytes().to_vec())
+        .expect("the fixture is an SVG");
+
+    let mut stream = iced_test::runtime::task::into_stream(analyze_svg_task(Arc::new(asset), 7))
+        .expect("the task has work");
+    let action = runtime.block_on(stream.next()).expect("one message");
+
+    let iced_test::runtime::Action::Output(Message::SvgAnalyzed(job, path, report)) = action else {
+        panic!("the task should deliver the analysis");
+    };
+    assert_eq!(job, 7);
+    assert_eq!(path, PathBuf::from("logo.svg"));
+    assert!(report.has_text, "the analysis really ran on the file");
+    assert_eq!(
+        pool_threads.load(Ordering::SeqCst),
+        1,
+        "the analysis ran on the executor thread, not on the blocking pool"
+    );
+}
+
+#[test]
+fn an_analysis_that_panics_gives_the_empty_report() {
+    let report = runtime().block_on(analysis_report(|| panic!("boom in the analysis")));
+    assert_eq!(report, SvgReport::default());
+}
