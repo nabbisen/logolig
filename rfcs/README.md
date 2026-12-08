@@ -67,6 +67,7 @@ recommendation; the owner authorizes the plan.
 | [042](./accepted/042-dependency-refresh-and-advisories.md) | Dependency refresh: two `serde_json` advisories first, then the compatible updates, then the major versions one by one | P1 / P2 |
 | [043](./accepted/043-readme-as-entry-page.md) | The README becomes the entry page; the rest moves to the documentation | P2 |
 | [044](./accepted/044-flathub-update-from-a-tag.md) | Updating Flathub from a release tag: prepared and checked by scripts, committed by the owner | P2 |
+| [045](./accepted/045-svg-bounded-cost-of-embedded-content.md) | SVG input: the cost of embedded pictures must be bounded (a security finding of RFC 042) | P1 |
 ### Proposed (`proposed/`)
 
 | # | Title | Priority |
