@@ -74,6 +74,7 @@ recommendation; the owner authorizes the plan.
 | --- | --- | --- |
 | [004](./proposed/004-locale-zh-cn.md) | Simplified Chinese locale (deferred) | P3 |
 | [007](./proposed/007-wayland-drag-hover-feedback.md) | Wayland drag-hover feedback follow-up | P3 |
+| [046](./proposed/046-svg-work-in-a-stoppable-process.md) | SVG work in a process that can be stopped (the complete bound that RFC 045 cannot give) | P2 |
 
 ### Archive (`archive/`)
 
