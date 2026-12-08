@@ -138,6 +138,10 @@ name = "svg"
 path = "tests/svg.rs"
 
 [[test]]
+name = "svg_embedded"
+path = "tests/svg_embedded.rs"
+
+[[test]]
 name = "vectorize_cap"
 path = "tests/vectorize_cap.rs"
 
