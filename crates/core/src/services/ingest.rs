@@ -166,6 +166,18 @@ fn analyse(path: PathBuf, raw: Vec<u8>) -> Result<Ingested, AppError> {
     })
 }
 
+/// The size a raster header declares, read by `ingest`'s own lenient parsers (`None` when they
+/// cannot tell). For a picture embedded in an SVG whose header the exact readers refused: a
+/// header that still says "too large" is announced as too large (RFC 045).
+pub(crate) fn lenient_header_size(bytes: &[u8], kind: SourceKind) -> Option<(u32, u32)> {
+    match kind {
+        SourceKind::Png => parse_png_size(bytes),
+        SourceKind::Webp => parse_webp_size(bytes),
+        SourceKind::Jpeg => parse_jpeg_size(bytes),
+        SourceKind::Svg => None,
+    }
+}
+
 // ---------------------------------------------------------------------------
 // Internal: magic byte detection and header parsing
 // ---------------------------------------------------------------------------

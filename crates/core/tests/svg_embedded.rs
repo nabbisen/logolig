@@ -255,13 +255,23 @@ fn jpeg_and_webp_headers_are_checked_too() {
     assert_eq!(refuse_cheaply(&webp).refused_pictures, 1, "WebP 16M x 16M");
 }
 
-/// A declared type that the content does not match is refused (the renderer decodes by the
-/// declared type, so what is checked must be what is decoded), and so is text that holds a
-/// picture over the limit.
+/// A declared type that the content does not match cannot be drawn (the renderer decodes by the
+/// declared type, so what is checked must be what is decoded), and text that holds a picture over
+/// the limit is checked as that picture. A picture that cannot be read at all is **not counted**
+/// (RFC 045 S2): the notice says "very large or very many", which a damaged picture is not.
 #[test]
 fn a_wrong_declared_type_and_the_text_type_are_checked_as_what_they_hold() {
     let jpeg_as_png = svg_with_image(&data_url("image/png", &fixtures::jpeg_8x8_red()));
-    assert_eq!(refused(&jpeg_as_png), 1, "a JPEG declared as PNG");
+    assert_eq!(
+        red_pixels(&jpeg_as_png),
+        0,
+        "a JPEG declared as PNG is not drawn"
+    );
+    assert_eq!(
+        refused(&jpeg_as_png),
+        0,
+        "and is not announced: it is not too large or too many"
+    );
     let big_as_text = svg_with_image(&data_url(
         "text/plain",
         &fixtures::png_header_only(40_000, 40_000),
@@ -374,5 +384,46 @@ fn what_is_refused_costs_the_budget_nothing() {
     assert!(
         red_pixels(&svg) > 64 * 64 / 2,
         "the ordinary picture is drawn"
+    );
+}
+
+/// The control of the one above: damaged pictures are not drawn, say nothing, and take nothing of
+/// the budget; the pictures that are over a limit, a GIF and a nested SVG are still counted.
+#[test]
+fn a_damaged_picture_is_not_drawn_and_not_announced() {
+    let png = fixtures::png_rgba(16, 16, [255, 0, 0, 255]);
+    let truncated = &png[..png.len() / 2];
+    for (mime, bytes) in [
+        ("image/png", truncated.to_vec()),
+        ("image/png", b"not a picture at all".to_vec()),
+        ("image/jpeg", fixtures::jpeg_8x8_red()[..6].to_vec()),
+        ("image/webp", b"RIFF....WEBP".to_vec()),
+        ("image/png", Vec::new()),
+    ] {
+        let svg = svg_with_image(&data_url(mime, &bytes));
+        assert_eq!(refused(&svg), 0, "{mime}, {} bytes", bytes.len());
+        assert_eq!(
+            red_pixels(&svg),
+            0,
+            "{mime}, {} bytes: nothing is drawn",
+            bytes.len()
+        );
+    }
+    // Together with ones that are counted: only those are.
+    let huge = data_url("image/png", &fixtures::png_header_only(40_000, 40_000));
+    let damaged = data_url("image/png", b"damaged");
+    let gif = data_url("image/gif", &fixtures::gif_1x1());
+    // Damaged, but what its header does say is 40,000 x 40,000: that is announced.
+    let cut_huge = data_url(
+        "image/png",
+        &fixtures::png_header_only(40_000, 40_000)[..33],
+    );
+    let svg = format!(
+        r#"<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="64" height="64"><image width="8" height="8" xlink:href="{huge}"/><image width="8" height="8" xlink:href="{damaged}"/><image width="8" height="8" xlink:href="{gif}"/></svg>"#
+    );
+    assert_eq!(
+        refused(&svg),
+        2,
+        "the huge one and the GIF, not the damaged one"
     );
 }

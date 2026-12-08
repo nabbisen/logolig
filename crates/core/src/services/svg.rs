@@ -78,7 +78,9 @@ const EMBEDDED_MIN_CHARGE: u64 = 64 * 64;
 /// * A raster picture is accepted only if its header, read as the declared type (the renderer
 ///   decodes by the declared type, so that is what must be checked), is of a size `ingest` would
 ///   accept. JPEG, PNG and WebP are read by `image`'s header readers, which take the numbers from
-///   the places the decoders do and allocate nothing. GIF is refused: Logolig does not read it
+///   the places the decoders do and allocate nothing. A header that cannot be read (a damaged
+///   picture, or a type that the bytes do not match) is not drawn and **not counted**: it is not
+///   too large or too many, so the notice would be wrong. GIF is refused: Logolig does not read it
 ///   and the size of its first frame is not the size in its first bytes.
 /// * The raster pictures of one document share [`EMBEDDED_BUDGET`]. Every use is charged (the
 ///   resolver is called once per use): the larger of the picture's pixels, its bytes (the tree
@@ -93,12 +95,26 @@ fn embedded_resolver(refused: Arc<AtomicUsize>) -> usvg::ImageHrefDataResolverFn
     Box::new(move |mime, data, opts| {
         let accepted = match classify(mime, &data) {
             Embedded::Svg | Embedded::Gif => false,
-            Embedded::Raster(format) => declared_size(&data, format).is_some_and(|(w, h)| {
-                let charge = (u64::from(w) * u64::from(h))
-                    .max(data.len() as u64)
-                    .max(EMBEDDED_MIN_CHARGE);
-                super::ingest::within_raster_limits(w, h) && charge_within_budget(&spent, charge)
-            }),
+            Embedded::Raster(format) => match declared_size(&data, format) {
+                // A picture whose header cannot be read is damaged (or is not what it says it is):
+                // it is not drawn, as the renderer could not draw it either, and it is not
+                // counted, because the notice speaks of pictures that are too large or too many
+                // (RFC 045 S2) -- unless what the header does say is a size over the limits (an
+                // extended WebP of 16 million pixels a side is refused by the reader itself).
+                None => {
+                    if declares_too_much(&data, format) {
+                        refused.fetch_add(1, Ordering::SeqCst);
+                    }
+                    return None;
+                }
+                Some((w, h)) => {
+                    let charge = (u64::from(w) * u64::from(h))
+                        .max(data.len() as u64)
+                        .max(EMBEDDED_MIN_CHARGE);
+                    super::ingest::within_raster_limits(w, h)
+                        && charge_within_budget(&spent, charge)
+                }
+            },
             Embedded::Other => return default(mime, data, opts),
         };
         if !accepted {
@@ -153,11 +169,26 @@ fn classify(mime: &str, data: &[u8]) -> Embedded {
 }
 
 /// The size that the header of `data`, read as `format`, declares. `None` when it cannot be read
-/// as `format`: the renderer would try to decode it as that format all the same.
+/// as `format` (the renderer would try to decode it as that format all the same): the picture is
+/// damaged, or is not what its type says.
 fn declared_size(data: &[u8], format: image::ImageFormat) -> Option<(u32, u32)> {
     image::ImageReader::with_format(std::io::Cursor::new(data), format)
         .into_dimensions()
         .ok()
+}
+
+/// Whether the header of a picture that the exact readers refused still declares a size over
+/// `ingest`'s limits, read by `ingest`'s own lenient parsers.
+fn declares_too_much(data: &[u8], format: image::ImageFormat) -> bool {
+    use crate::domain::SourceKind;
+    let kind = match format {
+        image::ImageFormat::Png => SourceKind::Png,
+        image::ImageFormat::Jpeg => SourceKind::Jpeg,
+        image::ImageFormat::WebP => SourceKind::Webp,
+        _ => return false,
+    };
+    super::ingest::lenient_header_size(data, kind)
+        .is_some_and(|(w, h)| !super::ingest::within_raster_limits(w, h))
 }
 
 /// Inspect an SVG for parts that are not shown.
