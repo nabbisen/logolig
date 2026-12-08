@@ -3,8 +3,8 @@
 //! Key design points (§7.1):
 //! - **Each frame is pre-rendered by the caller** (`exporter::run`).
 //!   The ICO writer packs frames it receives; it never downsamples.
-//! - `IconDirEntry::encode()` auto-selects BMP (≤48 px) or PNG (≥256 px)
-//!   per frame, maximising backward compatibility.
+//! - `IconDirEntry::encode()` stores every frame as a PNG, whatever its size
+//!   (checked against the written files: 16, 32, 48 and 256 px frames are all PNG).
 
 use std::io::Cursor;
 
@@ -30,7 +30,7 @@ pub fn build(frames: &[(u32, &Rgba8)]) -> Result<Vec<u8>, AppError> {
                 rgba.width, rgba.height
             )));
         }
-        // ico 0.4 requires an owned buffer (Vec<u8>).
+        // `IconImage::from_rgba_data` takes an owned buffer (Vec<u8>).
         let pixels = rgba.as_bytes().to_vec();
         let image = IconImage::from_rgba_data(rgba.width, rgba.height, pixels);
         let entry = IconDirEntry::encode(&image)

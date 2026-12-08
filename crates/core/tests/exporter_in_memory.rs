@@ -175,3 +175,62 @@ fn run_in_memory_skips_optional_artifacts_when_disabled() {
     assert!(names.iter().any(|n| n == "favicon-192.png"));
     assert!(names.iter().any(|n| n == "favicon-512.png"));
 }
+
+/// The ICO frames carry the pixels of the source's resize (RFC 042 D3, `ico` 0.6).
+///
+/// `ico` 0.6 writes smaller PNG frames than 0.4 did, so the bytes of `favicon.ico` changed in
+/// 1.32.0 and no byte comparison with a 1.31.0 file can hold. What must hold is the pixels: every
+/// frame of the default ICO is decoded and compared, value for value, with the same source resized
+/// to that frame's size (`canvas::contain_square`, the rule the exporter uses). The source has a
+/// gradient and varying transparency so that a colour or alpha error in the encoder shows.
+#[test]
+fn ico_frames_decode_to_the_pixels_of_the_sources_resize() {
+    use logolig::domain::Rgba8;
+    use logolig::services::canvas;
+    use std::io::Cursor;
+    use std::sync::Arc;
+
+    let (w, h) = (64u32, 64u32);
+    let mut img = image::RgbaImage::new(w, h);
+    for (x, y, px) in img.enumerate_pixels_mut() {
+        *px = image::Rgba([
+            (x * 4) as u8,
+            (y * 4) as u8,
+            (255 - x * 2 - y * 2) as u8,
+            (32 + (x + y) * 2) as u8,
+        ]);
+    }
+    let mut png = Vec::new();
+    image::DynamicImage::ImageRgba8(img.clone())
+        .write_to(&mut Cursor::new(&mut png), image::ImageFormat::Png)
+        .expect("fixture PNG");
+    let source = Rgba8::try_from_raw(w, h, Arc::from(img.into_raw())).expect("source pixels");
+
+    let plan = ExportPlan::default();
+    assert_eq!(plan.ico_sizes, vec![16, 32, 48], "the default ICO sizes");
+    let asset = ingest_bytes("gradient.png", png).unwrap();
+    let artifacts = run_in_memory(&asset, &plan).expect("in-memory run should succeed");
+    let ico_bytes = &artifacts
+        .iter()
+        .find(|a| a.relative_path.to_string_lossy() == "favicon.ico")
+        .expect("favicon.ico")
+        .bytes;
+
+    let dir = ico::IconDir::read(Cursor::new(ico_bytes)).expect("the ICO parses");
+    assert_eq!(dir.entries().len(), 3, "three frames");
+    for entry in dir.entries() {
+        let size = entry.width();
+        let frame = entry.decode().expect("the frame decodes");
+        let expected = canvas::contain_square(&source, size, plan.algorithm).expect("resize");
+        assert_eq!(
+            (frame.width(), frame.height()),
+            (size, size),
+            "frame dimensions"
+        );
+        assert_eq!(
+            frame.rgba_data(),
+            &expected.pixels[..],
+            "the {size} px frame must hold exactly the pixels of the source resized to {size} px"
+        );
+    }
+}

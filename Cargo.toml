@@ -30,7 +30,8 @@ tiny-skia               = "0.12"
 
 # fast_image_resize 6: resize output byte-identical for 4 sources x 5 algorithms x 8 sizes (RFC 042 D2); no source change.
 fast_image_resize       = { version = "6", features = ["image"] }
-ico                     = "0.4"
+# ico 0.6: the bytes of favicon.ico change (smaller PNG frames, adaptive filters); every frame decodes to the same pixels (RFC 042 D2; tests/exporter_in_memory.rs).
+ico                     = "0.6"
 image                   = { version = "0.25", default-features = false, features = ["png", "webp", "jpeg", "ico"] }
 # usvg 0.50 turns `svgz` on by default: an unbounded gunzip, also of a gzipped SVG nested in a data URL
 # (a 250 KB file expanded to 256 MiB). Keep default-features off and list the rest (RFC 042 D3; guard: tests/svg.rs T10-T12).
