@@ -70,13 +70,26 @@ pub async fn ingest(path: PathBuf) -> Result<SourceAsset, AppError> {
 
 /// Like [`ingest`], and also returns the [`FormatNote`] when the extension contradicts the content.
 pub async fn ingest_noted(path: PathBuf) -> Result<Ingested, AppError> {
-    // The read is blocking I/O on a worker thread (what `tokio::fs::read` does, with the checks
-    // that it does not make).
-    let read_path = path.clone();
-    let raw = tokio::task::spawn_blocking(move || read_regular_file(&read_path))
-        .await
-        .map_err(|e| AppError::io(name_of(&path), format!("the read did not finish: {e}")))??;
-    analyse(path, raw)
+    ingest_with(path, analyse).await
+}
+
+/// [`ingest_noted`] with the analysis given, so a test can see **where** it runs.
+///
+/// The read and the analysis are one job on the blocking pool (RFC 030, RFC 045 S4): the analysis
+/// parses an SVG, which is CPU-bound work and must not occupy an executor worker.
+async fn ingest_with(
+    path: PathBuf,
+    analyse: impl FnOnce(PathBuf, Vec<u8>) -> Result<Ingested, AppError> + Send + 'static,
+) -> Result<Ingested, AppError> {
+    // The read is blocking I/O (what `tokio::fs::read` does, with the checks that it does not
+    // make); the analysis follows it in the same job.
+    let name = name_of(&path);
+    tokio::task::spawn_blocking(move || {
+        let raw = read_regular_file(&path)?;
+        analyse(path, raw)
+    })
+    .await
+    .map_err(|e| AppError::io(name, format!("the read did not finish: {e}")))?
 }
 
 /// Synchronous version for tests (inject hand-crafted bytes directly).
@@ -410,3 +423,6 @@ fn parse_jpeg_size(bytes: &[u8]) -> Option<(u32, u32)> {
     }
     None
 }
+
+#[cfg(test)]
+mod tests;
