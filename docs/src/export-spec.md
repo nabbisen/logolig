@@ -195,7 +195,8 @@ An SVG is self-contained as far as Logolig is concerned:
   pictures of one SVG share 50 megapixels in all: every use of a picture counts (`<use>` makes
   the same picture again), and a use counts for at least 64 x 64 pixels and for its size in bytes.
   An SVG inside an SVG (compressed or not) and a GIF are not drawn. What is not drawn is told
-  once, in the toast "Some parts of your SVG are not shown".
+  once, in the toast "Some parts of your SVG are not shown". A picture that cannot be read at all
+  (damaged) is not drawn and not announced.
 - **Text is not drawn yet.** No fonts are loaded, so `<text>` renders as nothing. Convert text to
   outlines (paths) in your design tool before loading the SVG; the result is then the same on
   every computer.
