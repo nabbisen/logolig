@@ -39,6 +39,9 @@ Flathub builds from the tag `1.31.0`, so Flathub users keep the old `serde_json`
 - **`snora` 0.70** (exists; it deprecates `Holds`, `on_toast_attention`, `snora::toast::subscription` and `ToastAttention`, which `clippy -D warnings` would turn into errors at the use sites listed in D3's report; the `design::button` change does not touch us: the application has no call to it) is a separate job after 1.32.0, not part of this RFC.
 - **Release question (the owner's).** The bomb is in every published version. The ways to ship the fix are in the review file `rfc-042-d2-majors-review-2026-12-08.md`; the architect recommends bringing 1.32.0 forward without the `vtracer` migration (RFC 041 moves to 1.33.0).
 
+## D4 (architect, 2026-12-12, after the report `rfc-045-s4`)
+`cargo audit` now reports four **yanked** crates in the lock: `serde`, `serde_core`, `serde_derive` 1.0.229 and `owned_ttf_parser` 0.25.1 (fixed: `serde*` 1.0.230, `owned_ttf_parser` 0.25.3; the yank has no stated reason). A yanked lock still builds, but a release must not carry it. **D4:** commit 1 updates exactly those four; commit 2 is the rest of the compatible refresh (21 packages at `99c825b`), with two output comparisons because two of them reach what is drawn or written: `moxcms`/`pxfm` (colour management in `image`: exported bytes of ICC-tagged pictures) and `lucide-icons` (the icon font: codepoints of the icons in use). Runs before RFC 044 P1.
+
 ## Not in scope
 `vtracer` (RFC 041); the unmaintained-package warnings that come from our dependencies' own trees (they are allowed warnings, not vulnerabilities; `.cargo/audit.toml` ignores only the two `quick-xml` advisories; D0 and D1 only report whether the count changed); adding `cargo outdated` or a schedule to CI (a separate question: a weekly audit run is proposed to the owner in the review file, not decided here).
 
