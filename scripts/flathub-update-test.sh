@@ -134,26 +134,26 @@ rm -f "$MARK"
 # --- 4 the generator ---------------------------------------------------------------------------------------------------
 C2=$(checkout); TESTDIR=$GEN_BAD runs "$P" 1.2.3 "$C2"; rc=$?; fail $rc "a generator whose hash does not match the pinned one" "does not match the pinned one"
 nothing_written "$C2" "a hash mismatch"
-grep -q 'nothing was run' "$OUT" && echo "ok   the message says nothing was run" || { echo "FAIL the mismatch message does not say nothing was run"; BAD=$((BAD + 1)); }
+if grep -q 'nothing was run' "$OUT"; then echo "ok   the message says nothing was run"; else echo "FAIL the mismatch message does not say nothing was run"; BAD=$((BAD + 1)); fi
 # Without the test variable the only generator is the pinned one: the script's own constants (a guard on the text).
 if grep -Eq '^GEN_COMMIT=[0-9a-f]{40} ' "$HERE/flathub-update.sh" && grep -Eq '^GEN_SHA256=[0-9a-f]{64} ' "$HERE/flathub-update.sh" \
-   && grep -q 'gen_url=\$GEN_URL' "$HERE/flathub-update.sh"; then echo "ok   the production path uses the pinned commit and hash"; else echo "FAIL the pinned constants or the default path are missing"; BAD=$((BAD + 1)); fi
+   && grep -qF "gen_url=\$GEN_URL" "$HERE/flathub-update.sh"; then echo "ok   the production path uses the pinned commit and hash"; else echo "FAIL the pinned constants or the default path are missing"; BAD=$((BAD + 1)); fi
 
 # --- 5 the success case ------------------------------------------------------------------------------------------------
 C2=$(checkout); before_head=$(git -C "$C2" rev-parse HEAD); rm -f "$MARK"
 runs "$P" 1.2.3 "$C2"; ok $? "the success case runs"
-[ -e "$MARK" ] && echo "ok   the stand-in generator ran (the marker exists)" || { echo "FAIL the generator did not run"; BAD=$((BAD + 1)); }
+if [ -e "$MARK" ]; then echo "ok   the stand-in generator ran (the marker exists)"; else echo "FAIL the generator did not run"; BAD=$((BAD + 1)); fi
 want_commit=$(git -C "$P" rev-parse '1.2.3^{commit}')
-grep -qF "tag:    1.2.2 -> 1.2.3" "$OUT" && grep -qF "commit: $COMMIT40 -> $want_commit" "$OUT" && echo "ok   it prints old -> new tag and commit" || { echo "FAIL the old -> new lines are wrong:"; sed 's/^/       /' "$OUT"; BAD=$((BAD + 1)); }
-[ "$(git -C "$C2" rev-parse HEAD)" = "$before_head" ] && echo "ok   HEAD of the checkout is unchanged (no commit)" || { echo "FAIL a commit was made"; BAD=$((BAD + 1)); }
-git -C "$C2" diff --cached --quiet && echo "ok   nothing is staged" || { echo "FAIL something is staged"; BAD=$((BAD + 1)); }
-[ "$(git -C "$C2" status --porcelain | sort | tr '\n' '|')" = " M cargo-sources.json| M io.github.nabbisen.Logolig.yml|" ] && echo "ok   exactly the two files changed, none added" || { echo "FAIL the changed files are wrong: $(git -C "$C2" status --porcelain)"; BAD=$((BAD + 1)); }
+if grep -qF "tag:    1.2.2 -> 1.2.3" "$OUT" && grep -qF "commit: $COMMIT40 -> $want_commit" "$OUT"; then echo "ok   it prints old -> new tag and commit"; else echo "FAIL the old -> new lines are wrong:"; sed 's/^/       /' "$OUT"; BAD=$((BAD + 1)); fi
+if [ "$(git -C "$C2" rev-parse HEAD)" = "$before_head" ]; then echo "ok   HEAD of the checkout is unchanged (no commit)"; else echo "FAIL a commit was made"; BAD=$((BAD + 1)); fi
+if git -C "$C2" diff --cached --quiet; then echo "ok   nothing is staged"; else echo "FAIL something is staged"; BAD=$((BAD + 1)); fi
+if [ "$(git -C "$C2" status --porcelain | sort | tr '\n' '|')" = " M cargo-sources.json| M io.github.nabbisen.Logolig.yml|" ]; then echo "ok   exactly the two files changed, none added"; else echo "FAIL the changed files are wrong: $(git -C "$C2" status --porcelain)"; BAD=$((BAD + 1)); fi
 changed=$(git -C "$C2" diff -U0 -- io.github.nabbisen.Logolig.yml | grep -E '^[-+][^-+]' | sort | tr '\n' '|')
 want="+        commit: $want_commit|+        tag: 1.2.3|-        commit: $COMMIT40|-        tag: 1.2.2|"
-[ "$changed" = "$(printf '%s' "$want" | tr '|' '\n' | sort | tr '\n' '|')" ] && echo "ok   the manifest differs in the tag: and commit: lines only" || { echo "FAIL the manifest diff is wrong: $changed"; BAD=$((BAD + 1)); }
+if [ "$changed" = "$(printf '%s' "$want" | tr '|' '\n' | sort | tr '\n' '|')" ]; then echo "ok   the manifest differs in the tag: and commit: lines only"; else echo "FAIL the manifest diff is wrong: $changed"; BAD=$((BAD + 1)); fi
 tag_lock_sha=$(git -C "$P" show 1.2.3:Cargo.lock | sha256sum | cut -d' ' -f1); work_lock_sha=$(sha256sum < "$P/Cargo.lock" | cut -d' ' -f1)
 if grep -q "$tag_lock_sha" "$C2/cargo-sources.json" && ! grep -q "$work_lock_sha" "$C2/cargo-sources.json"; then echo "ok   the generator was given the Cargo.lock OF THE TAG, not the working tree's"; else echo "FAIL the sources file does not come from the tag's lock"; BAD=$((BAD + 1)); fi
-! git -C "$P" status --porcelain | grep -q 'cargo-sources' && echo "ok   nothing was written in the project" || { echo "FAIL the project was written to"; BAD=$((BAD + 1)); }
+if ! git -C "$P" status --porcelain | grep -q 'cargo-sources'; then echo "ok   nothing was written in the project"; else echo "FAIL the project was written to"; BAD=$((BAD + 1)); fi
 # a second run on the now-dirty checkout is refused, and an update to the same tag is a no-op diff but still runs on a clean one
 runs "$P" 1.2.3 "$C2"; fail $? "a second run on the changed checkout" "is not clean"
 
@@ -176,9 +176,9 @@ build() {   # build ENV... : the success path with --build and the stubs, extra 
   ( cd "$P" && env STUB_LOG="$WORK/stub.log" PATH="$STUBS:$PATH" LOGOLIG_TEST_MARKER="$MARK" LOGOLIG_FLATHUB_TEST="$GEN" "$@" bash scripts/flathub-update.sh 1.2.3 "$c" --build ) > "$OUT" 2>&1
 }
 build; ok $? "--build: the build and both lints pass"
-grep -q 'build and lint: ok' "$OUT" && grep -q -- '--force-clean' "$WORK/stub.log" && ! grep -q -- '--install$\|--install ' "$WORK/stub.log" && echo "ok   --build: flatpak-builder is forced clean and does not install into the user's Flatpak" || { echo "FAIL --build did not run as expected:"; cat "$WORK/stub.log"; BAD=$((BAD + 1)); }
+if grep -q 'build and lint: ok' "$OUT" && grep -q -- '--force-clean' "$WORK/stub.log" && ! grep -q -- '--install$\|--install ' "$WORK/stub.log"; then echo "ok   --build: flatpak-builder is forced clean and does not install into the user's Flatpak"; else echo "FAIL --build did not run as expected:"; cat "$WORK/stub.log"; BAD=$((BAD + 1)); fi
 build STUB_REPO_RC=1 "STUB_REPO_OUT=$KNOWN"; ok $? "--build: only the two screenshot findings of a local build are set aside"
-grep -q 'the two findings of every local build' "$OUT" && echo "ok   --build: it says so" || { echo "FAIL --build did not say what it set aside"; BAD=$((BAD + 1)); }
+if grep -q 'the two findings of every local build' "$OUT"; then echo "ok   --build: it says so"; else echo "FAIL --build did not say what it set aside"; BAD=$((BAD + 1)); fi
 build STUB_REPO_RC=1 'STUB_REPO_OUT={"errors": ["appstream-external-screenshot-url", "some-other-error"]}'; fail $? "--build: any other lint error fails" "some-other-error"
 build STUB_REPO_RC=1 'STUB_REPO_OUT=not json at all'; fail $? "--build: a lint output that is not JSON fails" "is not the expected JSON"
 build STUB_MANIFEST_RC=1; fail $? "--build: a manifest lint failure fails" "flatpak-builder-lint reported problems"
@@ -192,7 +192,7 @@ for s in flathub-update.sh flathub-check.sh; do
   if grep -Eq "$FORBIDDEN" <<<"$code"; then
     echo "FAIL $s contains a forbidden command:"; grep -nE "$FORBIDDEN" <<<"$code" | sed 's/^/       /'; BAD=$((BAD + 1))
   else echo "ok   $s: no git add/commit/push/..., no gh, no eval, no pipe into a shell, no token, no --install"; fi
-  grep -q '^set -euo pipefail$' "$HERE/$s" && echo "ok   $s: set -euo pipefail" || { echo "FAIL $s lacks set -euo pipefail"; BAD=$((BAD + 1)); }
+  if grep -q '^set -euo pipefail$' "$HERE/$s"; then echo "ok   $s: set -euo pipefail"; else echo "FAIL $s lacks set -euo pipefail"; BAD=$((BAD + 1)); fi
 done
 
 # --- 7 flathub-check.sh ------------------------------------------------------------------------------------------------
@@ -219,7 +219,7 @@ bash "$HERE/flathub-check.sh" > "$OUT" 2>&1; fail $? "check: no argument is a us
 
 # --- the repository's own scripts --------------------------------------------------------------------------------------
 if command -v shellcheck >/dev/null; then
-  shellcheck "$HERE/flathub-update.sh" "$HERE/flathub-check.sh" "$HERE/flathub-update-test.sh" > "$OUT" 2>&1 && echo "ok   shellcheck" || { echo "FAIL shellcheck:"; cat "$OUT"; BAD=$((BAD + 1)); }
+  if shellcheck "$HERE/flathub-update.sh" "$HERE/flathub-check.sh" "$HERE/flathub-update-test.sh" > "$OUT" 2>&1; then echo "ok   shellcheck"; else echo "FAIL shellcheck:"; cat "$OUT"; BAD=$((BAD + 1)); fi
 else echo "skip shellcheck (not installed)"; fi
 
-[ "$BAD" = 0 ] && echo "ALL FLATHUB-UPDATE CASES BEHAVE" || { echo "$BAD case(s) FAILED"; exit 1; }
+if [ "$BAD" = 0 ]; then echo "ALL FLATHUB-UPDATE CASES BEHAVE"; else echo "$BAD case(s) FAILED"; exit 1; fi
