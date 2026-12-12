@@ -43,8 +43,8 @@ cargo audit
 ```
 
 The `fmt` job also runs `scripts/check-rfcs.sh` (the RFC index, handoff folders and every link in the
-documentation and the README), `scripts/appx-version.sh check` and `scripts/metainfo-version.sh check`.
-`cargo audit` reads `.cargo/audit.toml` for the two reviewed exceptions.
+documentation and the README), `scripts/appx-version.sh check`, `scripts/metainfo-version.sh check` and the test of the Flathub update scripts
+(`scripts/flathub-update-test.sh`; see "Releasing" below). `cargo audit` reads `.cargo/audit.toml` for the two reviewed exceptions.
 
 ## Tests
 
@@ -89,6 +89,42 @@ dictionaries: see the Internationalisation section of the functional specificati
 Design decisions are recorded as RFCs under [`rfcs/`](/rfcs/); how an RFC moves from `proposed/` through
 `accepted/` to `done/` (or `archive/`) is the lifecycle policy in [`rfcs/README.md`](/rfcs/README.md). The
 order of work is in [`ROADMAP.md`](/ROADMAP.md); release notes are in `docs/release-notes/`.
+
+## Releasing
+
+The sequence from the tag to the new version on Flathub. Steps 1 to 4 are the project's release checklist
+([`ROADMAP.md`](/ROADMAP.md) §5, applied to every release; the authorizations are in §6 there); steps 5 to 7 are the
+Flathub update (RFC 044, in [`rfcs/`](/rfcs/); an RFC moves between folders, so it is named here and not linked).
+
+1. **The release commit is ready** (architect, with the developer): the gates are green in CI on it, the documentation
+   and the RFC statuses are current, the Flathub MetaInfo has a `<release>` entry for the version and the Microsoft Store
+   manifest version matches (`scripts/metainfo-version.sh check` and `scripts/appx-version.sh check` run in CI), and the
+   release notes are in `docs/release-notes/X.Y.Z.md`.
+2. **The owner authorizes the release** (ROADMAP §6: every release is authorized separately).
+3. **The tag:** a signed, annotated tag `X.Y.Z` (no `v`) on that commit, pushed to `origin`. A tag push also starts the
+   non-blocking Windows package workflow (`.github/workflows/windows-package.yml`).
+4. **The GitHub Release and crates.io:** the release is titled with the bare version, `X.Y.Z`, from the release notes
+   (ROADMAP §5, item 5; the owner publishes, or authorizes the architect to). The crates are published in the order
+   `logolig`, `logolig-i18n`, `logolig-app` (ROADMAP, release 1.29.0: the second depends on the first).
+5. **Prepare the Flathub update** (anyone; nothing is written outside the checkout): clone
+   `https://github.com/flathub/io.github.nabbisen.Logolig` (branch `master`) and run, from this repository,
+
+   ```sh
+   scripts/flathub-update.sh X.Y.Z path/to/the/flathub/checkout        # add --build to build and lint it too
+   ```
+
+   It checks the tag (annotated, on `origin`, with the release in the MetaInfo), regenerates `cargo-sources.json` from
+   **the tag's** `Cargo.lock` with a generator pinned by commit and sha256, changes only the `tag:` and `commit:` lines
+   of the manifest, and prints the diff. It never runs `git add`, `commit` or `push`, and it needs no token.
+6. **Read the diff, then commit and push or open the pull request in the Flathub repository yourself** (the owner: the
+   manifest is the owner's, and the commit and the pull request are written by hand, in the owner's own words;
+   RFC 023). Flathub then builds it.
+7. **See the version appear:** `scripts/flathub-check.sh X.Y.Z --wait` asks Flathub every 5 minutes, for at most 3
+   hours, and exits with 0 when `X.Y.Z` is the newest release listed.
+
+To change the generator the script runs, edit `GEN_COMMIT` and `GEN_SHA256` at the top of `scripts/flathub-update.sh`
+in a reviewed commit (the comment there says how). `scripts/flathub-update-test.sh` shows that both scripts refuse what
+they must; CI runs it in the `fmt` job.
 
 ## Versioning and what the split is for
 

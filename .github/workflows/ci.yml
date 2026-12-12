@@ -45,6 +45,10 @@ jobs:
       # forgets packaging/linux/*.metainfo.xml fails here. Also a step, not a job.
       - name: MetaInfo version
         run: bash scripts/metainfo-version.sh check
+      # RFC 044: the Flathub update scripts refuse what they must (scratch git repositories and a stand-in generator;
+      # no network, no Flatpak, no secret). Also a step, not a job.
+      - name: Flathub update scripts
+        run: bash scripts/flathub-update-test.sh
       - name: Install toolchain
         run: |
           rustup toolchain install stable --profile minimal -c rustfmt
