@@ -108,6 +108,14 @@ runs "$P" 1.2.6 "$C"; fail $? "a tag that points elsewhere on origin" "points to
 git -C "$P" tag -a 1.2.7 -m 1.2.7; git -C "$P" push -q origin 1.2.7 2>/dev/null   # on origin, annotated, but the MetaInfo has no 1.2.7
 runs "$P" 1.2.7 "$C"; fail $? "MetaInfo without the release" "has no <release version=\"1.2.7\""
 nothing_written "$C" "the tag cases leave the checkout alone"
+# The stand-in generator is announced (RFC 044 review): one WARNING line, the first output after the arguments are checked.
+WARN="WARNING: LOGOLIG_FLATHUB_TEST is set: the stand-in generator is used, not the pinned one"
+runs "$P" latest "$C"
+if [ "$(head -n 1 "$OUT")" = "$WARN" ] && [ "$(grep -c '^WARNING' "$OUT")" = 1 ]; then echo "ok   a set LOGOLIG_FLATHUB_TEST prints one WARNING line first"; else echo "FAIL the test-variable warning is not the first and only WARNING line:"; sed 's/^/       /' "$OUT"; BAD=$((BAD + 1)); fi
+( cd "$P" && env -u LOGOLIG_FLATHUB_TEST bash scripts/flathub-update.sh latest "$C" ) > "$OUT" 2>&1
+if ! grep -q 'WARNING' "$OUT" && grep -qF "must look like X.Y.Z" "$OUT"; then echo "ok   without LOGOLIG_FLATHUB_TEST there is no such warning"; else echo "FAIL a warning appears without the test variable:"; sed 's/^/       /' "$OUT"; BAD=$((BAD + 1)); fi
+( cd "$P" && LOGOLIG_FLATHUB_TEST="$GEN" bash scripts/flathub-update.sh only-one-argument ) > "$OUT" 2>&1
+if ! grep -q 'WARNING' "$OUT" && grep -q '^usage:' "$OUT"; then echo "ok   a wrong argument list is a usage error before the warning"; else echo "FAIL the usage error is wrong:"; sed 's/^/       /' "$OUT"; BAD=$((BAD + 1)); fi
 C3=$(checkout); runs "$P" 1.2.3 "$C3"; if grep -qF "signature of the tag 1.2.3 could not be verified" "$OUT" || grep -qF "signature: verified" "$OUT"; then echo "ok   the signature result is printed (a warning for an unsigned tag)"; else echo "FAIL the signature result is not printed:"; sed 's/^/       /' "$OUT"; BAD=$((BAD + 1)); fi
 
 # --- 2 the checkout ----------------------------------------------------------------------------------------------------

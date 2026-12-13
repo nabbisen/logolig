@@ -31,7 +31,7 @@
 # else. When it is set, the generator is taken from <dir>/generator.py (a stand-in), its expected hash is the content of
 # <dir>/sha256 if that file exists (else the pinned GEN_SHA256, which the stand-in does not match), and the system
 # python3 is used instead of a virtual environment (no network). Unset, none of this exists: the pinned path is the
-# only path.
+# only path. When it is set, one WARNING line says so on stderr, right after the arguments are checked.
 set -euo pipefail
 
 # --- pinned (see "TO CHANGE THE GENERATOR") --------------------------------------------------------------------------
@@ -61,6 +61,12 @@ BUILD=no
 if [ $# -eq 3 ]; then
   [ "$3" = --build ] || usage
   BUILD=yes
+fi
+
+# A set test variable replaces the pinned generator and its hash: say so, loudly, before anything else (the owner's
+# own shell is the only way it can be set, but a tool that checks a download must not be quietly told not to).
+if [ -n "${LOGOLIG_FLATHUB_TEST:-}" ]; then
+  echo "WARNING: LOGOLIG_FLATHUB_TEST is set: the stand-in generator is used, not the pinned one" >&2
 fi
 
 # 1. The tag ---------------------------------------------------------------------------------------------------------

@@ -38,15 +38,15 @@ pub fn resize(
     );
 
     // src is a read-only view; dst is a mutable output buffer.
-    // fast_image_resize 5.x: Image::from_vec_u8 takes ownership of the buffer;
-    // RGBA8 → PixelType::U8x4.
+    // fast_image_resize 6.x: Image::from_slice_u8 is a view over the buffer we keep (from_vec_u8
+    // would take ownership of it); RGBA8 → PixelType::U8x4.
     let mut src_buf: Vec<u8> = src.pixels.to_vec();
     let src_view = Image::from_slice_u8(sw.get(), sh.get(), &mut src_buf, fr::PixelType::U8x4)
         .map_err(|e| AppError::resize(format!("src view: {e}")))?;
 
     let mut dst = Image::new(target_w, target_h, fr::PixelType::U8x4);
 
-    // 5.x: Resizer carries state. Can be reused across resizes for efficiency,
+    // 6.x: Resizer carries state. Can be reused across resizes for efficiency,
     // but new() per call is fast enough for our use.
     let mut resizer = Resizer::new();
     let opts = ResizeOptions::new().resize_alg(algorithm.to_resize_alg());

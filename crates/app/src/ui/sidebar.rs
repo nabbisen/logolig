@@ -138,8 +138,8 @@ fn nav_item<'a>(
 
     // The bar on the edge facing the content (the page is to the right of the sidebar). It is
     // always laid out, and only coloured when the item is active, so nothing moves.
-    // RING_GAP between them: the focus ring (2 px stroke, 2 px outside the item) must fit between
-    // the item and the bar, or it covers the bar.
+    // RING_GAP between them: the focus ring (a 2 px band of surface, then the 2 px stroke: its outer
+    // edge is 4 px from the item) must fit between the item and the bar, or it covers the bar.
     row![item, bar(active, Length::Fixed(BAR), Length::Fill)]
         .spacing(RING_GAP)
         .height(Length::Shrink)

@@ -18,7 +18,7 @@ pub const TEXT_TARGET: f32 = TEXT_MIN + 0.1;
 /// The same for borders and marks.
 pub const NON_TEXT_TARGET: f32 = NON_TEXT_MIN + 0.1;
 
-/// WCAG 2.1 relative luminance of an opaque colour (alpha is ignored: composite first with [`over`]).
+/// WCAG 2.1 relative luminance of an opaque colour (alpha is ignored: composite a translucent colour over its background first).
 pub fn relative_luminance(c: Color) -> f32 {
     let lin = |v: f32| {
         if v <= 0.04045 {

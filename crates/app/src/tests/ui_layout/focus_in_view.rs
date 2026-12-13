@@ -2,8 +2,8 @@
 //!
 //! A keyboard user who tabs into a control below the fold must see it: after every Tab and
 //! Shift+Tab the focused control lies **fully inside the window and inside every scroll area that
-//! holds it** (the control's own bounds; the ring sits 2 px further out and is kept visible by the
-//! margin the scrolling leaves). Measured on the real key path (`focus_keys::press_tab`: the event,
+//! holds it** (the control's own bounds; the ring lies 2 px off the control and is 2 px thick, so it
+//! reaches 4 px out, and the margin the scrolling leaves keeps it visible). Measured on the real key path (`focus_keys::press_tab`: the event,
 //! the subscription's filter, `focus::on_tab`, the widget operations), over every page state and
 //! size of the matrix, walking forward through all stops and back again.
 

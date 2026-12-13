@@ -64,6 +64,16 @@
   </provides>
 
   <releases>
+    <release version="1.32.0" date="2026-12-14">
+      <url type="details">https://github.com/nabbisen/logolig/blob/1.32.0/docs/release-notes/1.32.0.md</url>
+      <description>
+        <p>A security release: a picture embedded in an SVG can no longer make the program use gigabytes of memory, and the libraries it is built from are brought up to date.</p>
+        <ul>
+          <li>Pictures inside an SVG are held to the program's own picture limits, and you are told once when one is left out</li>
+          <li>The SVG renderer, the image, settings and interface libraries and the rest of the dependencies are updated</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.31.0" date="2026-12-01">
       <url type="details">https://github.com/nabbisen/logolig/blob/1.31.0/docs/release-notes/1.31.0.md</url>
       <description>
