@@ -83,7 +83,7 @@ covered by unit tests of the key mapping only, not by a run on such a layout.
   away (Back, a page change) or after Esc in a text field: nothing is focused and
   the next Tab starts at the first stop.
 - The focused control is drawn with a **ring**: a 2 px outline in the text colour
-  (black on the light theme, white on the dark one), 2 px outside the control. It
+  (black on the light theme, white on the dark one), its outer edge 4 px from the control. It
   is separate from the marks of selection, so a checked box is never confused with
   a focused one.
 - **The focused control is always in view.** When it lies in a part that scrolls,

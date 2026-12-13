@@ -8,7 +8,7 @@
 //! The page scrolls as **one** area (RFC 027 J14a): the sections are in it, "Reset to defaults"
 //! sits below it and stays in view. The paddings keep the content where it was when the sections
 //! had a scroll area of their own: its left edge is 52 px from the side bar, its top 44 px from
-//! the top, and a focus ring (2 px outside a control) has room inside the area.
+//! the top, and a focus ring (its outer edge 4 px from a control) has room inside the area.
 
 use iced::widget::{column, container, scrollable};
 use iced::{Element, Length, Padding};
