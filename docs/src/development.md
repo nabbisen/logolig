@@ -106,7 +106,7 @@ Flathub update (RFC 044, in [`rfcs/`](/rfcs/); an RFC moves between folders, so 
 4. **The GitHub Release and crates.io:** the release is titled with the bare version, `X.Y.Z`, from the release notes
    (ROADMAP §5, item 5; the owner publishes, or authorizes the architect to). The crates are published in the order
    `logolig`, `logolig-i18n`, `logolig-app` (ROADMAP, release 1.29.0: the second depends on the first).
-5. **Prepare the Flathub update** (anyone; nothing is written outside the checkout): clone
+5. **Prepare the Flathub update** (the owner: the manifest is the owner's, RFC 023; nothing is written outside the checkout): clone
    `https://github.com/flathub/io.github.nabbisen.Logolig` (branch `master`) and run, from this repository,
 
    ```sh
