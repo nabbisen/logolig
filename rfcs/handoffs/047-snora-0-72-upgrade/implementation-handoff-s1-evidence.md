@@ -1,0 +1,21 @@
+# Developer Handoff — RFC 047, job S1: snora 0.72, evidence only
+
+Role and rules as always (relative `cd`, the last line of every log read, **a check skipped locally is not a pass**, no tag, no release, no publishing, no real-window run). **Nothing is committed to `main` in this job**: work in a scratch worktree (a `git worktree` or a copy under the scratchpad, removed at the end). Governing RFC: [RFC 047](../../accepted/047-snora-0-72-upgrade.md), read it first, including "What this means for us". The method is that of RFC 042's D2 and D3 evidence (`.git-exclude/review-request/rfc-042-d2-majors/` and `rfc-042-d3-adopt/`: read how the 144 pictures and the focus-ring comparison were made, and reuse the probes). The snora team's letter: `.git-exclude/upstream/snora/receive/0.72.0/snora-0.72.0-to-app-teams-release-news.md`.
+
+## Method
+In the scratch worktree: `snora = { version = "0.72", default-features = false, features = ["widgets", "lucide-icons"] }` in the workspace `Cargo.toml`; `cargo update -p snora` (and what it needs). Read the **0.72.0 sources** and guides from the registry copies (`~/.cargo/registry/src/*/snora-*-0.72.0/`, their `CHANGELOG.md` and `guides/` if packaged), not only the web guides.
+
+## Questions, each answered with an output
+1. **Compile.** Does it build unchanged? List every error and every deprecation warning (`cargo clippy --workspace --all-targets --all-features -- -D warnings`), with file and line, and which are our use sites of `Holds`, `on_toast_attention`, `ToastAttention`, `toast::subscription`. Confirm by grep that we use **no** `design::button`, `design::chip`, `snora_interaction` item directly, `Control::on_key`, `Keyed`.
+2. **Toast lifetime and stack (the heart of the job).** In the 0.72.0 source: (a) does `ToastLifetime::seconds(n)` still decide how long a toast stays, and where; (b) what publishes `on_dismiss` and when; what pauses the countdown (pointer, keyboard focus) and what resumes it; (c) a toast that waits for room: does its time run; (d) is a persistent toast (an error that stays until closed, if we have any: grep how `Toast` values are built in `crates/app/src`) still persistent; (e) what happens to a toast on `on_dismiss` if the application does not remove it. Then **a headless run** (the iced test harness, no window): three long toasts at 360 × 480, and after the lifetime of the first (use a short lifetime in the probe) which are drawn, which `on_dismiss` messages arrive, in what order.
+3. **Our expiry tests.** Which of our tests fail (`cargo test --workspace --no-fail-fast`): names, the claim each one makes, and for each the closest test that can be written on 0.72 without a clock hack (do not write them; list them).
+4. **Pictures.** The 144 headless pictures (RFC 035/039 layout, software renderer, hermetic fonts) and the focus-ring comparison on 0.69 and on 0.72: how many differ; for each group of differences, a crop and the reason; the focus ring, the tick, the toast card and the radio group looked at explicitly (say whether you viewed the pictures or only counted pixels).
+5. **Focus and keys.** The tests for Tab/Shift+Tab traversal, Ctrl+1..3, Space/Enter on the section toggles, the radio groups and the stepper/slider (if any) pass or fail; the 0.71 note that Ctrl without Alt yields no `text`: does any of our text inputs rely on Ctrl text? Which of our controls can be **disabled** at all (grep), because 0.73 will change their look.
+6. **Dependencies.** `cargo audit` (0 vulnerabilities expected; the count of warnings), the lock diff (updated, added, removed packages with licences and a rough `unsafe` count for the added ones), `cargo tree -d` count, release binary size before and after. A new package that is not a snora crate is named.
+7. **Not adopted, but say what you saw:** whether `snora::list` or `system-appearance` would replace something of ours; one paragraph each, no code.
+
+## Prohibited
+Any commit or push to `main`; editing `rfcs/`, `ROADMAP.md`, release notes; weakening or deleting a test (a failing test is listed, not fixed); a real-window run; scratch left in `/tmp`.
+
+## Delivery
+`.git-exclude/review-request/rfc-047-s1/README.md` (report only its path): the answers 1 to 7 with outputs, a table "decision: adopt / hold" with your recommendation and the evidence behind it, and anything not verified.
