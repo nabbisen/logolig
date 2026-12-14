@@ -1,6 +1,6 @@
 # Developer Handoff — RFC 045, job S4: the ingest parse runs on the blocking pool
 
-Role and rules as always (commits on `main`, gates chained with `&&` and their exit status tested before commit and push, the last line of each gate log read, `git log origin/main..` before every push, relative `cd`, no tags, no force-push, no history rewrite; wait for CI to be green on a commit before the next). Governing RFC: [RFC 045](../../accepted/045-svg-bounded-cost-of-embedded-content.md), "S3 result and S4"; review: `.git-exclude/reviewed/rfc-045-s3-review-2026-12-12.md`. No version, tag, release, real-window run.
+Role and rules as always (commits on `main`, gates chained with `&&` and their exit status tested before commit and push, the last line of each gate log read, `git log origin/main..` before every push, relative `cd`, no tags, no force-push, no history rewrite; wait for CI to be green on a commit before the next). Governing RFC: [RFC 045](../../done/045-svg-bounded-cost-of-embedded-content.md), "S3 result and S4"; review: `.git-exclude/reviewed/rfc-045-s3-review-2026-12-12.md`. No version, tag, release, real-window run.
 
 ## The defect (you found it, S3 report section 6)
 `ingest_noted` (`crates/core/src/services/ingest.rs`) reads the file inside `spawn_blocking` but then calls `analyse` directly in the `async` function. `analyse` parses an SVG with `usvg` to learn its size, so the first parse of every SVG load occupies an executor worker. RFC 030 forbids this; S3 closed the same defect for the analysis.

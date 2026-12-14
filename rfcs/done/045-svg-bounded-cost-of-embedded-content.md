@@ -1,8 +1,8 @@
 # RFC 045 — SVG input: the cost of embedded pictures must be bounded
 
-**Status.** Accepted (architect, 2026-12-08; a security finding of RFC 042's D2 and D3; the owner's rule "Security is really important"). Not implemented.
+**Status.** Implemented (1.32.0); accepted by the architect 2026-12-08 (a security finding of RFC 042's D2 and D3; the owner's rule "Security is really important"). S1 to S4 done and reviewed 2026-12-08 to 2026-12-12; what stays unbounded (the time and memory of a very complex SVG) is said in the release notes and continues in RFC 046.
 **Priority.** P1
-**Target version.** 1.32.0 (the owner's confirmation of the scope change is asked in the review file; the architect recommends it)
+**Target version.** 1.32.0 (shipped)
 **Touches.** `crates/core/src/services/svg.rs` (the options' `image_href_resolver`), the SVG tests, possibly one advisory sentence in `crates/i18n/locales/{en,ja}.toml`, `docs/src/functional-spec.md` (SVG input limits), release notes.
 
 ## Evidence
