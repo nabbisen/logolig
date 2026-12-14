@@ -1,6 +1,6 @@
 # RFC 048: A filter in an SVG may not make the renderer hold an unbounded number of pictures
 
-**Status.** Accepted (architect, 2026-12-15; a security finding of RFC 046's spike). Not implemented.
+**Status.** Proposed. Accepted 2026-12-15, then **taken back the same day**: job S1 showed that the decision below is not sound (see "S1 result"). Nothing is implemented.
 **Priority.** P1
 **Target version.** the next release (the owner decides whether that is 1.33.0 or a 1.32.1)
 **Touches.** `crates/core/src/services/svg.rs` (and the place the parsed tree is accepted), `ingest.rs`, the error and message key, the two locale files, tests, `docs/src/functional-spec.md`.
@@ -32,3 +32,7 @@ The time of costly primitives (large morphology radius, turbulence octaves, conv
 
 ## Risk
 A legitimate drawing with more than N primitives in one filter would be refused. None was found in 262 real filters; the sentence tells the user what to do (simplify, or export as PNG).
+
+## S1 result (architect, 2026-12-15, after the report `rfc-048-s1`): the premise is false
+The evidence section's "the region is clamped to 5 × the canvas on each side" is **wrong for a rotated or skewed filtered group**: `resvg` maps the clamp back through the inverse of that transform, so a single picture can be far larger. A limit on the **number** of results therefore does not bound memory. Other intermediate pictures (pattern tiles, which are not clamped to the canvas; chains of masks and clip paths; nested opacity groups) show the same growth without any filter.
+A bound over the parsed tree that weighs **size** as well as number is possible (the report's rule A) but copies the renderer's own arithmetic, must be re-read at every `resvg` update, and still leaves paths and markers. **Recommended: do not build it; RFC 046, which measures what is really used, is the bound.** The owner decides, because the Windows program and library users would stay unprotected.

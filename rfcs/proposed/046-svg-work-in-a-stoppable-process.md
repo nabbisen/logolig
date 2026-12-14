@@ -38,3 +38,5 @@ Feasible and worth it: a worker costs about 1 ms to start and 3 ms to return 4 M
 6. **Windows has no memory limit** (the standard library cannot read another process's memory): time limit and Cancel only, said plainly.
 
 **Open for the owner** (scope and release, and accepting item 6): see the review `rfc-046-p0-review-2026-12-15.md`. Not verified: a real window, the Flatpak sandbox, Windows.
+
+**After RFC 048 S1 (2026-12-15):** more costly shapes exist than the spike listed, and they cannot be bounded soundly from outside the renderer. This RFC is therefore the **only** bound for all of them on Linux. Its implementation also adds, to the rustdoc of the `logolig` library's SVG functions, that drawing an untrusted SVG can use unbounded time and memory and that a caller who accepts such files should draw them in a process it can stop.
