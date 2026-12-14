@@ -27,3 +27,14 @@ The application starts its own executable in a worker mode, sends the SVG bytes 
 
 ## Security considerations
 The worker has the same rights as the program: this bounds cost, it is not a sandbox. The messages between the two processes are parsed with fixed sizes and refused when they do not fit.
+
+## P0 result (architect, 2026-12-15, after the report `rfc-046-p0`)
+Feasible and worth it: a worker costs about 1 ms to start and 3 ms to return 4 MiB; on Linux it stopped every file past 10 s or 1 GiB with the interface thread's stand-in never held more than about 11 ms. **The design as it would be accepted:**
+1. **One worker per load** (ingest, analysis, previews, conversion), and one for a preview rebuild; not one per task.
+2. The parent waits on a **plain thread**, not the blocking pool, so closing the window needs no hook (iced drops its runtime before the application state, so a guard in the state would be too late). Saves stay on the blocking pool.
+3. The worker **takes the path** and runs `ingest_noted` itself, so the application never decides what is an SVG; raster conversion stays in the application.
+4. The worker ends itself when its standard input closes (also after `kill -9` of the parent); on Linux it is started as `/proc/self/exe` (an upgrade while running replaces the file) and raises its own `oom_score_adj`.
+5. A hand-written length-prefixed format, no new dependency line, no `unsafe`; **limits 30 s and 1 GiB**; a **Cancel** button on the converting screen, shown at once, Escape too; one error sentence (the one RFC 048 adds).
+6. **Windows has no memory limit** (the standard library cannot read another process's memory): time limit and Cancel only, said plainly.
+
+**Open for the owner** (scope and release, and accepting item 6): see the review `rfc-046-p0-review-2026-12-15.md`. Not verified: a real window, the Flatpak sandbox, Windows.
