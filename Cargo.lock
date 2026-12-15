@@ -4078,9 +4078,9 @@ dependencies = [
 
 [[package]]
 name = "snora"
-version = "0.69.0"
+version = "0.72.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9e37d48460eef3b65a8be9506488644b0165deecfab76a6f9d03e2788fa4ebf5"
+checksum = "99ac43f91a8f34e0ab9f995c20f5ab67e77ab924aa342480b6eb7b86c926c5c4"
 dependencies = [
  "iced",
  "iced_runtime",
@@ -4091,18 +4091,18 @@ dependencies = [
 
 [[package]]
 name = "snora-core"
-version = "0.69.0"
+version = "0.72.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "50576e558879d85e5567c12e3082b1065816431b889c82ee9b6922dadb36527a"
+checksum = "197c2a3799906deae17f1c8f5c56e3c28475bbf12dcd8e11c0155db8d6110393"
 dependencies = [
  "lucide-icons",
 ]
 
 [[package]]
 name = "snora-interaction"
-version = "0.69.0"
+version = "0.72.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "02836ebe896de86d1f0e784e94125cc1ed977efdebcf972940fb57bf51b425f8"
+checksum = "20ed048625bcc40c2b91a9115311d58e85f5751b10981940c8d1b1b85f3088b1"
 dependencies = [
  "iced",
  "iced_core",
@@ -4111,9 +4111,9 @@ dependencies = [
 
 [[package]]
 name = "snora-widgets"
-version = "0.69.0"
+version = "0.72.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "eea32bf86db9575ce7af1578ae2c6eda86cf720325bfccda78d1974c14dc91f2"
+checksum = "3d160a3350b80f66c351fcd940ba5783413efe65cb7cae6dc238ae71aa5fec76"
 dependencies = [
  "iced",
  "lucide-icons",

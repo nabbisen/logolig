@@ -80,10 +80,6 @@ pub struct AppState {
     pub toasts: Vec<Toast<Message>>,
     /// Monotonic counter used to assign unique IDs to toasts.
     pub next_toast_id: u64,
-    /// Which toasts the reader is attending to (pointer on the toast). snora's expiry sweep
-    /// keeps those and restarts their countdown when the attention leaves, so this lives as
-    /// long as the application state (RFC 032): a temporary per tick would forget every hold.
-    pub holds: snora::toast::Holds,
 
     // v1.3.0: text buffer for the custom-size input in the Customize page.
     // Transient UI state: belongs in the app layer, not in logolig (core).
@@ -286,7 +282,6 @@ impl Default for AppState {
             export_plan: ExportPlan::default(),
             toasts: Vec::new(),
             next_toast_id: 0,
-            holds: snora::toast::Holds::default(),
             png_size_input: String::new(),
             manifest_inputs: super::ManifestInputs::default(),
             store: None,

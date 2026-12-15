@@ -11,7 +11,6 @@
 //! | `update/nav.rs` | going back, the last result, keyboard shortcuts |
 //! | `update/settings.rs` | size sets, algorithm, transparency, reset, language, theme |
 //! | `update/manifest.rs` | web manifest, monochrome and Microsoft app logo options |
-//! | `update/toast.rs` | the reader's attention on a toast |
 
 mod convert;
 mod download;
@@ -19,9 +18,6 @@ mod input;
 mod manifest;
 mod nav;
 mod settings;
-mod toast;
-
-use std::time::Instant;
 
 use iced::Task;
 
@@ -232,11 +228,7 @@ pub(super) fn update(state: &mut AppState, message: Message) -> Task<Message> {
 
         // v1.19.0: ExportRequested / ExportDirPicked / ExportCompleted handlers removed.
         // v1.16.0 moved to the ConvertCompleted + per-asset download path.
-        Message::ToastTick => {
-            state.holds.sweep(&mut state.toasts, Instant::now());
-            Task::none()
-        }
-        Message::ToastAttention(id, attention) => toast::toast_attention(state, id, attention),
+        // The close button, and the toast stack when a toast's time ends.
         Message::DismissToast(id) => {
             state.toasts.retain(|t| t.id != id);
             Task::none()

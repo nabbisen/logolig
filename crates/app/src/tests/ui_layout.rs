@@ -35,6 +35,7 @@
 //! | `ui_layout/manifest_input.rs` | the web manifest form: an icon and a sentence under an invalid field (both languages), no error on an untouched field, the field is still a Tab stop and keeps its focus when the error appears, Enter submits |
 //! | `ui_layout/marks.rs` | the selection marks are the accent in both themes, the same colour as the primary fill, drawn and held at snora's 3:1 against the page and the row tints (J21b) |
 //! | `ui_layout/hit_area.rs` | P3: every interactive area is at least 24 × 24 px |
+//! | `ui_layout/toasts.rs` | a toast's time, drawn at chosen times: it ends at its own time; the pointer and keyboard focus hold it and leaving restarts it; a waiting toast's time does not run; the view asks to be woken |
 //! | `ui_layout/tab_stops.rs` | the Tab stops: in layout order, each one an interactive area, and every interactive area one of them except a named list (J14b empties it) |
 //! | `ui_layout/system_theme.rs` | "System" follows the operating system: a report repaints the page, the Settings text in the three states (both languages), the preview's System surface follows the report |
 //! | `ui_layout/type_scale.rs` | the five steps ascend and none is below 13 px; no literal size under `ui/` or in `shell.rs` (a source test that can fail); CAPTION only where nothing depends on the text; no navigation label wraps (J22) |
@@ -73,4 +74,5 @@ mod support;
 mod system_theme;
 mod tab_stops;
 mod theme;
+mod toasts;
 mod type_scale;

@@ -240,6 +240,27 @@ impl<'a, M> Probe<'a, M> {
         (statuses, messages)
     }
 
+    /// When the interface asks to be drawn again after these events: the runtime wakes the window
+    /// then, whether or not anything else happens.
+    pub(in super::super) fn redraw_asked(
+        &mut self,
+        events: &[Event],
+        cursor: mouse::Cursor,
+    ) -> iced::window::RedrawRequest {
+        let mut messages: Vec<M> = Vec::new();
+        let (state, _) = self.ui.update(
+            events,
+            cursor,
+            &mut self.renderer,
+            &mut clipboard::Null,
+            &mut messages,
+        );
+        match state {
+            user_interface::State::Updated { redraw_request, .. } => redraw_request,
+            user_interface::State::Outdated => panic!("the interface is out of date"),
+        }
+    }
+
     /// Every text, container, scrollable and text input of the tree, depth first.
     pub(in super::super) fn walk(&mut self) -> Vec<Seen> {
         let seen = Arc::new(Mutex::new(Vec::new()));

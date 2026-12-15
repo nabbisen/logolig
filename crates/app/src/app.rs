@@ -84,22 +84,21 @@ fn theme(state: &AppState) -> Theme {
     resolve_theme(state)
 }
 
-fn subscription(state: &AppState) -> Subscription<Message> {
+fn subscription(_state: &AppState) -> Subscription<Message> {
     // Combine two subscriptions:
-    //   (a) snora Toast tick — auto-dismisses transient toasts
-    //   (b) iced runtime events — window resize, native file drag/drop and global shortcuts.
+    //   (a) iced runtime events — window resize, native file drag/drop and global shortcuts;
+    //   (b) the operating system's colour scheme.
+    // Toasts need none: the toast stack keeps their countdown and publishes `DismissToast`.
     //
     // v1.26.1: use `iced::event::listen_with` instead of `window::events()`.
     // It receives the same window events but keeps all event routing in one
     // runtime-event subscription and lets us observe FileHovered /
     // FilesHoveredLeft for visible drop-zone feedback.
-    let toasts = snora::toast::subscription(&state.toasts, || Message::ToastTick);
-
     let runtime_events =
         iced::event::listen_with(|event, status, _id| runtime_event(event, status));
 
     let system_theme = iced::system::theme_changes().map(Message::SystemThemeMode);
-    Subscription::batch([toasts, runtime_events, system_theme])
+    Subscription::batch([runtime_events, system_theme])
 }
 
 /// What the runtime event subscription makes of one event (a pure function so that the headless

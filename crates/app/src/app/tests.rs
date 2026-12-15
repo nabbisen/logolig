@@ -16,7 +16,7 @@ use logolig::{AppError, SourceAsset, ThemeMode};
 use persist::snapshot_persisted;
 use snora::Toast;
 use state::min_window_size;
-use std::{path::PathBuf, time::Instant};
+use std::path::PathBuf;
 use toast::{
     is_non_square, push_error_toast, push_jpeg_input_warning, push_long_success_toast,
     push_warning_toast,
@@ -41,5 +41,4 @@ mod settings;
 mod shortcuts;
 pub(crate) mod support;
 mod system_theme;
-mod toast_hold;
 mod toast_lifetime;

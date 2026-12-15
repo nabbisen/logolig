@@ -258,7 +258,8 @@ on the checkerboard).
 
 Each picker is a vertical group of radio options under its label: the chosen option is a
 filled dot in a ring, the group is one Tab stop in the focus order and ↑ ↓ ← → choose
-(colour-blind safe per ABDD §12). The Surface group is dimmed as a whole in Checker mode.
+(colour-blind safe per ABDD §12). In Checker mode the Surface group cannot be used: each of its
+rings carries a slash, its labels stay readable and the chosen option stays marked.
 
 ## 8. Customize page
 
@@ -361,8 +362,11 @@ Toasts appear at the top-right corner (TopEnd). How long a toast stays scales wi
 of its message, so that it can be read: at least 4 seconds and at most 20 seconds (a
 longer message, or a long file path, stays longer; Japanese text is counted by character).
 The "saved" toast keeps a minimum of 7 seconds. Error toasts stay until they are dismissed.
-A toast does not expire while the mouse pointer rests on it; when the pointer leaves, its
-countdown starts again from the full time, so the message can be read to the end.
+A toast's time runs only while it is on screen and nobody is on it. It does not expire while the
+mouse pointer rests on it or the keyboard focus is on it; when both have left, its countdown
+starts again from the full time, so the message can be read to the end. When a small window has
+no room for every toast, the newest are shown and the older ones wait, and a waiting toast's time
+does not run.
 Every toast has a close button (`×`).
 
 | Event | Content |

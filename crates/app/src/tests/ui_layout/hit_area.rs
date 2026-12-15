@@ -11,10 +11,17 @@
 //! [`CHECKBOX_MIN`] (30), the shortfall against 32 is reported in the review request, and the request
 //! to snora is the architect's. The interface is laid out at the matrix's width with the height
 //! stretched to 4000 px, so that nothing the viewport hides is skipped.
+//!
+//! **A radio group is measured option by option** (RFC 047): since `snora` 0.71 it shows the hand
+//! only where a click would change something, so its area is no longer one rectangle. Every
+//! option's row, the chosen one included, is at least [`MIN`] high and wide, and every option but
+//! the chosen one shows the hand over its whole row.
 
 use iced::{Rectangle, Size};
 
-use super::support::{Combo, Finding, Seen, label_in, layout_matrix, probe_of};
+use super::support::{
+    Combo, Finding, Probe, Seen, hand_faults, label_in, layout_matrix, probe_of, radio_groups,
+};
 use crate::app::AppState;
 use logolig::MessageKey;
 
@@ -102,6 +109,30 @@ pub(super) fn smaller_than(areas: &[Rectangle], need: f32) -> Vec<Rectangle> {
         .collect()
 }
 
+/// What is wrong with the radio groups of an interface, and the boxes of the groups that are Tab
+/// stops (whose areas are judged here and not as rectangles).
+fn radio_findings<M>(probe: &mut Probe<'_, M>, seen: &[Seen]) -> (Vec<String>, Vec<Rectangle>) {
+    let mut found = Vec::new();
+    let mut boxes = Vec::new();
+    for group in radio_groups(probe, seen) {
+        for row in &group.rows {
+            let b = row.bounds;
+            if b.width < MIN - TOLERANCE || b.height < MIN - TOLERANCE {
+                found.push(format!(
+                    "option {:?} at ({:.0}, {:.0}) is {:.1} x {:.1} px, needs {MIN:.0}",
+                    row.label, b.x, b.y, b.width, b.height,
+                ));
+            }
+        }
+        // A disabled group takes no press at all (the Tab-stop test holds it to that).
+        if let Some(stop) = group.stop {
+            found.extend(hand_faults(probe, &group));
+            boxes.push(stop);
+        }
+    }
+    (found, boxes)
+}
+
 /// The findings of one combination.
 pub(super) fn findings_of(combo: &Combo) -> Vec<Finding> {
     let state = combo.state();
@@ -109,8 +140,14 @@ pub(super) fn findings_of(combo: &Combo) -> Vec<Finding> {
     let mut probe = probe_of(&state, tall);
     let seen: Vec<Seen> = probe.walk();
     let areas = probe.interactive_areas(&seen);
+    let (radio, groups) = radio_findings(&mut probe, &seen);
+    let radio = radio.into_iter().map(|what| Finding {
+        combo: combo.describe(),
+        what,
+    });
     areas
         .into_iter()
+        .filter(|a| !groups.iter().any(|g| g.contains(a.center())))
         .filter_map(|a| {
             let labels = labels_in(&seen, a);
             let label = label_in(&seen, a);
@@ -123,6 +160,7 @@ pub(super) fn findings_of(combo: &Combo) -> Vec<Finding> {
                 ),
             })
         })
+        .chain(radio)
         .collect()
 }
 
@@ -167,6 +205,29 @@ fn p3_reports_a_ten_by_ten_button() {
         (small[0].width - 10.0).abs() < 1.0 && (small[0].height - 10.0).abs() < 1.0,
         "the reported area is about 10 x 10: {:?}",
         small[0]
+    );
+}
+
+/// An option row of 24 px in a group must be reported; its neighbour of 32 px must not.
+#[test]
+fn p3_reports_a_radio_option_row_that_is_24_px_high() {
+    use iced::widget::{column, container, row, space, text};
+    let option = |label: &'static str, height: f32| {
+        let mark = container(space()).width(20).height(20);
+        container(row![mark, text(label)].spacing(8).align_y(iced::Center)).height(height)
+    };
+    let group: iced::Element<'_, ()> =
+        snora::control(column![option("low", 24.0), option("high enough", 32.0)])
+            .on_press(())
+            .into();
+    let mut probe = super::support::Probe::new(group, Size::new(300.0, 300.0));
+    let seen = probe.walk();
+    let (found, groups) = radio_findings(&mut probe, &seen);
+    assert_eq!(groups.len(), 1, "the two rows are one group: {found:?}");
+    assert_eq!(found.len(), 1, "only the low row is reported: {found:?}");
+    assert!(
+        found[0].contains("\"low\"") && found[0].contains("x 24.0 px"),
+        "{found:?}"
     );
 }
 

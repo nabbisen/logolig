@@ -20,8 +20,8 @@ logolig-i18n            = { version = "1", path = "crates/i18n" }
 
 iced                    = { version = "0.14", features = ["tokio", "image", "advanced"] }
 iced_test               = "0.14"
-# snora 0.69: no code change; the tick, chevron and x come from snora's own font, the focus ring is 2 px further out, the toast stack draws only the toasts that fit whole (RFC 042 D2/D3).
-snora                   = { version = "0.69", default-features = false, features = ["widgets", "lucide-icons"] }
+# snora 0.72: the toast stack keeps each toast's countdown itself and `on_dismiss` means the toast is over (our bookkeeping is gone); a radio group shows the hand only where a click changes something, and marks a disabled option with a slash (RFC 047).
+snora                   = { version = "0.72", default-features = false, features = ["widgets", "lucide-icons"] }
 
 app-json-settings       = "2"
 rfd                     = "0.15"

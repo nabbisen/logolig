@@ -32,7 +32,7 @@ fn job_id_increments_once_per_new_file_and_on_no_other_message() {
         Message::EditCancelled,
         Message::ShowLastResultRequested,
         Message::ResultPreviewToggled,
-        Message::ToastTick,
+        Message::DismissToast(0),
     ];
     for message in others {
         let _ = update(&mut state, message);

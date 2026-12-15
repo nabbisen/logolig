@@ -104,7 +104,8 @@ covered by unit tests of the key mapping only, not by a run on such a layout.
   resize algorithm) the arrow keys move **and choose**: ↑ ↓ ← → change the choice at
   once, wrapping at the ends. Enter and Space on the group change nothing, as a click
   on the chosen option does not. A group that is disabled (the Surface group while
-  the transparency checker is shown) is not a stop and takes no key.
+  the transparency checker is shown) is not a stop and takes no key; each of its rings
+  carries a slash and its labels stay readable.
 - Choosing the language with the arrow keys therefore changes the language at once.
 - On the "Advanced settings" header (Customize) and the preview toggle (Result screen), Enter
   or Space opens or closes the section below it and **the focus stays on the control**, so the

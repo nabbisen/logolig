@@ -5,13 +5,18 @@
 //!   layout puts navigation first; this checks that no page lets Tab jump around.
 //! * **Every stop is pointable.** Each stop lies in an interactive area of the RFC 035 hover scan:
 //!   a control the keyboard reaches must be one the pointer can use, or the model has an orphan.
+//!   **A radio group's stop** (RFC 047) is pointable when every option but the chosen one shows the
+//!   hand inside the group's box; a disabled group is no stop and shows no hand.
 //! * **Every interactive area is a stop.** No exceptions: the controls that were not yet
 //!   `snora::control`s were listed by name until RFC 027's J14b migrated the last (a stale entry
 //!   failed the test); the list is gone and the test asserts completeness.
 
-use iced::Size;
+use iced::{Rectangle, Size};
 
-use super::support::{Finding, label_in, layout_matrix, probe_of};
+use super::support::{
+    Case, Finding, Hand, Probe, Seen, hand_faults, hand_over, label_in, layout_matrix, probe_of,
+    radio_groups,
+};
 
 #[test]
 fn every_interactive_area_is_a_tab_stop_and_every_stop_is_an_interactive_area() {
@@ -33,14 +38,14 @@ fn every_interactive_area_is_a_tab_stop_and_every_stop_is_an_interactive_area() 
                 what: format!("{:?} is clickable and no Tab stop", label_in(&seen, *area)),
             });
         }
-        for stop in &stops {
-            if !areas.iter().any(|a| a.contains(stop.bounds.center())) {
-                orphans.push(Finding {
+        orphans.extend(
+            orphan_stops(&mut p, &seen, &areas)
+                .into_iter()
+                .map(|what| Finding {
                     combo: combo.describe(),
-                    what: format!("a Tab stop at {:?} is no interactive area", stop.bounds),
-                });
-            }
-        }
+                    what,
+                }),
+        );
     }
     assert!(
         missing.is_empty(),
@@ -54,6 +59,76 @@ fn every_interactive_area_is_a_tab_stop_and_every_stop_is_an_interactive_area() 
         orphans.len(),
         join(&orphans)
     );
+}
+
+/// The Tab stops the pointer cannot use. A radio group's stop is judged option by option (only the
+/// options a click would change show the hand, so its centre may show none); every other stop by
+/// the interactive area at its centre.
+fn orphan_stops<M>(probe: &mut Probe<'_, M>, seen: &[Seen], areas: &[Rectangle]) -> Vec<String> {
+    let groups = radio_groups(probe, seen);
+    let mut found = Vec::new();
+    for stop in probe.focus_targets() {
+        if let Some(group) = groups.iter().find(|g| g.stop == Some(stop.bounds)) {
+            let first = &group.rows[0].label;
+            found.extend(
+                hand_faults(probe, group)
+                    .into_iter()
+                    .map(|fault| format!("the radio group of {first:?}: {fault}")),
+            );
+        } else if !areas.iter().any(|a| a.contains(stop.bounds.center())) {
+            found.push(format!(
+                "a Tab stop at {:?} is no interactive area",
+                stop.bounds
+            ));
+        }
+    }
+    found
+}
+
+/// The number of options of each radio group of a screen, top to bottom, and whether the group is a
+/// Tab stop. This pins that the two properties above (and the hit areas) see every group.
+fn groups_of(case: Case) -> &'static [(usize, bool)] {
+    match case {
+        Case::Settings | Case::SettingsSystemDark | Case::SettingsSystemLight => {
+            &[(3, true), (3, true), (3, true)]
+        }
+        Case::CustomizeAdvanced | Case::CustomizeManifestErrors => &[(3, true), (5, true)],
+        Case::ResultPreview => &[(3, true), (3, true)],
+        // The checker: "View as" works, "Surface" is disabled and no stop.
+        Case::ResultPreviewChecker => &[(3, true), (3, false)],
+        Case::Home
+        | Case::HomeWithHistory
+        | Case::Converting
+        | Case::ResultDefault
+        | Case::ResultAllOptions => &[],
+    }
+}
+
+#[test]
+fn every_radio_group_is_found_and_a_disabled_one_is_no_stop_and_shows_no_hand() {
+    for combo in layout_matrix() {
+        let state = combo.state();
+        let mut p = probe_of(&state, Size::new(combo.size.width, 4000.0));
+        let seen = p.walk();
+        let mut groups = radio_groups(&mut p, &seen);
+        groups.sort_by(|a, b| a.rows[0].bounds.y.total_cmp(&b.rows[0].bounds.y));
+        let shape: Vec<(usize, bool)> = groups
+            .iter()
+            .map(|g| (g.rows.len(), g.stop.is_some()))
+            .collect();
+        assert_eq!(shape, groups_of(combo.case), "{}", combo.describe());
+        for group in groups.iter().filter(|g| g.stop.is_none()) {
+            for row in &group.rows {
+                assert_eq!(
+                    hand_over(&mut p, row.bounds),
+                    Hand::Nowhere,
+                    "{}: {:?} of a disabled group",
+                    combo.describe(),
+                    row.label
+                );
+            }
+        }
+    }
 }
 
 /// Tab order: the **regions** in the order of the tree (the side bar on a desktop window, then the
@@ -182,6 +257,34 @@ fn the_checks_can_fail() {
     assert!(
         !in_order(at(80.0, 0.0), at(0.0, 2.0)),
         "back left in a row is a jump"
+    );
+}
+
+/// A radio group's stop is reported when an option that is not the chosen one shows no hand (here
+/// one that cannot be chosen), and not when only the chosen one shows none.
+#[test]
+fn a_radio_option_without_the_hand_is_reported() {
+    let faults = |unavailable: &[&'static str]| {
+        let group: iced::Element<'_, ()> = snora::radio_group(
+            ["first", "second", "third"],
+            Some(&"first"),
+            |_| (),
+            snora::LayoutDirection::Ltr,
+        )
+        .disabled_options(unavailable.iter().copied())
+        .into();
+        let mut p = super::support::Probe::new(group, Size::new(300.0, 300.0));
+        let seen = p.walk();
+        let areas = p.interactive_areas(&seen);
+        assert_eq!(p.focus_targets().len(), 1, "the group is one stop");
+        orphan_stops(&mut p, &seen, &areas)
+    };
+    assert_eq!(faults(&[]), Vec::<String>::new(), "the chosen option only");
+    let found = faults(&["third"]);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(
+        found[0].contains("\"first\", \"third\"") && found[0].contains("show no hand"),
+        "{found:?}"
     );
 }
 

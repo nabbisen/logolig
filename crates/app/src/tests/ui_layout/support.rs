@@ -9,9 +9,11 @@
 mod events;
 mod matrix;
 mod probe;
+mod radio;
 mod scans;
 
 pub(super) use events::*;
 pub(super) use matrix::*;
 pub(super) use probe::*;
+pub(super) use radio::*;
 pub(super) use scans::*;

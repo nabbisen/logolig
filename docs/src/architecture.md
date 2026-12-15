@@ -59,7 +59,7 @@ logolig/
             ├── main.rs              # thin entry point
             ├── app.rs               # run / theme / subscription / view (wiring only)
             ├── app/                 # state.rs, message.rs, update.rs + update/*.rs (input, convert,
-            │                        # download, nav, settings, manifest, toast), toast.rs, persist.rs,
+            │                        # download, nav, settings, manifest), toast.rs, persist.rs,
             │                        # (the update tests are in app/tests.rs + app/tests/)
             ├── shell.rs             # snora::AppLayout assembly
             ├── focus.rs             # Tab routing and keeping the focused control in view
@@ -135,7 +135,7 @@ A single `AppState` lives in `logolig-app`. Pure functional `view` and
 | `store: Option<NativeStore>` | Settings persistence (`None`: persistence disabled, the app still works) |
 | `job_id: u64` | Id of the newest job (incremented only when a file starts loading); an asynchronous result that carries another id is stale and dropped |
 | `dialog_open: bool` | A file dialog (the chooser or a Save dialog) is open and has not answered; a further request does nothing until it answers |
-| `toasts`, `next_toast_id`, `holds` | Notifications; id source; which toasts the pointer rests on (they wait) |
+| `toasts`, `next_toast_id` | Notifications; id source. The toast stack of `snora` keeps each toast's countdown and sends `DismissToast` when it ends (or when its close button is used) |
 | `window_size`, `file_drag_hovering` | Window size in logical pixels (the mobile breakpoint is 768 px); an OS file drag is over the window |
 
 ### Screen states

@@ -184,10 +184,7 @@ pub enum Message {
     // DownloadAllCompleted (v1.16.0).
 
     // Toast lifecycle
-    ToastTick,
-    /// The reader's attention reached or left a toast (pointer on it; RFC 032). Passed to
-    /// `Holds::attend` as it comes: the value is `#[non_exhaustive]` and is not matched here.
-    ToastAttention(u64, snora::ToastAttention),
+    /// The toast is over: the reader closed it, or the toast stack's countdown ended.
     DismissToast(u64),
 
     // snora: outside-click to close modals
