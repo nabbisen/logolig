@@ -35,6 +35,11 @@ const FILE_NAME: &str =
 const EXEMPT: &[(&str, &[&str], &str)] = &[
     ("app/persist.rs", &["error"], PLACEHOLDER),
     ("app/state.rs", &["error"], PLACEHOLDER),
+    (
+        "main.rs",
+        &["windows"],
+        "the value of the `windows_subsystem` attribute (RFC 037, job B3): read by the compiler, never shown",
+    ),
     ("app/toast.rs", &["detected", "named"], PLACEHOLDER),
     (
         "app/update/settings.rs",

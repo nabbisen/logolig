@@ -5,12 +5,13 @@ name: Windows package
 # names of ci.yml are a contract) and it runs only
 #   - by hand (workflow_dispatch),
 #   - on a push of a version tag (the number is the workspace version, three parts),
-#   - on a push to main that changes ONLY this file (so that it can be iterated on: a workflow that has only
-#     workflow_dispatch cannot be started before it is on main).
-# What it does: prints what the runner has, checks the manifest version rule, builds logolig.exe (release), runs the
-# whole test suite (a failing test fails the job, red: the run stops there and nothing is packed; the summary of the
-# counts and the names of the failing tests is printed anyway), finds makeappx.exe, stages logolig.exe with the
-# Assets and the manifest of packaging/windows/, packs an .msix and uploads it as a workflow artifact (14 days).
+#   - on a push to main that changes this file, whatever else it changes (so that it can be iterated on: a workflow
+#     that has only workflow_dispatch cannot be started before it is on main).
+# What it does: prints what the runner has, checks the manifest version rule, builds logolig.exe (release), fails unless
+# it is a Windows GUI program (no console window; RFC 037, job B3), runs the whole test suite (a failing test fails the
+# job, red: the run stops there and nothing is packed; the summary of the counts and the names of the failing tests is
+# printed anyway), finds makeappx.exe, stages logolig.exe with the Assets and the manifest of packaging/windows/, packs
+# an .msix and uploads it as a workflow artifact (14 days).
 # What it does NOT do: sign (Partner Center signs on ingestion; the package cannot be installed locally), submit to the
 # Store (phase C is not built: submission is manual), publish a release asset, read a secret or a certificate, run
 # the Windows App Certification Kit (its presence is only reported), or change the manifest.
@@ -64,6 +65,12 @@ jobs:
           "build time: $($sw.Elapsed.ToString())"
           $exe = Get-Item target\release\logolig.exe
           "logolig.exe: $($exe.Length) bytes, SHA-256 $((Get-FileHash $exe.FullName -Algorithm SHA256).Hash)"
+
+      # RFC 037, job B3: subsystem 2 in the PE header. A console program (3) opens an empty console window beside the
+      # application when it is started from Explorer or the Start menu.
+      - name: logolig.exe opens no console window
+        shell: bash
+        run: bash scripts/pe-gui.sh target/release/logolig.exe
 
       - name: Tests (strict, a failing test fails the job)
         id: tests
