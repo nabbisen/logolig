@@ -14,7 +14,7 @@ use std::time::{Duration, Instant};
 
 use crate::worker::run::start;
 
-use super::support::{TempFile, gone_within, heavy_svg, limits_ms, plain_request, real_worker, sh};
+use super::support::{gone_within, limits_ms, plain_request, real_worker, sh};
 
 /// The name libtest knows a test of this module by.
 fn test_name(name: &str) -> String {
@@ -194,13 +194,4 @@ fn a_parent_killed_with_kill_9_leaves_no_worker() {
             "the worker {pid} is still running after the parent was killed"
         );
     }
-}
-
-#[test]
-fn the_test_helpers_are_used() {
-    // Keeps the shared helpers of this module honest on a platform where the cases above are
-    // compiled out; here it only checks that a temporary file and a heavy file can be made.
-    let file = TempFile::with("close-helper", b"x");
-    assert!(file.0.exists());
-    assert!(heavy_svg(1, 1).len() > 1000);
 }
