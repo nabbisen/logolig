@@ -40,6 +40,21 @@ const EXEMPT: &[(&str, &[&str], &str)] = &[
         &["windows"],
         "the value of the `windows_subsystem` attribute (RFC 037, job B3): read by the compiler, never shown",
     ),
+    (
+        "worker.rs",
+        &["--svg-worker"],
+        "the hidden argument that starts the program as its own worker (RFC 046, job S1): compared by `main`, never shown",
+    ),
+    (
+        "worker/run.rs",
+        &["/proc/self/exe", "/proc", "status", "VmRSS:"],
+        "operating-system names (RFC 046, job S1): the program's own image, and the kernel's account of a worker's memory in `/proc/<pid>/status`: read by the program, never shown",
+    ),
+    (
+        "worker/serve.rs",
+        &["/proc/self/oom_score_adj"],
+        "the file by which a process tells the kernel's out-of-memory killer to take it first (RFC 046, job S1): written, never shown",
+    ),
     ("app/toast.rs", &["detected", "named"], PLACEHOLDER),
     (
         "app/update/settings.rs",

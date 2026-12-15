@@ -68,6 +68,9 @@ logolig/
             ├── native_store.rs      # SettingsStore impl for the native target (v1.4+)
             ├── task_queue.rs        # iced::Task helpers (blocking pool, ZIP)
             ├── toast_time.rs        # toast lifetime from the text length
+            ├── worker.rs / worker/  # SVG work in a worker process that can be stopped (RFC 046, job S1:
+            │                        # the machinery; no screen uses it yet): wire (framed format), request,
+            │                        # answer, plan_codec, error_codec, serve (the worker), run (the program's side)
             ├── window.rs            # window settings (the application id; the rest are iced defaults)
             ├── result.rs            # in-memory ResultAssets bundle (since v1.16)
             ├── ui.rs / ui/
@@ -181,6 +184,25 @@ a save target.
 Heavy work is run via `iced::Task::perform`, never on the UI thread.
 The Task helpers live in `logolig-app/src/task_queue.rs` because they
 depend on both `iced::Task` and `crate::app::Message`.
+
+## SVG work in a worker process (RFC 046)
+
+Parsing and drawing an SVG can take unbounded time and memory, and a thread cannot be stopped from
+outside. `logolig-app/src/worker/` therefore runs that work in **the program itself, started as a
+worker** (`logolig --svg-worker`): one worker per request, one framed request on its standard input
+and one framed answer on its standard output (the format is described at the top of
+`worker/wire.rs`, every length bounded, nothing guessed). The program waits for it on a plain
+thread and answers through a channel, holds it to a **time limit of 30 s** and, on Linux, a **memory
+limit of 1 GiB** (`VmRSS` read from `/proc` every 5 ms), and kills it past either or when asked
+(**Cancel** is a kill with no message). The worker takes the path and runs the library's own
+`ingest_noted`, so the application never decides what an SVG is; it ends itself when its standard
+input closes (so a program that is killed leaves no worker), and on Linux it raises its own
+`oom_score_adj`. On Windows there is the time limit and Cancel but no memory limit (`std` cannot
+read another process's memory). The libraries `logolig` and `logolig-i18n` are unchanged: the
+isolation belongs to the application.
+
+*State: the machinery and its tests are in place (job S1); no screen uses it yet. The load path,
+Cancel and the sentence for a file that is too complex are job S2.*
 
 ## Why snora
 

@@ -17,7 +17,15 @@ mod tests;
 mod toast_time;
 mod ui;
 mod window;
+mod worker;
 
 fn main() -> iced::Result {
+    // RFC 046: the program started as its own worker for one request (see `worker`).
+    if std::env::args_os()
+        .nth(1)
+        .is_some_and(|arg| arg == worker::ARGUMENT)
+    {
+        worker::run_process();
+    }
     app::run()
 }
