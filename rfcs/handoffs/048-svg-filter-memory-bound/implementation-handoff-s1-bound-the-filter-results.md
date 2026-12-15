@@ -1,6 +1,6 @@
 # Developer Handoff — RFC 048, job S1: bound the filter results
 
-Role and rules as always (commits on `main`, gates chained with `&&` and their exit status tested before commit and push, the last line of each gate log read, `git log origin/main..` before every push, relative `cd`, wait for CI on each commit, **a check skipped locally is not a pass**, no tag, no release, no real-window run). Governing RFC: [RFC 048](../../proposed/048-svg-filter-memory-bound.md), read it first. **Memory safety of your own probes:** never run a shape whose expected peak is above 8 GB; measure small counts and extrapolate.
+Role and rules as always (commits on `main`, gates chained with `&&` and their exit status tested before commit and push, the last line of each gate log read, `git log origin/main..` before every push, relative `cd`, wait for CI on each commit, **a check skipped locally is not a pass**, no tag, no release, no real-window run). Governing RFC: [RFC 048](../../archive/048-svg-filter-memory-bound.md), read it first. **Memory safety of your own probes:** never run a shape whose expected peak is above 8 GB; measure small counts and extrapolate.
 
 ## Part A: evidence, before any code (nothing committed)
 1. From `resvg` 0.50's source (`filter/mod.rs`, `render.rs`, `lib.rs::max_filter_bbox`) and `usvg`'s (`Tree::filters()`, how filters, `feImage` and patterns are represented): **define "filter results alive at once"**: what is allocated, how large, when it is freed.

@@ -1,6 +1,6 @@
 # RFC 048: A filter in an SVG may not make the renderer hold an unbounded number of pictures
 
-**Status.** Proposed. Accepted 2026-12-15, then **taken back the same day**: job S1 showed that the decision below is not sound (see "S1 result"). Nothing is implemented.
+**Status.** Withdrawn (architect and owner, 2026-12-15). Accepted, then taken back the same day: job S1 showed that the decision below is not sound (see "S1 result"); the owner agreed that RFC 046 is the one bound and accepted the gap on Windows and for library users. Never implemented; kept as a record.
 **Priority.** P1
 **Target version.** the next release (the owner decides whether that is 1.33.0 or a 1.32.1)
 **Touches.** `crates/core/src/services/svg.rs` (and the place the parsed tree is accepted), `ingest.rs`, the error and message key, the two locale files, tests, `docs/src/functional-spec.md`.

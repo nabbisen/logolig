@@ -69,14 +69,13 @@ recommendation; the owner authorizes the plan.
 | [043](./accepted/043-readme-as-entry-page.md) | The README becomes the entry page; the rest moves to the documentation | P2 |
 | [044](./accepted/044-flathub-update-from-a-tag.md) | Updating Flathub from a release tag: prepared and checked by scripts, committed by the owner | P2 |
 | [047](./accepted/047-snora-0-72-upgrade.md) | Upgrade snora 0.69 → 0.72 (the toast bookkeeping goes, expiry moves into snora; evidence first) | P2 |
+| [046](./accepted/046-svg-work-in-a-stoppable-process.md) | SVG work in a process that can be stopped (the one complete bound on its time and memory; 1.33.0) | P1 |
 ### Proposed (`proposed/`)
 
 | # | Title | Priority |
 | --- | --- | --- |
 | [004](./proposed/004-locale-zh-cn.md) | Simplified Chinese locale (deferred) | P3 |
 | [007](./proposed/007-wayland-drag-hover-feedback.md) | Wayland drag-hover feedback follow-up | P3 |
-| [046](./proposed/046-svg-work-in-a-stoppable-process.md) | SVG work in a process that can be stopped (the complete bound that RFC 045 cannot give; spike done, awaiting the owner’s scope decision) | P2 |
-| [048](./proposed/048-svg-filter-memory-bound.md) | A bound on SVG filter memory from the parsed tree (taken back: the count alone is not sound) | P2 |
 
 ### Archive (`archive/`)
 
@@ -85,6 +84,7 @@ recommendation; the owner authorizes the plan.
 | [001](./archive/001-mobile-ux-refinements.md) | Mobile UX refinements | Withdrawn: the picker popups were removed in v1.22.0 |
 | [002](./archive/002-user-specified-flatten-color.md) | User-specified flatten colour | Withdrawn: a new setting for a rare need ("less is more") |
 | [003](./archive/003-bmp-input-support.md) | BMP input support | Withdrawn: rare format, extra parser surface |
+| [048](./archive/048-svg-filter-memory-bound.md) | A bound on SVG filter memory from the parsed tree (withdrawn: the count alone is not sound; RFC 046 is the bound) | withdrawn |
 
 ## Template
 

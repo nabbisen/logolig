@@ -1,0 +1,29 @@
+# Developer Handoff — RFC 046, job S1: the worker machinery (not yet wired into the screens)
+
+Role and rules as always (commits on `main`, gates chained with `&&` and their exit status tested before commit and push, the last line of each gate log read, `git log origin/main..` before every push, relative `cd`, wait for CI on each commit, **a check skipped locally is not a pass**, no tag, no release, no real-window run). Governing RFC: [RFC 046](../../accepted/046-svg-work-in-a-stoppable-process.md), read it first, including "P0 result" and "After RFC 048 S1". The owner authorized the implementation on 2026-12-15. Your own spike is the reference: `.git-exclude/review-request/rfc-046-p0/` (README and `prototype/spike.patch`); **read it and write the real code cleanly, do not paste the prototype.** Review of the spike: `.git-exclude/reviewed/rfc-046-p0-review-2026-12-15.md`.
+
+## What this job is
+The machinery and its tests, in `crates/app/src/worker/` (new), **not yet used by any screen**: the load path, Cancel and the new sentence are job S2. After this job the application behaves exactly as before.
+
+## Requirements (the design the architect adopted)
+1. **One worker per request**, started by the application as itself with a hidden argument (`--svg-worker`); a request is the path of the file plus what to do (ingest, analysis, previews, conversion with an `ExportPlan`; as your Q7 listed). **The worker takes the path and runs `ingest_noted` itself**, so the application never decides what is an SVG; for a raster file it returns the ingested asset and nothing more (raster conversion stays in the application). No change to the public API of `logolig` or `logolig-i18n`.
+2. **Framing, hand-written, no new dependency, no `unsafe`:** a length prefix with a hard maximum, a tag for the kind of answer, every text and every count bounded; anything that does not fit is refused as a bad answer. **Every `AppError` variant crosses the pipe and is rebuilt as the same variant** (so messages keep their translation); a test iterates all variants (add a guard that fails when a new variant is not handled). The `ExportPlan` round trip has a test that fails if a field is added and not carried.
+3. **The parent waits on a plain `std::thread`** and delivers the answer through a channel to the async side (`iced::futures::channel::oneshot` or what the workspace already has; **no `Cargo.toml` change**), **not** on the blocking pool: the runtime then has nothing to wait for at close. A test shows a runtime dropped while a worker runs returns at once and the worker is gone shortly after (your P0 `close.txt` method, as a permanent test with a stand-in worker).
+4. **Limits:** a **time limit of 30 s** and, on Linux, a **memory limit of 1 GiB** by polling `/proc/<pid>/status` (`VmRSS`) at about 5 ms; past either, the parent kills the worker and reports which limit. A **Cancel** is a kill with no message. Both limits are constants in one place with a comment saying where they come from. Not-Linux: time limit and Cancel only; the memory part compiled out (`cfg`), with a comment pointing at RFC 046's Windows note.
+5. **The worker ends itself** when its standard input closes (a thread blocked on reading stdin after the request is read; the parent killed with `kill -9` leaves nothing running: shown by a test), and on Linux raises its own `oom_score_adj` to 1000 (ignore failure silently; it is a second line).
+6. **Start the program as `/proc/self/exe` on Linux**, `current_exe()` elsewhere. The program to start is **injectable for tests** (a function parameter or an internal setting; not an environment variable that can change production behaviour). Stand-ins: use `CARGO_BIN_EXE_logolig` for integration tests where you can; a stand-in that is a small script only on Unix is acceptable if the test is `cfg(unix)` and the missing case on other platforms is stated.
+7. **A worker that dies** (panic, abort, signal, a bad or truncated answer, an oversize answer, no answer) ends the request with **one** error and never hangs; each case has a test.
+8. **Job identity (RFC 011):** a request carries the job number; a stale answer after Cancel is dropped by the existing rule; each request has its own stop handle (not one global counter).
+9. Files under the size rule of RFC 017 and the layout rule of RFC 039 (tests apart from code, in one place, by one rule; the guard will tell you). **Whatever new text a user could see is not written in this job** (the sentence is S2's).
+
+## Red first, mutations
+Every test that can fail is shown failing first (for a worker, by a stand-in that misbehaves). Mutations, each turning at least one test red, listed in the report: no time limit; no memory limit; no kill at Cancel; wait on the blocking pool; no stdin watch in the worker; a variant dropped from the error codec; a field dropped from the plan codec; no maximum on the length prefix.
+
+## Gates
+fmt, clippy `-D warnings`, tests `--no-fail-fast` (base 586), MSRV 1.90, `cargo audit` (0 vulnerabilities, 10 warnings), doc; CI green per commit; Windows: the architect starts the workflow after the last commit (tests must compile on Windows: `cargo check --all-targets --target x86_64-pc-windows-gnu` as in B3).
+
+## Prohibited
+A new dependency; `unsafe`; wiring into the screens; any change to `crates/core` or `crates/i18n`; weakening a test; `#[allow]`; editing `rfcs/`, `ROADMAP.md`, release notes; version, tag, release; a real-window run; leaving a worker process running after your tests (check with `pgrep` and say so).
+
+## Delivery
+`.git-exclude/review-request/rfc-046-s1/README.md` (report only its path): commits and CI, the file list, the red-first and mutation logs, the framing format in one page, what you could not test (Windows, the Flatpak sandbox), and the questions S2 needs answered (where the load path should call the worker; what the Converting screen needs).

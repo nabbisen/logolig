@@ -1,7 +1,7 @@
 # RFC 046: SVG work in a process that can be stopped
 
-**Status.** Proposed (P2). **The owner approved a spike on 2026-12-14** ("Accepted as recommended"), to start after 1.32.0 is released; the RFC is accepted only when the spike has answered the open questions below. The release 1.32.0 found that closing the window during a long conversion leaves a frozen window on Wayland until the job ends, and an invisible running process on X11 (real-window pass, 2026-12-14).
-**Target version.** future v1.x (not 1.32.0)
+**Status.** Accepted (architect, 2026-12-15; the owner authorized the implementation on 2026-12-15 after the spike `rfc-046-p0`, accepting that the Windows program has a time limit and Cancel but no memory limit, and that users of the `logolig` library must isolate untrusted SVG themselves). Not implemented.
+**Target version.** 1.33.0 (the owner, 2026-12-15)
 **Author.** nabbisen / Claude
 **Created.** 2026-12-08
 
