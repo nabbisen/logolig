@@ -23,6 +23,12 @@ tabs.
 
 The conversion starts at once and ends on the **Result** screen. Nothing leaves your computer.
 
+While Logolig reads a file the **Converting** screen shows the file's name and a **Cancel** button (or press
+Esc): it stops the work and brings back what you had on screen before. A drawing in an **SVG** is drawn in a
+separate process that Logolig stops by itself after **30 seconds**, and, on Linux, when it holds more than
+**1 GiB** of memory; a drawing that asks for more says "This SVG is too complex to convert" and nothing
+else changes. **On Windows only the 30-second limit and Cancel apply**; there is no memory limit there yet.
+
 ## Result: look, then save
 
 Each file Logolig made is a card with a picture or a document mark, its size and a **Save** button.

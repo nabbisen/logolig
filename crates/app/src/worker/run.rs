@@ -7,7 +7,9 @@
 
 use std::ffi::OsString;
 use std::io::Write;
-use std::path::{Path, PathBuf};
+#[cfg(target_os = "linux")]
+use std::path::Path;
+use std::path::PathBuf;
 use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, mpsc};
@@ -24,7 +26,7 @@ use super::wire::{ANSWER_MAGIC, Bad, Frame, MAX_ANSWER, read_frame};
 /// The program to start as a worker, and its arguments. Injectable: a test names a stand-in.
 #[derive(Debug, Clone)]
 pub struct Program {
-    path: PathBuf,
+    pub(super) path: PathBuf,
     args: Vec<OsString>,
 }
 
@@ -49,11 +51,6 @@ impl Program {
         Ok(Self::new(own, [OsString::from(super::ARGUMENT)]))
     }
 
-    /// The program that will be started.
-    pub fn path(&self) -> &Path {
-        &self.path
-    }
-
     /// Any program with any arguments: for a stand-in worker in a test.
     pub fn new(path: PathBuf, args: impl IntoIterator<Item = OsString>) -> Self {
         Self {
@@ -64,7 +61,13 @@ impl Program {
 }
 
 /// Why a request ended without an answer from the work itself.
-#[derive(Debug)]
+///
+/// The text of how a worker died, or why it did not start, and the `Bad` of a refused frame are kept
+/// so that the tests can tell each case from the others; the program does not read them. It shows
+/// the user a sentence by kind (RFC 046, S2 decision 4) and has no log to put them in (and is not to
+/// get one), so the compiler says so, and `expect` makes it say so loudly the day a use is added.
+#[derive(Debug, Clone)]
+#[cfg_attr(not(test), expect(dead_code))]
 pub enum Failure {
     /// The time limit passed; the worker was killed.
     TooLong,
@@ -89,21 +92,22 @@ pub enum Failure {
 
 /// The end of a request. `job` is the number the request was started with (RFC 011): a result for
 /// a job that is no longer the newest is dropped by the one existing rule.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Finished {
     pub job: u64,
     pub result: Result<Outcome, Failure>,
 }
 
-struct Shared {
+#[derive(Debug)]
+pub(super) struct Shared {
     stopped: AtomicBool,
     /// The worker's process id, 0 until it has started.
-    pid: AtomicU32,
+    pub(super) pid: AtomicU32,
 }
 
 /// The way to stop one request: a kill, with no message.
-#[derive(Clone)]
-pub struct Stop(Arc<Shared>);
+#[derive(Debug, Clone)]
+pub struct Stop(pub(super) Arc<Shared>);
 
 impl Stop {
     /// Kills the worker of this request (at once if it runs, never if it has finished). The
@@ -111,25 +115,15 @@ impl Stop {
     pub fn stop(&self) {
         self.0.stopped.store(true, Ordering::SeqCst);
     }
-
-    /// The worker's process id, once it has started.
-    pub fn pid(&self) -> Option<u32> {
-        Some(self.0.pid.load(Ordering::SeqCst)).filter(|pid| *pid != 0)
-    }
 }
 
 /// A request that runs.
-pub struct Running {
+struct Running {
     job: u64,
-    stop: Stop,
     answer: oneshot::Receiver<Finished>,
 }
 
 impl Running {
-    pub fn stop_handle(&self) -> Stop {
-        self.stop.clone()
-    }
-
     /// Waits for the end. Only awaits a channel: nothing here occupies a thread.
     pub async fn finished(self) -> Finished {
         let job = self.job;
@@ -143,12 +137,35 @@ impl Running {
     }
 }
 
-/// Starts a worker for `request` and returns at once.
-pub fn start(program: Program, request: Request, job: u64, limits: Limits) -> Running {
+/// A request that has not started: its [`Stop`] exists, and the worker is started when the future
+/// is first polled, so that whoever builds the future and never runs it starts nothing. A stop
+/// made before that start is seen first thing: no worker is ever started for it.
+pub fn launch(
+    program: Program,
+    request: Request,
+    job: u64,
+    limits: Limits,
+) -> (Stop, impl Future<Output = Finished> + Send + 'static) {
     let shared = Arc::new(Shared {
         stopped: AtomicBool::new(false),
         pid: AtomicU32::new(0),
     });
+    let stop = Stop(shared.clone());
+    let finished = async move {
+        start_with(&shared, program, request, job, limits)
+            .finished()
+            .await
+    };
+    (stop, finished)
+}
+
+fn start_with(
+    shared: &Arc<Shared>,
+    program: Program,
+    request: Request,
+    job: u64,
+    limits: Limits,
+) -> Running {
     let (sender, answer) = oneshot::channel();
     let waiting = shared.clone();
     // A plain thread. If it cannot be made, `sender` is dropped with it and `finished` says so.
@@ -156,11 +173,7 @@ pub fn start(program: Program, request: Request, job: u64, limits: Limits) -> Ru
         let result = supervise(&program, &request, &waiting, limits);
         let _ = sender.send(Finished { job, result });
     });
-    Running {
-        job,
-        stop: Stop(shared),
-        answer,
-    }
+    Running { job, answer }
 }
 
 /// The text of how a process ended.
@@ -181,6 +194,9 @@ fn supervise(
     shared: &Shared,
     limits: Limits,
 ) -> Result<Outcome, Failure> {
+    if shared.stopped.load(Ordering::SeqCst) {
+        return Err(Failure::Cancelled);
+    }
     let bytes = request.encode().map_err(Failure::BadRequest)?;
     let path = match &request.source {
         Source::Path(path) | Source::Asset { path, .. } => path.clone(),

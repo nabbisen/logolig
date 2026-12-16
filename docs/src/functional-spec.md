@@ -66,7 +66,7 @@ Checked before the image is decoded, from the file's length and from the dimensi
 | Width or height of a raster image | 16 384 px |
 | Pixels of a raster image | 50 megapixels |
 
-The pictures embedded in an SVG as `data:` URLs are held to the same two limits on their own size, and share the pixel limit among them (RFC 045). These limits are for pictures: a very complex drawing in an SVG can still take a long time or much memory.
+The pictures embedded in an SVG as `data:` URLs are held to the same two limits on their own size, and share the pixel limit among them (RFC 045). These limits are for pictures: a very complex drawing in an SVG can still take a long time or much memory. That is held by the SVG worker (RFC 046): an SVG is read, analysed, previewed and converted in a separate process that is stopped after **30 seconds**, and on Linux when it holds more than **1 GiB** of memory (on Windows there is the time limit and Cancel, but no memory limit; this is an accepted gap). The user can also stop it at any time with **Cancel** (or Esc). The message for a drawing that was stopped is "This SVG is too complex to convert. Simplify the drawing, or export it as a PNG and load that."; if the worker could not be run at all, it is "The conversion could not be run. Try again, or export the drawing as a PNG and load that." (English and Japanese).
 
 An image over a limit is not loaded; one message states the limit and the next step (use a smaller file, or reduce the size of the image) in English or Japanese. An image whose header cannot be read is decoded with the same limits as a ceiling, so a damaged file cannot make the application allocate without bound. Error messages about a file name the **file only**, never its folder.
 
@@ -157,7 +157,7 @@ The app moves through three states (v1.16.0):
            │ file dropped / chosen
            ▼
   ┌──────────────────┐
-  │   Converting     │  ← brief (decode + conversion)
+  │   Converting     │  ← brief (decode + conversion); Cancel is there
   └────────┬─────────┘
            │ conversion complete
            ▼
@@ -192,7 +192,8 @@ then replaces it.
 | Individual download | Save dialog → single file written |
 | Download all (ZIP) | Save dialog → zip bundle written |
 | ← Back (Result screen) | Result → Empty, with the last result kept for session history |
-| Esc key | Closes the newest message; with none, Result → Empty (the same as ← Back). Other keyboard shortcuts: §14 |
+| Cancel (Converting screen) or Esc there | Stops the worker that is reading the file and puts back what was on screen before (no message); with a message open, Esc closes it first |
+| Esc key | Closes the newest message; with none, Result → Empty (the same as ← Back), or, while a file is being read, stops it. Other keyboard shortcuts: §14 |
 
 ZIP bundle entries are stamped with the moment the archive was made, in **UTC**, in two
 places: the ZIP's own time field (which has no time zone and a resolution of two seconds, and

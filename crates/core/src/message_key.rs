@@ -412,4 +412,14 @@ pub enum MessageKey {
     PreviewSmartphoneHomeCaption,
     /// Badge on the result cards of the grayscale PNG files (the mono folder).
     ResultBadgePngMono,
+
+    // --- RFC 046: SVG work in a worker process that can be stopped ---
+    /// The Cancel button of the Converting screen (it stops the worker of the file being read).
+    CancelButton,
+    /// Body of the error toast when an SVG could not be converted in time or in the memory it may
+    /// use (or its worker died while drawing it): the drawing is too complex.
+    ToastSvgTooComplexBody,
+    /// Body of the error toast when the worker could not be run or said something unreadable: a
+    /// fault of the program or the machine, not of the user's drawing.
+    ToastSvgNotRunBody,
 }

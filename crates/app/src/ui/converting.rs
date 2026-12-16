@@ -6,14 +6,21 @@
 //!   logolig's processing is fast enough (< 1 s for typical inputs) that
 //!   a detailed progress bar would paradoxically make the wait feel longer.
 //! - Show the source file name so the user knows what is being processed.
+//! - A Cancel button under the file name, there from the first frame (RFC 046): reading a drawing can
+//!   take long, and the user can always stop it. It sends `Message::LoadCancelRequested`, as Esc does.
 
-use iced::widget::{column, container, text};
+use iced::widget::{Space, column, container, text};
 use iced::{Element, Length};
 
 use logolig::MessageKey;
 
 use crate::app::{AppState, Message};
 use crate::ui::cues;
+
+/// The height of the Cancel button, in logical pixels at the default interface size: the empty slot
+/// above the spinner is as high, so that adding the button does not move the spinner. The test
+/// `the_cancel_button_is_as_high_as_the_slot_above_the_spinner` measures the button against it.
+pub(crate) const CANCEL_SLOT: f32 = 45.0;
 
 /// View for the Converting screen.
 pub fn view<'a>(state: &'a AppState) -> Element<'a, Message> {
@@ -45,9 +52,23 @@ pub fn view<'a>(state: &'a AppState) -> Element<'a, Message> {
             .into()
     };
 
-    let inner = column![main_label, processing_subtext]
-        .spacing(12)
-        .align_x(iced::alignment::Horizontal::Center);
+    // Cancel, under the file name (RFC 046). The spinner and the name stay where they were: the group
+    // is centred in the page, so the room the button takes below is given above as well, and a test
+    // holds `CANCEL_SLOT` to the button's real height.
+    let cancel =
+        snora::control(text(t.t(MessageKey::CancelButton)).size(crate::ui::type_scale::BODY))
+            .padding([12, 16])
+            .on_press(Message::LoadCancelRequested)
+            .style(crate::ui::result_view::secondary_button_style);
+
+    let inner = column![
+        Space::new().height(Length::Fixed(CANCEL_SLOT)),
+        main_label,
+        processing_subtext,
+        cancel,
+    ]
+    .spacing(12)
+    .align_x(iced::alignment::Horizontal::Center);
 
     container(inner)
         .center_x(Length::Fill)

@@ -6,14 +6,15 @@ use std::path::PathBuf;
 use iced::Task;
 
 use logolig::{
-    AppError, MessageKey, PreviewCache, PreviewProfile,
+    MessageKey, PreviewCache, PreviewProfile,
     services::transparency_audit::audit as audit_transparency,
 };
 
 use super::super::toast::push_format_mismatch_notice;
 use super::super::toast::{
-    is_non_square, push_dialog_unavailable_toast, push_error_toast, push_jpeg_input_warning,
-    push_non_square_warning, push_svg_parts_warning, push_transparency_warning,
+    Complaint, is_non_square, push_dialog_unavailable_toast, push_error_toast,
+    push_jpeg_input_warning, push_non_square_warning, push_svg_parts_warning,
+    push_transparency_warning,
 };
 use super::super::{AppState, DialogKind, Message, Screen};
 use super::convert::fail;
@@ -45,7 +46,8 @@ pub(super) fn dialog_unavailable(state: &mut AppState, kind: DialogKind) -> Task
     Task::none()
 }
 
-/// Handler for `Message::IngestCompleted`.
+/// Handler for `Message::IngestCompleted`: a **raster** file was read (RFC 046: an SVG is handled
+/// by its worker as a whole, `load::load_finished`). The program's own preview and conversion start.
 pub(super) fn ingest_completed(
     state: &mut AppState,
     job: u64,
@@ -55,13 +57,33 @@ pub(super) fn ingest_completed(
     if job != state.job_id {
         return Task::none();
     }
+    let arc = apply_ingested(state, ingested);
+    // v1.16.0: ingest complete → auto-convert. Two parallel tasks are launched:
+    //   (a) preview build (for the collapsible preview panel)
+    //   (b) conversion (in-memory, assembles ResultAssets)
+    // (b) completion transitions to Screen::Result.
+    Task::batch([
+        crate::task_queue::build_preview_task(
+            arc.clone(),
+            state.export_plan.algorithm,
+            state.job_id,
+        ),
+        crate::task_queue::convert_task(arc, state.export_plan.clone(), state.job_id),
+    ])
+}
+
+/// What a file that has been read does to the state, without starting any task: the file becomes the
+/// source, the old result and preview go, the screen is Converting, and the file's notices are
+/// raised (RFC 014, RFC 010). Shared by the raster path above and the SVG path of the worker.
+pub(super) fn apply_ingested(
+    state: &mut AppState,
+    ingested: logolig::Ingested,
+) -> std::sync::Arc<logolig::SourceAsset> {
     let logolig::Ingested { asset, note } = ingested;
     // RFC 010: decide before `asset` is moved into the state.
     let non_square = is_non_square(asset.intrinsic_size);
-    // RFC 015 phase 2a: only SVG sources are analysed for parts that are not shown.
-    let is_svg = asset.kind == logolig::SourceKind::Svg;
-    // Arc the asset so it can be moved into the async preview task.
-    // SourceAsset is Clone (Arc<[u8]>-backed) so this is cheap.
+    // Arc the asset so it can be moved into an async task. SourceAsset is Clone (Arc<[u8]>-backed)
+    // so this is cheap.
     let arc = std::sync::Arc::new(asset.clone());
     // The new file has loaded: what a rejection would have restored is no longer wanted, and the old
     // result and preview section go (they were kept until now).
@@ -73,12 +95,6 @@ pub(super) fn ingest_completed(
     // v1.24.0: clear the previous history now that a new file is being
     // processed. The history card (if shown) disappears at this point.
     state.result_assets = None;
-    // v1.16.0: ingest complete → auto-convert. Prior to v1.15 the app
-    // waited on the Preview screen; v1.16 converts immediately.
-    // Two parallel tasks are launched:
-    //   (a) preview build (for the collapsible preview panel)
-    //   (b) conversion (in-memory, assembles ResultAssets)
-    // (b) completion transitions to Screen::Result.
     state.screen = Screen::Converting;
     // v1.7.0: reset transparency status for the new image.
     // Audit runs in PreviewBuilt; this prevents:
@@ -95,23 +111,15 @@ pub(super) fn ingest_completed(
     if non_square {
         push_non_square_warning(state);
     }
-    // Launch (a) and (b) in parallel; for an SVG also (c) the analysis for the advisory.
-    let mut tasks = vec![
-        crate::task_queue::build_preview_task(
-            arc.clone(),
-            state.export_plan.algorithm,
-            state.job_id,
-        ),
-        crate::task_queue::convert_task(arc.clone(), state.export_plan.clone(), state.job_id),
-    ];
-    if is_svg {
-        tasks.push(crate::task_queue::analyze_svg_task(arc, state.job_id));
-    }
-    Task::batch(tasks)
+    arc
 }
 
 /// Handler for `Message::IngestCompleted` with an error.
-pub(super) fn ingest_failed(state: &mut AppState, job: u64, err: AppError) -> Task<Message> {
+pub(super) fn ingest_failed(
+    state: &mut AppState,
+    job: u64,
+    err: impl Into<Complaint>,
+) -> Task<Message> {
     // RFC 011: only the newest job may change anything; a stale result is dropped first.
     if job != state.job_id {
         return Task::none();
@@ -209,7 +217,11 @@ pub(super) fn preview_built(state: &mut AppState, job: u64, cache: PreviewCache)
 }
 
 /// Handler for `Message::PreviewBuilt`.
-pub(super) fn preview_build_failed(state: &mut AppState, job: u64, err: AppError) -> Task<Message> {
+pub(super) fn preview_build_failed(
+    state: &mut AppState,
+    job: u64,
+    err: impl Into<Complaint>,
+) -> Task<Message> {
     // RFC 011: only the newest job may change anything; a stale result is dropped first.
     if job != state.job_id {
         return Task::none();
@@ -242,5 +254,6 @@ pub(super) fn start_ingest(state: &mut AppState, path: PathBuf) -> Task<Message>
     state.source_path = Some(path.clone());
     state.source_format_note = None;
     state.screen = Screen::Converting;
-    crate::task_queue::ingest_task(path, state.job_id)
+    // RFC 046: the file is read, analysed, previewed and converted by one worker that can be stopped.
+    super::load::start_load(state, path)
 }

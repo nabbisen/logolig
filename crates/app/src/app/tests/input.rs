@@ -4,7 +4,7 @@ use super::*;
 
 use super::support::{
     SVG_BOTH, SVG_EMBEDDED_PNG, SVG_IMAGE, SVG_PLAIN, SVG_REFUSED_PICTURE, SVG_TEXT, analyzed,
-    dummy_result_assets, dummy_source_asset, ingest_ok, plain, state_with_svg_source, svg_asset,
+    dummy_result_assets, dummy_source_asset, ingest_ok, plain, state_with_svg_source,
 };
 
 #[test]
@@ -194,20 +194,15 @@ fn stale_analysis_result_is_ignored() {
 }
 
 #[test]
-fn analysis_is_started_only_for_svg_sources() {
-    // Preview and conversion are always started (2 units); an SVG adds the analysis (3).
+fn the_programs_own_tasks_of_a_loaded_file_are_the_preview_and_the_conversion() {
+    // RFC 046: an SVG is analysed, previewed and converted by its worker (`load::load_finished`), so
+    // the file that reaches this handler is a raster file: the preview and the conversion, no analysis.
     let mut png = AppState::default();
     let task = update(
         &mut png,
         Message::IngestCompleted(0, Ok(plain(dummy_source_asset()))),
     );
-    assert_eq!(task.units(), 2, "PNG source: no analysis");
-    let mut svg = AppState::default();
-    let task = update(
-        &mut svg,
-        Message::IngestCompleted(0, Ok(plain(svg_asset("logo.svg")))),
-    );
-    assert_eq!(task.units(), 3, "SVG source: analysis started");
+    assert_eq!(task.units(), 2, "the preview and the conversion");
 }
 
 #[test]

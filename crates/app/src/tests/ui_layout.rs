@@ -16,6 +16,7 @@
 //! | `ui_layout/contrast_inventory.rs` | the colours the palette and the helpers give, before and after, against 7:1 (text) and 3:1 (borders and marks), in both themes, and that every colour helper is in the inventory |
 //! | `ui_layout/controls.rs` | the helper every migrated control is checked with: Tab stop, and Enter, Space and a click each publish the one message |
 //! | `ui_layout/controls_customize.rs` | "+ Add another size", the "Advanced settings" header and "Reset to defaults" as `snora::control`s |
+//! | `ui_layout/controls_converting.rs` | Cancel on the Converting screen (RFC 046) as a `snora::control` |
 //! | `ui_layout/controls_home.rs` | the drop-zone card and "View results →" as `snora::control`s |
 //! | `ui_layout/controls_result.rs` | the Result page's controls: Back, the Save buttons, the preview toggle, Download all |
 //! | `ui_layout/controls_nav.rs` | the navigation items (side bar and bottom bar) as `snora::control`s |
@@ -47,6 +48,7 @@ mod command_keys;
 mod contrast;
 mod contrast_inventory;
 mod controls;
+mod controls_converting;
 mod controls_customize;
 mod controls_home;
 mod controls_nav;

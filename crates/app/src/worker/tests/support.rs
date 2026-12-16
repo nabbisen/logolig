@@ -11,7 +11,13 @@ use logolig::{ExportPlan, ResizeAlgorithm, VtracerPreset, WebManifestSettings};
 
 use crate::worker::limits::Limits;
 use crate::worker::request::{Request, Source, Work};
-use crate::worker::run::{Finished, Program, start};
+use crate::worker::run::{Finished, Stop, launch};
+
+// What the tests of the application's state reach through here: the worker's own types that the
+// program itself does not need to name.
+pub use crate::worker::answer::Previews;
+pub use crate::worker::run::Program;
+pub use crate::worker::wire::Bad;
 
 /// A small, valid SVG.
 pub fn tiny_svg() -> Vec<u8> {
@@ -76,6 +82,47 @@ pub fn limits_ms(time: u64) -> Limits {
         time: Duration::from_millis(time),
         ..Limits::standard()
     }
+}
+
+impl Stop {
+    /// The worker's process id, once it has started.
+    pub fn pid(&self) -> Option<u32> {
+        Some(self.0.pid.load(Ordering::SeqCst)).filter(|pid| *pid != 0)
+    }
+}
+
+impl Program {
+    /// The program that will be started.
+    pub fn path(&self) -> &std::path::Path {
+        &self.path
+    }
+}
+
+/// A request that was started at once, on a thread of its own (the program starts a request when
+/// its task is polled; a test of the machinery wants it running now).
+pub struct Running {
+    stop: Stop,
+    answer: iced::futures::channel::oneshot::Receiver<Finished>,
+}
+
+impl Running {
+    pub fn stop_handle(&self) -> Stop {
+        self.stop.clone()
+    }
+
+    pub async fn finished(self) -> Finished {
+        self.answer.await.expect("the request ends with an answer")
+    }
+}
+
+/// Starts a worker for `request` and returns at once.
+pub fn start(program: Program, request: Request, job: u64, limits: Limits) -> Running {
+    let (stop, run) = launch(program, request, job, limits);
+    let (sender, answer) = iced::futures::channel::oneshot::channel();
+    std::thread::spawn(move || {
+        let _ = sender.send(iced::futures::executor::block_on(run));
+    });
+    Running { stop, answer }
 }
 
 /// Starts a request and waits for its end, on a runtime of its own.
@@ -190,6 +237,14 @@ pub fn real_worker() -> Program {
             )
         });
     Program::new(program, [std::ffi::OsString::from(crate::worker::ARGUMENT)])
+}
+
+/// The architect's probe of RFC 046 (the S1 review): 246 bytes that ask for 1.57 GB on resvg 0.50,
+/// 0.51 and `main` (a pattern tile of 4000 x 4000 px). It stays heavy when resvg changes, which the
+/// filter-flood file below does not (resvg 0.51 removes that shape). Linux only: the memory limit is.
+#[cfg(target_os = "linux")]
+pub fn pattern_tile() -> Vec<u8> {
+    br##"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><pattern id="p" width="4000" height="4000" patternUnits="userSpaceOnUse"><rect width="4000" height="4000" fill="red"/></pattern><rect width="100" height="100" fill="url(#p)"/></svg>"##.to_vec()
 }
 
 #[cfg(target_os = "linux")]

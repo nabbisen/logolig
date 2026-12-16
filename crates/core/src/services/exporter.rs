@@ -80,6 +80,12 @@ pub struct InMemoryArtifact {
 /// Error handling: any single artifact failure returns `Err` immediately.
 /// Partial results (only ICO, or some PNGs) are never returned,
 /// avoiding UI complexity for "partial success" states.
+///
+/// # Drawing an SVG you did not write
+///
+/// Drawing an SVG you did not write can take unbounded time and memory (a few hundred bytes can
+/// ask for gigabytes), and this library does not bound it. If you accept such files, draw them in
+/// a process you can stop, with a time and a memory limit. `logolig-app` does so.
 pub fn run_in_memory(
     asset: &SourceAsset,
     plan: &ExportPlan,

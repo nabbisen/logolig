@@ -68,9 +68,9 @@ logolig/
             ├── native_store.rs      # SettingsStore impl for the native target (v1.4+)
             ├── task_queue.rs        # iced::Task helpers (blocking pool, ZIP)
             ├── toast_time.rs        # toast lifetime from the text length
-            ├── worker.rs / worker/  # SVG work in a worker process that can be stopped (RFC 046, job S1:
-            │                        # the machinery; no screen uses it yet): wire (framed format), request,
-            │                        # answer, plan_codec, error_codec, serve (the worker), run (the program's side)
+            ├── worker.rs / worker/  # SVG work in a worker process that can be stopped (RFC 046): wire
+            │                        # (framed format), request, answer, plan_codec, error_codec, serve (the
+            │                        # worker), run (the program's side), limits, setup (program and limits)
             ├── window.rs            # window settings (the application id; the rest are iced defaults)
             ├── result.rs            # in-memory ResultAssets bundle (since v1.16)
             ├── ui.rs / ui/
@@ -201,8 +201,31 @@ input closes (so a program that is killed leaves no worker), and on Linux it rai
 read another process's memory). The libraries `logolig` and `logolig-i18n` are unchanged: the
 isolation belongs to the application.
 
-*State: the machinery and its tests are in place (job S1); no screen uses it yet. The load path,
-Cancel and the sentence for a file that is too complex are job S2.*
+### The load path (job S2)
+
+`start_ingest` starts **one request for the file's path** and the screen is `Converting` at once; the
+request asks the worker to read the file and, **if it is an SVG**, to analyse it, build the two
+previews and convert it (a raster file is only read there: its preview and conversion are the
+program's own tasks, as before). The request is started when its task is polled, and
+`AppState::load_stop` holds the way to stop it. One message, `LoadFinished`, brings the end of the
+request, and its handler (`app/update/load.rs`) does **not** apply the parts itself: after the one
+rule of RFC 011 (only the newest job may change anything; a stopped request says nothing) it gives
+each part to the handler it always had, in this order: the file's state change (and its notices),
+`SvgAnalyzed`, `PreviewBuilt`, `ConvertCompleted` (the result cards are made on the blocking pool
+by `task_queue::collect_task`, so the thumbnails are not decoded on the thread that draws the window).
+The rebuild of the previews of an SVG (a change of the resize algorithm, a reset of the plan) is one
+request on the bytes the program holds (`PreviewRebuilt`, with `AppState::rebuild_stop`).
+
+**At most two workers run at a time**: a load and a rebuild. A newer file stops the older load and
+a running rebuild (a kill; the job number also drops whatever answer was already on its way), a newer
+rebuild stops the older one. **Cancel** (the button of the Converting screen, or Esc there) stops the
+load and puts back what a rejected file would put back (`ingest_return`), with no toast; where nothing
+can be put back it lands where `fail` would, with no error text. A request that ended without the work
+answering is told to the user by **kind**: "too complex" for a time limit, a memory limit and a death
+while drawing, "could not be run" for a worker that could not be started or said something unreadable
+(a fault of the program or the machine, not of the drawing); how it ended is not shown, and the
+program has no log for it. The state holds the program and the limits it starts workers with
+(`worker::Setup`), so a test of the state names a stand-in and small limits.
 
 ## Why snora
 

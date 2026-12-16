@@ -392,7 +392,7 @@ fn download_button_style(
 }
 
 /// "← Back" auxiliary button style (matches preview_panel secondary).
-fn secondary_button_style(
+pub(crate) fn secondary_button_style(
     theme: &Theme,
     status: iced::widget::button::Status,
 ) -> iced::widget::button::Style {

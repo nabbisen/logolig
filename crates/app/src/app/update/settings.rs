@@ -65,12 +65,7 @@ pub(super) fn algorithm_changed(state: &mut AppState, alg: ResizeAlgorithm) -> T
     // Discard stale cache (UI shows a loading state while cache is None).
 
     state.preview_cache = None;
-    if let Some(asset) = state.source_asset.as_ref() {
-        let arc = std::sync::Arc::new(asset.clone());
-        crate::task_queue::build_preview_task(arc, alg, state.job_id)
-    } else {
-        Task::none()
-    }
+    super::load::rebuild_preview(state)
 }
 
 /// Handler for `Message::IncludeSvgToggled`.
@@ -153,13 +148,8 @@ pub(super) fn export_plan_reset_requested(state: &mut AppState) -> Task<Message>
     let title = state.translator.t(MessageKey::ToastResetTitle);
     let body = state.translator.t(MessageKey::ToastResetBody);
     push_success_toast(state, &title, &body);
-    // Rebuild preview cache if a source is loaded.
-    if let Some(asset) = state.source_asset.as_ref() {
-        let arc = std::sync::Arc::new(asset.clone());
-        crate::task_queue::build_preview_task(arc, state.export_plan.algorithm, state.job_id)
-    } else {
-        Task::none()
-    }
+    // Rebuild preview cache if a source is loaded (an SVG in a worker, RFC 046).
+    super::load::rebuild_preview(state)
 }
 
 /// Handler for `Message::KeepTransparencyToggled`.

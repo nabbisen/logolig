@@ -186,6 +186,9 @@ pub(crate) struct Dictionary {
     pub preview_browser_tab_caption: String,
     pub preview_smartphone_home_caption: String,
     pub result_badge_png_mono: String,
+    pub cancel_button: String,
+    pub toast_svg_too_complex_body: String,
+    pub toast_svg_not_run_body: String,
 
     // Interface size (RFC 034, J24)
     pub section_interface_size: String,
@@ -458,6 +461,9 @@ impl Dictionary {
             MessageKey::PreviewBrowserTabCaption => &self.preview_browser_tab_caption,
             MessageKey::PreviewSmartphoneHomeCaption => &self.preview_smartphone_home_caption,
             MessageKey::ResultBadgePngMono => &self.result_badge_png_mono,
+            MessageKey::CancelButton => &self.cancel_button,
+            MessageKey::ToastSvgTooComplexBody => &self.toast_svg_too_complex_body,
+            MessageKey::ToastSvgNotRunBody => &self.toast_svg_not_run_body,
             MessageKey::SectionInterfaceSize => &self.section_interface_size,
             MessageKey::SectionInterfaceSizeBlurb => &self.section_interface_size_blurb,
             MessageKey::InterfaceSizeNormal => &self.interface_size_normal,

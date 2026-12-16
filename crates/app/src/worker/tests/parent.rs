@@ -12,10 +12,12 @@ use logolig::AppError;
 
 use crate::worker::answer::{Outcome, Reply};
 use crate::worker::request::{Request, Source, Work};
-use crate::worker::run::{Failure, start};
+use crate::worker::run::Failure;
 use crate::worker::wire::Bad;
 
-use super::support::{TempFile, exists, gone_within, limits_ms, plain_request, run_to_the_end, sh};
+use super::support::{
+    TempFile, exists, gone_within, limits_ms, plain_request, run_to_the_end, sh, start,
+};
 
 /// Runs the stand-in and returns how it ended and how long that took.
 fn ends(script: &str, request: Request, time_ms: u64) -> (Result<Outcome, Failure>, Duration) {

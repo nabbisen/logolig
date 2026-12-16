@@ -6,6 +6,7 @@
 //! | File | Handles |
 //! |---|---|
 //! | `update/input.rs` | choosing a file, ingest, the SVG analysis, the preview build |
+//! | `update/load.rs` | the worker's answers, Cancel, the rebuild of the previews of an SVG |
 //! | `update/convert.rs` | preview context and background, the conversion result, the common error handler |
 //! | `update/download.rs` | the save dialogs and the write results |
 //! | `update/nav.rs` | going back, the last result, keyboard shortcuts |
@@ -15,6 +16,7 @@
 mod convert;
 mod download;
 mod input;
+mod load;
 mod manifest;
 mod nav;
 mod settings;
@@ -70,6 +72,13 @@ pub(super) fn update(state: &mut AppState, message: Message) -> Task<Message> {
         Message::ShowLastResultRequested => nav::show_last_result_requested(state),
         Message::IngestCompleted(job, Ok(ingested)) => {
             input::ingest_completed(state, job, ingested)
+        }
+        Message::LoadFinished(algorithm, finished) => {
+            load::load_finished(state, algorithm, finished)
+        }
+        Message::LoadCancelRequested => load::load_cancel_requested(state),
+        Message::PreviewRebuilt(algorithm, finished) => {
+            load::preview_rebuilt(state, algorithm, finished)
         }
         Message::SvgAnalyzed(job, path, report) => input::svg_analyzed(state, job, path, report),
         Message::IngestCompleted(job, Err(err)) => input::ingest_failed(state, job, err),

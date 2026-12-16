@@ -172,3 +172,115 @@ pub(super) fn assets_named(name: &str) -> ResultAssets {
 pub(super) fn units_of(state: &mut AppState, message: Message) -> usize {
     update(state, message).units()
 }
+
+// ---------------------------------------------------------------------------------------------
+// RFC 046, job S2: what a worker answers, and running the tasks the handlers return
+// ---------------------------------------------------------------------------------------------
+
+use crate::worker::tests::support::Previews;
+use crate::worker::{Failure, Finished, Outcome};
+
+/// A square picture of one colour with the given alpha (`0x80`: a mix that raises no advisory).
+pub(super) fn square(side: u32, alpha: u8) -> logolig::Rgba8 {
+    let pixel = [0x20, 0x40, 0x60, alpha];
+    let pixels: Vec<u8> = pixel.repeat((side * side) as usize);
+    logolig::Rgba8::try_from_raw(side, side, Arc::<[u8]>::from(pixels))
+        .expect("a square of side*side*4 bytes")
+}
+
+/// The two previews a worker delivers, with this alpha (`0xFF` raises the "fully opaque" advisory).
+pub(super) fn previews(alpha: u8) -> Previews {
+    Previews {
+        tab_16: square(16, alpha),
+        icon_120: square(120, alpha),
+    }
+}
+
+/// Two artifacts that need no decoding: the SVG and the HTML snippet.
+pub(super) fn artifacts() -> Vec<logolig::InMemoryArtifact> {
+    ["favicon.svg", "favicon-snippet.html"]
+        .into_iter()
+        .map(|name| logolig::InMemoryArtifact {
+            relative_path: PathBuf::from(name),
+            bytes: name.as_bytes().to_vec(),
+        })
+        .collect()
+}
+
+/// What a worker says about an SVG that went well: the file, the report (text and an external
+/// image: one advisory), the previews (a mix of alpha: no advisory) and the two artifacts.
+pub(super) fn svg_outcome(path: &str) -> Outcome {
+    Outcome {
+        kind: logolig::SourceKind::Svg,
+        ingested: Some(plain(svg_asset(path))),
+        analysis: Some(logolig::services::svg::analyze(SVG_BOTH.as_bytes())),
+        preview: Some(Ok(previews(0x80))),
+        conversion: Some(Ok(artifacts())),
+    }
+}
+
+/// What a worker says about a raster file: the file read, and nothing else.
+pub(super) fn raster_outcome() -> Outcome {
+    Outcome {
+        kind: logolig::SourceKind::Png,
+        ingested: Some(plain(dummy_source_asset())),
+        analysis: None,
+        preview: None,
+        conversion: None,
+    }
+}
+
+/// The message a load ends with.
+pub(super) fn finished(job: u64, result: Result<Outcome, Failure>) -> Message {
+    Message::LoadFinished(
+        logolig::ExportPlan::default().algorithm,
+        Finished { job, result },
+    )
+}
+
+/// Runs a task to its end and gives the messages it sent, in order (a runtime of its own).
+pub(super) fn run_task(task: Task<Message>) -> Vec<Message> {
+    use iced_test::futures::futures::StreamExt as _;
+    let Some(stream) = iced_test::runtime::task::into_stream(task) else {
+        return Vec::new();
+    };
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .build()
+        .expect("a runtime");
+    runtime.block_on(async move {
+        stream
+            .filter_map(|action| async move {
+                match action {
+                    iced_test::runtime::Action::Output(message) => Some(message),
+                    _ => None,
+                }
+            })
+            .collect::<Vec<_>>()
+            .await
+    })
+}
+
+/// Hands each message to `update`, as the runtime does with what a task sent.
+pub(super) fn apply(state: &mut AppState, messages: Vec<Message>) {
+    for message in messages {
+        let _ = update(state, message);
+    }
+}
+
+/// A state that is loading `name` as job 1: a file was dropped on it.
+pub(super) fn loading(name: &str) -> AppState {
+    let mut state = AppState::default();
+    let _ = update(&mut state, Message::FileDropped(PathBuf::from(name)));
+    state
+}
+
+/// The text the Converting screen's failure toast shows, in the state's language.
+pub(super) fn only_toast_body(state: &AppState) -> String {
+    assert_eq!(
+        state.toasts.len(),
+        1,
+        "exactly one toast: {:?}",
+        state.toasts
+    );
+    state.toasts[0].message.clone()
+}

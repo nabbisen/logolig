@@ -28,12 +28,16 @@ pub(crate) fn update_for_test(state: &mut AppState, message: Message) -> Task<Me
     update(state, message)
 }
 
+mod cancel;
 mod error_toast_title;
 mod format_note;
 mod input;
 mod interface_size;
 mod job;
+mod load;
+mod load_failures;
 mod manifest_input;
+mod rebuild;
 mod rejected_file;
 mod result;
 mod saved_path;
@@ -42,3 +46,6 @@ mod shortcuts;
 pub(crate) mod support;
 mod system_theme;
 mod toast_lifetime;
+mod worker_real;
+#[cfg(unix)]
+mod workers;

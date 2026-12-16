@@ -12,9 +12,7 @@ use std::process::{Child, Command, Stdio};
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
-use crate::worker::run::start;
-
-use super::support::{gone_within, limits_ms, plain_request, real_worker, sh};
+use super::support::{gone_within, limits_ms, plain_request, real_worker, sh, start};
 
 /// The name libtest knows a test of this module by.
 fn test_name(name: &str) -> String {

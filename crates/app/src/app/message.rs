@@ -39,8 +39,19 @@ pub enum Message {
     DialogUnavailable(DialogKind),
 
     // Loading
-    /// The file read of job `u64` finished (RFC 011: the id travels with every result).
+    /// The file read of job `u64` finished (RFC 011: the id travels with every result). Sent for a
+    /// raster file, by the handler of [`Message::LoadFinished`], which then starts the program's
+    /// own preview and conversion; an SVG is handled by the worker as a whole.
     IngestCompleted(u64, Result<logolig::Ingested, AppError>),
+    /// RFC 046: the worker that reads a file ended (answered, failed or was stopped). The request
+    /// carried the number of the job (a result for any other job is dropped, RFC 011) and the
+    /// resize algorithm the previews were asked for (they are only kept while it is the chosen one).
+    LoadFinished(ResizeAlgorithm, crate::worker::Finished),
+    /// RFC 046: the Cancel button of the Converting screen, or Escape there.
+    LoadCancelRequested,
+    /// RFC 046: the worker that rebuilt the previews of an SVG ended. The algorithm it was asked
+    /// for travels along: the previews are only kept while it is still the chosen one.
+    PreviewRebuilt(ResizeAlgorithm, crate::worker::Finished),
 
     // Preview
     /// The preview of job `u64` is ready.

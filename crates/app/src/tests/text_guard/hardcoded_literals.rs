@@ -133,12 +133,7 @@ const EXEMPT: &[(&str, &[&str], &str)] = &[
     ),
     (
         "task_queue.rs",
-        &[
-            "preview",
-            "conversion",
-            "analysis",
-            "{label} task failed: {e}",
-        ],
+        &["preview", "conversion", "{label} task failed: {e}"],
         "the label of a background task in the detail of an error (`AppError`): technical",
     ),
     (

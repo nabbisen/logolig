@@ -202,6 +202,12 @@ fn declares_too_much(data: &[u8], format: image::ImageFormat) -> bool {
 ///
 /// Input that cannot be parsed yields `SvgReport::default()`; the ingest and render paths
 /// report their own errors for such files.
+///
+/// # Drawing an SVG you did not write
+///
+/// Drawing an SVG you did not write can take unbounded time and memory (a few hundred bytes can
+/// ask for gigabytes), and this library does not bound it. If you accept such files, draw them in
+/// a process you can stop, with a time and a memory limit. `logolig-app` does so.
 pub fn analyze(bytes: &[u8]) -> SvgReport {
     let images = Arc::new(AtomicUsize::new(0));
     let texts = Arc::new(AtomicUsize::new(0));

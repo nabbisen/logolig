@@ -10,6 +10,14 @@
 //! - No rebuild of this crate during GUI iteration cycles
 //!
 //! (§3.1, §16)
+//!
+//! # Drawing an SVG you did not write
+//!
+//! Drawing an SVG you did not write can take unbounded time and memory (a few hundred bytes can
+//! ask for gigabytes), and this library does not bound it. If you accept such files, draw them in
+//! a process you can stop, with a time and a memory limit. `logolig-app` does so. This concerns
+//! `services::ingest` (its SVG path), `services::svg::analyze`, `services::preview::build_preview`
+//! and `services::exporter::run_in_memory`.
 
 pub mod domain;
 pub mod error;

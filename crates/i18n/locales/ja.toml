@@ -267,3 +267,8 @@ history_file_count = "ファイル数: {count}"
 preview_browser_tab_caption = "ブラウザタブ — 16×16 の実寸"
 preview_smartphone_home_caption = "スマートフォンのホーム — 60pt @2x"
 result_badge_png_mono = "PNG グレースケール"
+
+# --- RFC 046: 停止できる別プロセスでの SVG 処理 ---
+cancel_button = "キャンセル"
+toast_svg_too_complex_body = "この SVG は複雑すぎるため、変換できませんでした。図形を単純にするか、PNG に書き出してから読み込んでください。"
+toast_svg_not_run_body = "変換を実行できませんでした。もう一度試すか、PNG に書き出してから読み込んでください。"

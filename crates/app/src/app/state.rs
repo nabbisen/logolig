@@ -184,6 +184,15 @@ pub struct AppState {
     /// (`start_ingest`). The four asynchronous results (ingest, preview, conversion, SVG
     /// analysis) carry the id of the job that started them.
     pub job_id: u64,
+    /// What the workers of RFC 046 are started with: this program and the standard limits, and in a
+    /// test a stand-in program and small limits.
+    pub worker: crate::worker::Setup,
+    /// How to stop the worker that is reading the newest file (RFC 046). `Some` from the start of
+    /// the file to the end of its worker (an answer, a failure, or Cancel).
+    pub load_stop: Option<crate::worker::Stop>,
+    /// How to stop the worker that rebuilds the previews of an SVG. A newer file, or a newer
+    /// rebuild, stops it. With `load_stop` that is **two workers at most** at a time.
+    pub rebuild_stop: Option<crate::worker::Stop>,
     /// A file dialog (the chooser or a Save dialog) is open and has not answered yet.
     ///
     /// While it is set a further dialog request does nothing; the dialog's answer (cancel or
@@ -300,6 +309,9 @@ impl Default for AppState {
             nav_page: NavPage::Home,
             // RFC 011
             job_id: 0,
+            worker: crate::worker::Setup::default(),
+            load_stop: None,
+            rebuild_stop: None,
             dialog_open: false,
         }
     }

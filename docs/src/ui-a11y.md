@@ -120,7 +120,7 @@ The list is also shown in the application, on the Settings page (press F1).
 |---|---|---|
 | Ctrl+O | Choose a file (opens the operating system's file chooser) | Home page, start or Result screen |
 | Ctrl+S | Download all (ZIP) (opens the save dialog) | Home page, Result screen |
-| Esc | Close the newest message; with no message, go back to the start screen | message: any page; back: Home page, Result screen |
+| Esc | Close the newest message; with no message, go back to the start screen, or stop reading a file | message: any page; back: Home page, Result screen; stop: Home page, Converting screen while a file is being read |
 | Ctrl+1 / 2 / 3 | Go to Home / Customize / Settings | always |
 | F1 | Go to Settings (the shortcut list) | always |
 
@@ -191,7 +191,11 @@ vision or color-blindness do not lose information. Each cue has one meaning:
   against the page and both row tints, so the theme sets `primary.strong` to the primary itself.
   The outlines of unchecked boxes and unselected options stay the text colour (10:1 or more),
   and the focus ring stays neutral, so a ring never merges with a mark.
-- Busy: the **Loader** icon before the message.
+- Busy: the **Loader** icon before the message. The Converting screen also has a **Cancel** button
+  under the file name, there from the first frame (RFC 046): a `snora::control` like Back (a Tab stop,
+  the ring, the hand cursor; Enter, Space and a click send the one message), a secondary look, and
+  **Esc** does the same while a file is being read and no message is open (a message is closed first). It
+  stops the worker and puts back what was on screen, with no message.
 - Success: the **Check** icon on the Result headline.
 
 The marks are icons and drawn shapes from the bundled icon font, never text

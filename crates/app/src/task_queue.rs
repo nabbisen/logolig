@@ -11,23 +11,10 @@ use std::sync::Arc;
 
 use iced::Task;
 
-use logolig::{
-    AppError, ExportPlan, InMemoryArtifact, ResizeAlgorithm, Rgba8, SourceAsset, SvgReport,
-};
+use logolig::{AppError, ExportPlan, InMemoryArtifact, ResizeAlgorithm, Rgba8, SourceAsset};
 
 use crate::app::Message;
 use crate::result::{ResultAssetItem, ResultAssetKind, ResultAssets};
-
-/// Spawn a file ingestion task.
-///
-/// Completion is delivered as `Message::IngestCompleted(job, Result<_,_>)`; `job` is the id of
-/// the job that started it (RFC 011).
-pub fn ingest_task(path: PathBuf, job: u64) -> Task<Message> {
-    Task::perform(
-        logolig::services::ingest::ingest_noted(path),
-        move |result| Message::IngestCompleted(job, result),
-    )
-}
 
 /// Opens an rfd native file picker; the chosen path is sent as
 /// Cancellation sends `FilePicked(None)` (§5.1, §12 alternative path).
@@ -56,28 +43,6 @@ pub fn pick_file_task(title: String, filter: String) -> Task<Message> {
             None => Message::DialogUnavailable(crate::app::DialogKind::Chooser),
         },
     )
-}
-
-/// Spawn the analysis of an SVG source (RFC 015 phase 2a): which parts of it are not shown.
-///
-/// CPU-bound (it parses the whole file), run on the blocking pool via [`analysis_report`]
-/// (RFC 030). The result carries the source path so the receiver can discard it if a newer file
-/// has been loaded in the meantime.
-pub fn analyze_svg_task(asset: Arc<SourceAsset>, job: u64) -> Task<Message> {
-    let path = asset.path.clone();
-    Task::perform(
-        analysis_report(move || logolig::services::svg::analyze(&asset.raw)),
-        move |report| Message::SvgAnalyzed(job, path, report),
-    )
-}
-
-/// Run the analysis `work` on the blocking pool. A job that panics gives the empty report: the
-/// analysis only adds a notice, so there is nothing to tell the user about its failure (the
-/// preview and the conversion report their own).
-async fn analysis_report(work: impl FnOnce() -> SvgReport + Send + 'static) -> SvgReport {
-    run_blocking("analysis", move || Ok(work()))
-        .await
-        .unwrap_or_default()
 }
 
 /// Spawn a task that generates preview images (16×16 and 120×120). CPU-bound,
@@ -142,6 +107,16 @@ where
 pub fn convert_task(asset: Arc<SourceAsset>, plan: ExportPlan, job: u64) -> Task<Message> {
     Task::perform(
         run_blocking("conversion", move || run_convert(&asset, &plan)),
+        move |result| Message::ConvertCompleted(job, result),
+    )
+}
+
+/// Make the result cards of the artifacts a worker delivered (RFC 046): the thumbnails of the PNG and
+/// ICO files are decoded here, on the blocking pool, not on the thread that draws the window.
+/// Completion is `Message::ConvertCompleted`, as for the program's own conversion.
+pub fn collect_task(artifacts: Vec<InMemoryArtifact>, job: u64) -> Task<Message> {
+    Task::perform(
+        run_blocking("conversion", move || collect_assets(artifacts)),
         move |result| Message::ConvertCompleted(job, result),
     )
 }

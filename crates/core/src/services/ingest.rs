@@ -64,11 +64,23 @@ fn name_of(path: &Path) -> String {
 ///
 /// Intended to be called via `iced::Task::perform` so the UI thread
 /// is not blocked (§2.4). The checks and the policy are those of [`ingest_noted`].
+///
+/// # Drawing an SVG you did not write
+///
+/// Drawing an SVG you did not write can take unbounded time and memory (a few hundred bytes can
+/// ask for gigabytes), and this library does not bound it. If you accept such files, draw them in
+/// a process you can stop, with a time and a memory limit. `logolig-app` does so.
 pub async fn ingest(path: PathBuf) -> Result<SourceAsset, AppError> {
     ingest_noted(path).await.map(|ingested| ingested.asset)
 }
 
 /// Like [`ingest`], and also returns the [`FormatNote`] when the extension contradicts the content.
+///
+/// # Drawing an SVG you did not write
+///
+/// Drawing an SVG you did not write can take unbounded time and memory (a few hundred bytes can
+/// ask for gigabytes), and this library does not bound it. If you accept such files, draw them in
+/// a process you can stop, with a time and a memory limit. `logolig-app` does so.
 pub async fn ingest_noted(path: PathBuf) -> Result<Ingested, AppError> {
     ingest_with(path, analyse).await
 }
@@ -94,11 +106,23 @@ async fn ingest_with(
 
 /// Synchronous version for tests (inject hand-crafted bytes directly).
 /// Not used in the production I/O path (always go through the async version).
+///
+/// # Drawing an SVG you did not write
+///
+/// Drawing an SVG you did not write can take unbounded time and memory (a few hundred bytes can
+/// ask for gigabytes), and this library does not bound it. If you accept such files, draw them in
+/// a process you can stop, with a time and a memory limit. `logolig-app` does so.
 pub fn ingest_bytes(path: impl AsRef<Path>, bytes: Vec<u8>) -> Result<SourceAsset, AppError> {
     ingest_bytes_noted(path, bytes).map(|ingested| ingested.asset)
 }
 
 /// Like [`ingest_bytes`], and also returns the [`FormatNote`].
+///
+/// # Drawing an SVG you did not write
+///
+/// Drawing an SVG you did not write can take unbounded time and memory (a few hundred bytes can
+/// ask for gigabytes), and this library does not bound it. If you accept such files, draw them in
+/// a process you can stop, with a time and a memory limit. `logolig-app` does so.
 pub fn ingest_bytes_noted(path: impl AsRef<Path>, bytes: Vec<u8>) -> Result<Ingested, AppError> {
     analyse(path.as_ref().to_path_buf(), bytes)
 }

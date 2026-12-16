@@ -6,11 +6,28 @@ use logolig::{AppError, MessageKey, services::transparency_audit::TransparencyRe
 
 use super::{AppState, Message};
 
+/// What an error toast says: the words of an `AppError`, or one of the two sentences of the SVG
+/// worker (RFC 046), which are not errors of the work but the end of a request without an answer.
+#[derive(Debug, Clone)]
+pub(super) enum Complaint {
+    Error(AppError),
+    Sentence(MessageKey),
+}
+
+impl From<AppError> for Complaint {
+    fn from(err: AppError) -> Self {
+        Self::Error(err)
+    }
+}
+
 /// Pushes a persistent error toast. Stays until the user dismisses it.
 /// v1.5.0: translates the error via `AppError::key()` + `args()`.
-pub(super) fn push_error_toast(state: &mut AppState, err: AppError) {
+pub(super) fn push_error_toast(state: &mut AppState, complaint: impl Into<Complaint>) {
     let id = next_id(state);
-    let body = state.translator.translate_error(&err);
+    let body = match complaint.into() {
+        Complaint::Error(err) => state.translator.translate_error(&err),
+        Complaint::Sentence(key) => state.translator.t(key),
+    };
     let title = state.translator.t(MessageKey::ToastErrorTitle);
     state.toasts.push(
         Toast::new(

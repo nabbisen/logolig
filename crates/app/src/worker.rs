@@ -10,13 +10,8 @@
 //! * [`request`], [`answer`], [`plan_codec`], [`error_codec`]: what crosses and how.
 //! * [`serve`]: the worker's side. [`run`]: the program's side. [`limits`]: the numbers.
 //!
-//! This job builds the machinery only. No screen uses it yet: the load path, Cancel and the new
-//! sentence are job S2, and until then the program behaves as it did.
-
-// Until job S2 wires the parent's side into the load path nothing calls it outside the tests, and
-// the compiler says so. `expect` (not `allow`) so that the first use makes it fail: S2 deletes
-// this line.
-#![cfg_attr(not(test), expect(dead_code))]
+//! The load path of a file and the rebuild of the previews of an SVG use it (job S2); a raster
+//! file is only read by the worker, and is converted in the program as before.
 
 mod answer;
 mod error_codec;
@@ -25,12 +20,17 @@ mod plan_codec;
 mod request;
 mod run;
 mod serve;
+mod setup;
 mod wire;
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
+pub use answer::Outcome;
+pub use request::{Request, Source, Work};
+pub use run::{Failure, Finished, Stop, launch};
 pub use serve::run_process;
+pub use setup::Setup;
 
 /// The hidden argument that makes the program a worker.
 pub const ARGUMENT: &str = "--svg-worker";

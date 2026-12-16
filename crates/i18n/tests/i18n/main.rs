@@ -15,3 +15,4 @@ mod dialogs;
 mod japanese;
 mod limits_and_manifest;
 mod shortcuts;
+mod worker;

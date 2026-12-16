@@ -8,16 +8,18 @@ use std::time::{Duration, Instant};
 
 use logolig::{AppError, ExportPlan, SourceAsset, SourceKind};
 
+#[cfg(target_os = "linux")]
+use crate::worker::limits::Limits;
 use crate::worker::request::{Request, Source, Work};
-use crate::worker::run::{Failure, Program, start};
+use crate::worker::run::{Failure, Program};
 use crate::worker::wire::Bad;
 
 use super::support::{
-    TempFile, heavy_svg, limits_ms, real_worker, run_to_the_end, svg_request, tiny_svg,
+    TempFile, heavy_svg, limits_ms, real_worker, run_to_the_end, start, svg_request, tiny_svg,
 };
 
 #[cfg(target_os = "linux")]
-use super::support::flood_svg;
+use super::support::{flood_svg, pattern_tile};
 
 #[cfg(unix)]
 use super::support::gone_within;
@@ -155,9 +157,48 @@ fn cancel_stops_a_worker_that_is_busy() {
     ));
 }
 
+/// The pattern tile (the architect's probe: 246 bytes, 1.57 GB on resvg 0.50 and 0.51) under the
+/// program's own limits: it is stopped at the memory limit in about half a second. It stays heavy
+/// when resvg changes, so this is the test that holds the claim.
 #[cfg(target_os = "linux")]
 #[test]
-fn a_file_that_asks_for_a_great_deal_of_memory_is_stopped_at_the_memory_limit() {
+fn a_pattern_tile_is_stopped_at_the_standard_memory_limit_in_about_half_a_second() {
+    let request = asset_request(
+        pattern_tile(),
+        Work {
+            convert: Some(ExportPlan::default()),
+            ..Work::default()
+        },
+    );
+    let running = start(real_worker(), request, 1, Limits::standard());
+    let stop = running.stop_handle();
+    let began = Instant::now();
+    let finished = tokio::runtime::Builder::new_current_thread()
+        .build()
+        .expect("runtime")
+        .block_on(running.finished());
+    assert!(
+        matches!(finished.result, Err(Failure::TooMuchMemory)),
+        "{:?}",
+        finished.result
+    );
+    assert!(
+        began.elapsed() < Duration::from_secs(10),
+        "{:?}",
+        began.elapsed()
+    );
+    assert!(gone_within(
+        stop.pid().expect("started"),
+        Duration::from_secs(2)
+    ));
+}
+
+/// A second shape: a filter with a region far wider than the picture (3 KB, 2.5 GB), under a limit
+/// of 200 MiB. **resvg 0.51 removes this shape** (RFC 046, the resvg check): when job F adopts it,
+/// delete this test; the pattern tile above stays.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_filter_flood_is_stopped_at_a_small_memory_limit() {
     let request = asset_request(
         flood_svg(100),
         Work {

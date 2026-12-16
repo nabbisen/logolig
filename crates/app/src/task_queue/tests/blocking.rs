@@ -66,11 +66,12 @@ fn a_blocked_job_does_not_stop_the_executor() {
     );
 }
 
-/// The SVG analysis parses the whole file, which for a complex drawing takes seconds: its task
-/// must do that on the blocking pool. The observation is which pool runs it, not how long it takes:
-/// a current-thread runtime starts a thread only for the blocking pool.
+/// The cards of a worker's answer are made from the artifacts it delivered, and the thumbnails are
+/// decoded there: that is work for the blocking pool, never for the thread that draws the window. The
+/// observation is which pool runs it: a current-thread runtime starts a thread only for the blocking
+/// pool.
 #[test]
-fn the_svg_analysis_task_runs_on_the_blocking_pool() {
+fn the_result_cards_of_a_worker_answer_are_made_on_the_blocking_pool() {
     use iced_test::futures::futures::StreamExt as _;
     use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -82,30 +83,46 @@ fn the_svg_analysis_task_runs_on_the_blocking_pool() {
         })
         .build()
         .expect("a current-thread runtime should build");
-    let svg =
-        r#"<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><text>a</text></svg>"#;
-    let asset = logolig::services::ingest::ingest_bytes("logo.svg", svg.as_bytes().to_vec())
-        .expect("the fixture is an SVG");
+    let artifacts = vec![InMemoryArtifact {
+        relative_path: PathBuf::from("favicon-snippet.html"),
+        bytes: b"<link rel=\"icon\" href=\"/favicon.ico\">".to_vec(),
+    }];
 
-    let mut stream = iced_test::runtime::task::into_stream(analyze_svg_task(Arc::new(asset), 7))
+    let mut stream = iced_test::runtime::task::into_stream(collect_task(artifacts, 7))
         .expect("the task has work");
     let action = runtime.block_on(stream.next()).expect("one message");
 
-    let iced_test::runtime::Action::Output(Message::SvgAnalyzed(job, path, report)) = action else {
-        panic!("the task should deliver the analysis");
+    let iced_test::runtime::Action::Output(Message::ConvertCompleted(job, Ok(assets))) = action
+    else {
+        panic!("the task should deliver the cards");
     };
     assert_eq!(job, 7);
-    assert_eq!(path, PathBuf::from("logo.svg"));
-    assert!(report.has_text, "the analysis really ran on the file");
+    assert_eq!(assets.items.len(), 1);
+    assert_eq!(assets.items[0].file_name, "favicon-snippet.html");
     assert_eq!(
         pool_threads.load(Ordering::SeqCst),
         1,
-        "the analysis ran on the executor thread, not on the blocking pool"
+        "the cards were made on the executor thread, not on the blocking pool"
     );
 }
 
+/// An artifact whose path is not a plain relative one ends the request with the error, as for the
+/// program's own conversion: nothing unsafe reaches a ZIP entry name.
 #[test]
-fn an_analysis_that_panics_gives_the_empty_report() {
-    let report = runtime().block_on(analysis_report(|| panic!("boom in the analysis")));
-    assert_eq!(report, SvgReport::default());
+fn an_artifact_with_an_unsafe_path_ends_in_an_error() {
+    let artifacts = vec![InMemoryArtifact {
+        relative_path: PathBuf::from("../escape.png"),
+        bytes: Vec::new(),
+    }];
+    use iced_test::futures::futures::StreamExt as _;
+    let mut stream = iced_test::runtime::task::into_stream(collect_task(artifacts, 1))
+        .expect("the task has work");
+    let action = runtime().block_on(stream.next()).expect("one message");
+    assert!(
+        matches!(
+            action,
+            iced_test::runtime::Action::Output(Message::ConvertCompleted(1, Err(_)))
+        ),
+        "the path is refused"
+    );
 }

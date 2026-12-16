@@ -5,7 +5,7 @@ use iced::Task;
 
 use logolig::{AppError, PreviewContext, ThemeMode};
 
-use super::super::toast::push_error_toast;
+use super::super::toast::{Complaint, push_error_toast};
 use super::super::{AppState, Message, Screen};
 
 /// Handler for `Message::PreviewContextSelected`.
@@ -53,12 +53,17 @@ pub(super) fn convert_failed(state: &mut AppState, job: u64, err: AppError) -> T
 /// - returns to Result if a source is loaded, otherwise Empty
 ///   (v1.16: the former Preview state was removed)
 /// - pushes a persistent error toast (stays until dismissed)
-pub(super) fn fail(state: &mut AppState, err: AppError) -> Task<Message> {
-    state.screen = if state.result_assets.is_some() {
+pub(super) fn fail(state: &mut AppState, complaint: impl Into<Complaint>) -> Task<Message> {
+    state.screen = screen_after_failure(state);
+    push_error_toast(state, complaint);
+    Task::none()
+}
+
+/// Where a failure leaves the user: on the Result screen if a result is held, else on the start screen.
+pub(super) fn screen_after_failure(state: &AppState) -> Screen {
+    if state.result_assets.is_some() {
         Screen::Result
     } else {
         Screen::Empty
-    };
-    push_error_toast(state, err);
-    Task::none()
+    }
 }

@@ -267,3 +267,8 @@ history_file_count = "Files: {count}"
 preview_browser_tab_caption = "Browser tab — 16×16 actual size"
 preview_smartphone_home_caption = "Smartphone home — 60pt @2x"
 result_badge_png_mono = "PNG mono"
+
+# --- RFC 046: SVG work in a worker process that can be stopped ---
+cancel_button = "Cancel"
+toast_svg_too_complex_body = "This SVG is too complex to convert. Simplify the drawing, or export it as a PNG and load that."
+toast_svg_not_run_body = "The conversion could not be run. Try again, or export the drawing as a PNG and load that."

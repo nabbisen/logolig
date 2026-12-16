@@ -24,6 +24,9 @@ const EXIT_NO_ANSWER: i32 = 4;
 
 /// Why [`serve`] ended without an answer.
 #[derive(Debug)]
+// The worker's own tests tell a refused request by the `Bad` it holds; the process only needs the
+// exit code of the kind. `expect` (not `allow`): a use of the field makes the build say so.
+#[cfg_attr(not(test), expect(dead_code))]
 pub enum Refused {
     /// No request, or one that does not fit.
     Request(Bad),

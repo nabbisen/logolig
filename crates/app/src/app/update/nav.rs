@@ -59,6 +59,10 @@ pub(super) fn handle_shortcut(
             // Toasts are pushed in order, so the last one is the newest.
             Some(toast) => Message::DismissToast(toast.id),
             None if on_home && state.screen == Screen::Result => Message::EditCancelled,
+            // RFC 046: a load that runs is stopped, as by the button (and only when it is showing).
+            None if on_home && state.screen == Screen::Converting && state.load_stop.is_some() => {
+                Message::LoadCancelRequested
+            }
             None => return Task::none(),
         },
         Shortcut::Page(page) => Message::NavPageSelected(page),
