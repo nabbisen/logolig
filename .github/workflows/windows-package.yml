@@ -10,7 +10,7 @@ name: Windows package
 # What it does: prints what the runner has, checks the manifest version rule, builds logolig.exe (release), fails unless
 # it is a Windows GUI program (no console window; RFC 037, job B3), runs the whole test suite (a failing test fails the
 # job, red: the run stops there and nothing is packed; the summary of the counts and the names of the failing tests is
-# printed anyway), finds makeappx.exe, stages logolig.exe with the Assets and the manifest of packaging/windows/, packs
+# printed anyway), runs the integration test of the SVG worker on the release build (RFC 046, job S2), finds makeappx.exe, stages logolig.exe with the Assets and the manifest of packaging/windows/, packs
 # an .msix and uploads it as a workflow artifact (14 days).
 # What it does NOT do: sign (Partner Center signs on ingestion; the package cannot be installed locally), submit to the
 # Store (phase C is not built: submission is manual), publish a release asset, read a secret or a certificate, run
@@ -95,6 +95,14 @@ jobs:
           else
             echo "no test log"
           fi
+
+      # RFC 046, job S2. The release build of Windows is a GUI-subsystem program since B3 (no console), and the SVG worker
+      # is that same program started with a hidden argument and its standard input and output piped. The debug build, which
+      # the step above runs, is a console program. This step answers on the runner, with the very binary that is packed,
+      # whether a piped child of a GUI-subsystem program can read its request and write its answer.
+      - name: SVG worker over pipes, on the release build (the GUI-subsystem program)
+        shell: bash
+        run: cargo test --release --locked -p logolig-app --test worker_process
 
       - name: MSRV 1.90 (informational)
         continue-on-error: true
