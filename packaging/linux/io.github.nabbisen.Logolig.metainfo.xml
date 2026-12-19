@@ -64,6 +64,17 @@
   </provides>
 
   <releases>
+    <release version="1.33.0" date="2026-12-19">
+      <url type="details">https://github.com/nabbisen/logolig/blob/1.33.0/docs/release-notes/1.33.0.md</url>
+      <description>
+        <p>A drawing that is too complex can no longer take the whole machine down: SVG files are now converted in a separate process that the program stops, and you can cancel a conversion.</p>
+        <ul>
+          <li>An SVG that takes more than 30 seconds, or on Linux more than 1 GiB of memory, is stopped, and you are told in one sentence</li>
+          <li>A Cancel button (and the Escape key) on the screen shown while a file is converted</li>
+          <li>The SVG renderer and the interface library are updated</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.32.0" date="2026-12-14">
       <url type="details">https://github.com/nabbisen/logolig/blob/1.32.0/docs/release-notes/1.32.0.md</url>
       <description>
