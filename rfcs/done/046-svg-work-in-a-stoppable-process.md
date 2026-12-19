@@ -1,6 +1,6 @@
 # RFC 046: SVG work in a process that can be stopped
 
-**Status.** Accepted (architect, 2026-12-15; the owner authorized the implementation on 2026-12-15 after the spike `rfc-046-p0`, accepting that the Windows program has a time limit and Cancel but no memory limit, and that users of the `logolig` library must isolate untrusted SVG themselves). Not implemented.
+**Status.** Implemented (1.33.0). Earlier: Accepted (architect, 2026-12-15; the owner authorized the implementation on 2026-12-15 after the spike `rfc-046-p0`, accepting that the Windows program has a time limit and Cancel but no memory limit, and that users of the `logolig` library must isolate untrusted SVG themselves).
 **Target version.** 1.33.0 (the owner, 2026-12-15)
 **Author.** nabbisen / Claude
 **Created.** 2026-12-08

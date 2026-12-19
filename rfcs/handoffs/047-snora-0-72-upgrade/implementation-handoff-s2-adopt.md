@@ -1,6 +1,6 @@
 # Developer Handoff — RFC 047, job S2: adopt snora 0.72
 
-Role and rules as always (commits on `main`, gates chained with `&&` and their exit status tested before commit and push, the last line of each gate log read, `git log origin/main..` before every push, relative `cd`, wait for CI, **a check skipped locally is not a pass**, no tag, no release, no real-window run). Governing RFC: [RFC 047](../../accepted/047-snora-0-72-upgrade.md), "S1 result and S2"; your S1 report `.git-exclude/review-request/rfc-047-s1/`; its review `.git-exclude/reviewed/rfc-047-s1-review-2026-12-15.md`. **Starts after RFC 048 S1 is reviewed.**
+Role and rules as always (commits on `main`, gates chained with `&&` and their exit status tested before commit and push, the last line of each gate log read, `git log origin/main..` before every push, relative `cd`, wait for CI, **a check skipped locally is not a pass**, no tag, no release, no real-window run). Governing RFC: [RFC 047](../../done/047-snora-0-72-upgrade.md), "S1 result and S2"; your S1 report `.git-exclude/review-request/rfc-047-s1/`; its review `.git-exclude/reviewed/rfc-047-s1-review-2026-12-15.md`. **Starts after RFC 048 S1 is reviewed.**
 
 ## One commit (the bump cannot be green without the rest)
 1. `snora = "0.72"` in the workspace `Cargo.toml` (update the comment on that line: what changed, in a few words); the lock moves the four `snora*` packages only.

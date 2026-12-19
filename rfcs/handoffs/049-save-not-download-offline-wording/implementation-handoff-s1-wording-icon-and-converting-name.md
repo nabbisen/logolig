@@ -1,6 +1,6 @@
 # Developer Handoff — RFC 049, job S1: "Save all", the save pictogram, and the file name on the Converting screen
 
-Role and rules as always (commits on `main`, gates chained with `&&` and their exit status tested before commit and push, the last line of each gate log read, `git log origin/main..` before every push, relative `cd`, wait for CI on each commit, a check skipped locally is not a pass, no tag, no release, **no real-window run**). Governing RFC: [RFC 049](../../accepted/049-save-not-download-offline-wording.md); read it first. A small job. It runs before the rest of the 1.33.0 real-window pass, which will use the new binary.
+Role and rules as always (commits on `main`, gates chained with `&&` and their exit status tested before commit and push, the last line of each gate log read, `git log origin/main..` before every push, relative `cd`, wait for CI on each commit, a check skipped locally is not a pass, no tag, no release, **no real-window run**). Governing RFC: [RFC 049](../../done/049-save-not-download-offline-wording.md); read it first. A small job. It runs before the rest of the 1.33.0 real-window pass, which will use the new binary.
 
 ## 1. The words (crates/i18n only for text)
 - `result_download_all_button`: EN **"Save all (ZIP)"**, JA **「すべて保存 (ZIP)」**; `shortcut_download_all`: EN **"Save all (ZIP)"**, JA **「すべて保存（ZIP）」**. `result_download_one` stays.

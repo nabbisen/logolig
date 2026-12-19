@@ -1,6 +1,6 @@
 # RFC 047: Upgrade snora 0.69 → 0.72 (the toast bookkeeping goes; evidence first)
 
-**Status.** Accepted (architect, 2026-12-15; a dependency upgrade the owner may veto). Not implemented.
+**Status.** Implemented (1.33.0). Earlier: Accepted (architect, 2026-12-15; a dependency upgrade the owner may veto).
 **Priority.** P2
 **Target version.** 1.33.0 (with or after RFC 041; not a security fix)
 **Touches.** `Cargo.toml` (`snora = "0.72"`), `crates/app/src/app.rs`, `shell.rs`, `app/state.rs`, `app/update.rs`, `app/update/toast.rs`, `app/message.rs`, `toast_time.rs` and their tests; the headless pictures.

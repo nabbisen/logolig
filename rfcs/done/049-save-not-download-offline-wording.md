@@ -1,6 +1,6 @@
 # RFC 049: "Save", not "Download": the wording and the icon of an offline application
 
-**Status.** Accepted (architect, 2026-12-19, on the owner's finding the same day: "There is a button saying 'download'. This is an offline-first app declared clearly. We must not make users misunderstand or worried."). Not implemented.
+**Status.** Implemented (1.33.0). Earlier: Accepted (architect, 2026-12-19, on the owner's finding the same day: "There is a button saying 'download'. This is an offline-first app declared clearly. We must not make users misunderstand or worried.").
 **Target version.** 1.33.0 (before the tag; the owner may move it)
 **Author.** nabbisen / Claude
 **Created.** 2026-12-19

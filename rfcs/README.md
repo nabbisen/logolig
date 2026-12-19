@@ -56,6 +56,9 @@ recommendation; the owner authorizes the plan.
 | [039](./done/039-test-layout-conformance.md) | Test layout conformance: tests apart from the code, in one place, by one rule, with a guard | 1.31.0 |
 | [040](./done/040-snora-0-67-upgrade.md) | Upgrade snora 0.65 → 0.67 (a focus fix we can use; the checkbox tick becomes a text glyph, gated on evidence) | 1.31.0 |
 | [045](./done/045-svg-bounded-cost-of-embedded-content.md) | SVG input: the cost of embedded pictures is bounded (a security finding of RFC 042) | 1.32.0 |
+| [047](./done/047-snora-0-72-upgrade.md) | Upgrade snora 0.69 → 0.72 (the toast bookkeeping goes, expiry moves into snora; evidence first) | 1.33.0 |
+| [046](./done/046-svg-work-in-a-stoppable-process.md) | SVG work in a process that can be stopped (the one complete bound on its time and memory; 1.33.0) | 1.33.0 |
+| [049](./done/049-save-not-download-offline-wording.md) | "Save", not "Download": the wording and the icon of an offline application (and the Converting screen's file name; 1.33.0) | 1.33.0 |
 
 ### Accepted (`accepted/`)
 
@@ -68,9 +71,6 @@ recommendation; the owner authorizes the plan.
 | [042](./accepted/042-dependency-refresh-and-advisories.md) | Dependency refresh: two `serde_json` advisories first, then the compatible updates, then the major versions one by one | P1 / P2 |
 | [043](./accepted/043-readme-as-entry-page.md) | The README becomes the entry page; the rest moves to the documentation | P2 |
 | [044](./accepted/044-flathub-update-from-a-tag.md) | Updating Flathub from a release tag: prepared and checked by scripts, committed by the owner | P2 |
-| [047](./accepted/047-snora-0-72-upgrade.md) | Upgrade snora 0.69 → 0.72 (the toast bookkeeping goes, expiry moves into snora; evidence first) | P2 |
-| [046](./accepted/046-svg-work-in-a-stoppable-process.md) | SVG work in a process that can be stopped (the one complete bound on its time and memory; 1.33.0) | P1 |
-| [049](./accepted/049-save-not-download-offline-wording.md) | "Save", not "Download": the wording and the icon of an offline application (and the Converting screen's file name; 1.33.0) | P1 |
 ### Proposed (`proposed/`)
 
 | # | Title | Priority |
