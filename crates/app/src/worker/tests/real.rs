@@ -19,7 +19,7 @@ use super::support::{
 };
 
 #[cfg(target_os = "linux")]
-use super::support::{flood_svg, pattern_tile};
+use super::support::{pattern_tile, skewed_filter_svg};
 
 #[cfg(unix)]
 use super::support::gone_within;
@@ -193,14 +193,14 @@ fn a_pattern_tile_is_stopped_at_the_standard_memory_limit_in_about_half_a_second
     ));
 }
 
-/// A second shape: a filter with a region far wider than the picture (3 KB, 2.5 GB), under a limit
-/// of 200 MiB. **resvg 0.51 removes this shape** (RFC 046, the resvg check): when job F adopts it,
-/// delete this test; the pattern tile above stays.
+/// A second shape, of a different kind: a filter on a skewed group (0.4 KB, about 1 GB on resvg
+/// 0.51), under a limit of 200 MiB. (The flood-only filter shape this test held until job F is 30 MB
+/// on resvg 0.51, so it no longer shows a limit at work; the pattern tile above stays.)
 #[cfg(target_os = "linux")]
 #[test]
-fn a_filter_flood_is_stopped_at_a_small_memory_limit() {
+fn a_skewed_filter_is_stopped_at_a_small_memory_limit() {
     let request = asset_request(
-        flood_svg(100),
+        skewed_filter_svg(),
         Work {
             convert: Some(ExportPlan::default()),
             ..Work::default()

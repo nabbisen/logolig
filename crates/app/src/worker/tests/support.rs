@@ -241,23 +241,17 @@ pub fn real_worker() -> Program {
 
 /// The architect's probe of RFC 046 (the S1 review): 246 bytes that ask for 1.57 GB on resvg 0.50,
 /// 0.51 and `main` (a pattern tile of 4000 x 4000 px). It stays heavy when resvg changes, which the
-/// filter-flood file below does not (resvg 0.51 removes that shape). Linux only: the memory limit is.
+/// flood-only filter shape of RFC 046 P0 did not (resvg 0.51 removed it, job F). Linux only: the memory limit is.
 #[cfg(target_os = "linux")]
 pub fn pattern_tile() -> Vec<u8> {
     br##"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><pattern id="p" width="4000" height="4000" patternUnits="userSpaceOnUse"><rect width="4000" height="4000" fill="red"/></pattern><rect width="100" height="100" fill="url(#p)"/></svg>"##.to_vec()
 }
 
+/// A second heavy shape, a filter (RFC 048): a flood in a filter whose region is far wider than the
+/// picture, on a group that is skewed by 80 degrees, which a filter must render on a canvas of its
+/// own that grows with the skew. 0.4 KB; about 1 GB on resvg 0.51 at 512 px (2.1 GB on 0.50: the
+/// flood-only shape of RFC 046 P0, 3 KB and 2.5 GB there, is 30 MB on 0.51 and is not used).
 #[cfg(target_os = "linux")]
-/// A small SVG whose filter asks for a great deal of memory: `primitives` flood results in one
-/// filter with a region far wider than the picture (RFC 046 P0: 3 KB, 2.5 GB).
-pub fn flood_svg(primitives: u32) -> Vec<u8> {
-    let results: String = (0..primitives)
-        .map(|i| {
-            format!("<feFlood flood-color=\"#ff0000\" flood-opacity=\"0.5\" result=\"r{i}\"/>")
-        })
-        .collect();
-    format!(
-        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\" viewBox=\"0 0 64 64\"><filter id=\"f\" x=\"-200%\" y=\"-200%\" width=\"700%\" height=\"700%\">{results}</filter><rect width=\"64\" height=\"64\" fill=\"#0000ff\" filter=\"url(#f)\"/></svg>"
-    )
-    .into_bytes()
+pub fn skewed_filter_svg() -> Vec<u8> {
+    br##"<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><filter id="f" filterUnits="userSpaceOnUse" x="-100000" y="-100000" width="200000" height="200000"><feFlood flood-color="red"/></filter><g transform="skewX(80)"><g filter="url(#f)"><rect x="-100000" y="-100000" width="200000" height="200000" fill="#123456"/></g></g></svg>"##.to_vec()
 }

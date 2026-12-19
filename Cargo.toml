@@ -34,10 +34,12 @@ fast_image_resize       = { version = "6", features = ["image"] }
 # ico 0.6: the bytes of favicon.ico change (smaller PNG frames, adaptive filters); every frame decodes to the same pixels (RFC 042 D2; tests/exporter_in_memory.rs).
 ico                     = "0.6"
 image                   = { version = "0.25", default-features = false, features = ["png", "webp", "jpeg", "ico"] }
-# usvg 0.50 turns `svgz` on by default: an unbounded gunzip, also of a gzipped SVG nested in a data URL
+# usvg turns `svgz` on by default (0.50 and 0.51 alike): an unbounded gunzip, also of a gzipped SVG nested in a data URL
 # (a 250 KB file expanded to 256 MiB). Keep default-features off and list the rest (RFC 042 D3; guard: tests/svg.rs T10-T12).
-resvg                   = { version = "0.50", default-features = false, features = ["text", "system-fonts", "memmap-fonts", "raster-images"] }
-usvg                    = { version = "0.50", default-features = false, features = ["text", "system-fonts", "memmap-fonts"] }
+# 0.51 (RFC 042 job F): a new filter engine (filtra) removes two of the three memory shapes; the image and font resolvers
+# moved from `Options` into `Resolvers` (services/svg.rs; guards: tests/svg.rs, svg_embedded.rs, svg_hooks.rs).
+resvg                   = { version = "0.51", default-features = false, features = ["text", "system-fonts", "memmap-fonts", "raster-images"] }
+usvg                    = { version = "0.51", default-features = false, features = ["text", "system-fonts", "memmap-fonts"] }
 
 serde                   = { version = "1", features = ["derive"] }
 serde_json              = "1"

@@ -56,8 +56,8 @@ fn vectorize_output_can_be_parsed_back_by_usvg() {
     let svg = vectorize(&rgba, VtracerPreset::Default).unwrap();
 
     let opt = usvg::Options::default();
-    let tree =
-        usvg::Tree::from_data(svg.as_bytes(), &opt).expect("vtracer output should parse with usvg");
+    let tree = usvg::Tree::from_data(svg.as_bytes(), &opt, &usvg::Resolvers::default())
+        .expect("vtracer output should parse with usvg");
     let size = tree.size();
     assert!(size.width() > 0.0 && size.height() > 0.0);
 }
@@ -82,7 +82,7 @@ fn all_presets_produce_valid_svg() {
         );
         // Re-parseable by usvg
         let opt = usvg::Options::default();
-        usvg::Tree::from_data(svg.as_bytes(), &opt)
+        usvg::Tree::from_data(svg.as_bytes(), &opt, &usvg::Resolvers::default())
             .unwrap_or_else(|e| panic!("preset {preset:?} output rejected by usvg: {e}"));
     }
 }

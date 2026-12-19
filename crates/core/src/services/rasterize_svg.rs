@@ -41,8 +41,7 @@ pub fn rasterize_to_canvas(
     }
 
     // 1. Parse into a usvg tree
-    let opt = crate::services::svg::options();
-    let tree = usvg::Tree::from_data(&asset.raw, &opt)
+    let tree = crate::services::svg::parse(&asset.raw)
         .map_err(|e| AppError::rasterize(format!("usvg parse: {e}")))?;
 
     let svg_size = tree.size();

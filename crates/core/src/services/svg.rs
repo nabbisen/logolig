@@ -5,12 +5,13 @@
 //! `usvg::Options::default()` lets an SVG name a local file in `<image href="...">`
 //! (an absolute path, a path relative to the process working directory, or a nested
 //! SVG) and reads it, already when the file is ingested and again when it is rendered.
-//! The pixels of that file would then end up in the generated icons. [`options`] is the
-//! single place where parse options are built; it accepts `data:` images only, so no
-//! file outside the SVG is ever read.
+//! The pixels of that file would then end up in the generated icons. `resolvers` is the
+//! single place where the resolvers of `<image>` and of fonts are built (since `usvg` 0.51 they
+//! are given to `Tree::from_data` next to the options, no longer inside them); it accepts `data:`
+//! images only, so no file outside the SVG is ever read.
 //!
-//! It also keeps the two parse sites (`ingest::parse_svg_size` and
-//! `rasterize_svg::rasterize_to_canvas`) from diverging.
+//! `parse` puts `options` and `resolvers` together and keeps the two parse sites
+//! (`ingest::parse_svg_size` and `rasterize_svg::rasterize_to_canvas`) from diverging.
 //!
 //! This phase does **not** load fonts: SVG `<text>` still renders as nothing.
 //! [`analyze`] lets the application say so, plainly, once per loaded SVG.
@@ -38,22 +39,34 @@ pub struct SvgReport {
 
 /// The one parse-options builder for SVG sources.
 ///
-/// Only `data:` images are resolved; every other reference resolves to nothing. The font
-/// resolver stays the default one (no font is loaded in this phase), so rendering is unchanged.
-/// A picture embedded as a `data:` URL is checked first (RFC 045, [`embedded_resolver`]).
-pub(crate) fn options() -> usvg::Options<'static> {
-    options_counting(Arc::new(AtomicUsize::new(0)))
+/// These are the options themselves; what resolves an `<image>` and a font is given to `usvg`
+/// separately since 0.51 and is built by [`resolvers`]. Both parse sites call [`parse`], which uses
+/// the two together.
+pub(crate) fn options() -> usvg::Options {
+    usvg::Options::default()
 }
 
-/// [`options`], with `refused` counting the embedded pictures that were not accepted.
-pub(crate) fn options_counting(refused: Arc<AtomicUsize>) -> usvg::Options<'static> {
-    usvg::Options {
-        image_href_resolver: usvg::ImageHrefResolver {
+/// The one resolvers builder for SVG sources.
+///
+/// Only `data:` images are resolved; every other reference resolves to nothing (so no file outside
+/// the SVG is ever read, nor in a nested one: `usvg` hands the nested document resolvers that call
+/// this data resolver and ignore every other reference). The font resolver stays the default one
+/// (no font is loaded), so rendering is unchanged. A picture embedded as a `data:` URL is checked
+/// first (RFC 045, [`embedded_resolver`]); `refused` counts the pictures that were not accepted.
+pub(crate) fn resolvers(refused: Arc<AtomicUsize>) -> usvg::Resolvers<'static> {
+    usvg::Resolvers {
+        image_href: usvg::ImageHrefResolver {
             resolve_data: embedded_resolver(refused),
-            resolve_string: Box::new(|_href, _opts| None),
+            resolve_string: Box::new(|_href, _opts, _resolvers| None),
         },
-        ..usvg::Options::default()
+        ..usvg::Resolvers::default()
     }
+}
+
+/// Parses an SVG with [`options`] and [`resolvers`]: the one place the two parse sites
+/// (`ingest::parse_svg_size` and `rasterize_svg::rasterize_to_canvas`) share.
+pub(crate) fn parse(bytes: &[u8]) -> Result<usvg::Tree, usvg::Error> {
+    usvg::Tree::from_data(bytes, &options(), &resolvers(Arc::new(AtomicUsize::new(0))))
 }
 
 /// The most the raster pictures of one SVG may be charged in total: what one picture may be on
@@ -92,7 +105,7 @@ const EMBEDDED_MIN_CHARGE: u64 = 64 * 64;
 fn embedded_resolver(refused: Arc<AtomicUsize>) -> usvg::ImageHrefDataResolverFn<'static> {
     let default = usvg::ImageHrefResolver::default_data_resolver();
     let spent = Mutex::new(0u64);
-    Box::new(move |mime, data, opts| {
+    Box::new(move |mime, data, opts, resolvers| {
         let accepted = match classify(mime, &data) {
             Embedded::Svg | Embedded::Gif => false,
             Embedded::Raster(format) => match declared_size(&data, format) {
@@ -115,13 +128,13 @@ fn embedded_resolver(refused: Arc<AtomicUsize>) -> usvg::ImageHrefDataResolverFn
                         && charge_within_budget(&spent, charge)
                 }
             },
-            Embedded::Other => return default(mime, data, opts),
+            Embedded::Other => return default(mime, data, opts, resolvers),
         };
         if !accepted {
             refused.fetch_add(1, Ordering::SeqCst);
             return None;
         }
-        default(mime, data, opts)
+        default(mime, data, opts, resolvers)
     })
 }
 
@@ -191,6 +204,29 @@ fn declares_too_much(data: &[u8], format: image::ImageFormat) -> bool {
         .is_some_and(|(w, h)| !super::ingest::within_raster_limits(w, h))
 }
 
+/// A font resolver that has no font and counts the times text asks for one.
+struct CountingFonts(Arc<AtomicUsize>);
+
+impl usvg::FontResolver for CountingFonts {
+    fn select_font(&self, _font: &usvg::Font) -> Option<usvg::FontKey> {
+        self.0.fetch_add(1, Ordering::SeqCst);
+        None
+    }
+
+    fn select_fallback(
+        &self,
+        _c: char,
+        _font: &usvg::Font,
+        _used: &[usvg::FontKey],
+    ) -> Option<usvg::FontKey> {
+        None
+    }
+
+    fn load(&self, _key: usvg::FontKey) -> Option<usvg::FontData> {
+        None
+    }
+}
+
 /// Inspect an SVG for parts that are not shown.
 ///
 /// The parse is analysis-only and uses two counting hooks:
@@ -215,20 +251,16 @@ pub fn analyze(bytes: &[u8]) -> SvgReport {
     let text_counter = Arc::clone(&texts);
 
     let refused = Arc::new(AtomicUsize::new(0));
-    let mut opt = options_counting(Arc::clone(&refused));
-    opt.image_href_resolver.resolve_string = Box::new(move |_href, _opts| {
+    // `fonts` is declared first: the resolvers borrow it.
+    let fonts = CountingFonts(text_counter);
+    let mut resolvers: usvg::Resolvers<'_> = resolvers(Arc::clone(&refused));
+    resolvers.image_href.resolve_string = Box::new(move |_href, _opts, _resolvers| {
         image_counter.fetch_add(1, Ordering::SeqCst);
         None
     });
-    opt.font_resolver = usvg::FontResolver {
-        select_font: Box::new(move |_font, _db| {
-            text_counter.fetch_add(1, Ordering::SeqCst);
-            None
-        }),
-        select_fallback: usvg::FontResolver::default_fallback_selector(),
-    };
+    resolvers.font = &fonts;
 
-    if usvg::Tree::from_data(bytes, &opt).is_err() {
+    if usvg::Tree::from_data(bytes, &options(), &resolvers).is_err() {
         return SvgReport::default();
     }
     SvgReport {
