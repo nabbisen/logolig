@@ -37,7 +37,7 @@ Each file Logolig made is a card with a picture or a document mark, its size and
 
 - **Preview** (below the cards) shows the icon as it looks in a browser tab, on a phone's home screen, or
   over a checkerboard that makes transparent areas easy to see.
-- **Save** one card, or **Download all (ZIP)** (Ctrl+S) for the whole set. Nothing is written to disk until
+- **Save** one card, or **Save all (ZIP)** (Ctrl+S) for the whole set. Nothing is written to disk until
   you choose where.
 - **`favicon-snippet.html`** holds the lines to paste into your page's `<head>`
   ([what it contains](./export-spec.md#html-snippet)).
@@ -80,7 +80,7 @@ size setting is the way to enlarge it. Windows and macOS were not checked.
 
 Everything can be done without the mouse. **Tab** and **Shift+Tab** move through the controls, **Enter** and
 **Space** press a button or toggle a checkbox, and the arrow keys choose within a group of choices.
-**F1** shows the list of shortcuts (Ctrl+O choose a file, Ctrl+S download all, Esc close the message or go
+**F1** shows the list of shortcuts (Ctrl+O choose a file, Ctrl+S save all, Esc close the message or go
 back, Ctrl+1 / 2 / 3 Home, Customize, Settings; Cmd replaces Ctrl on macOS). The full description is in
 [`ui-a11y.md`](./ui-a11y.md#keyboard-support). **Screen readers are not supported yet.**
 

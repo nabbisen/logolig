@@ -9,7 +9,7 @@ use iced::{Background, Border, Theme};
 
 use super::colors::{self, PrimaryState};
 
-/// The primary button ("Download all (ZIP)"): a filled accent, white text on Light, black on Dark.
+/// The primary button ("Save all (ZIP)"): a filled accent, white text on Light, black on Dark.
 /// Rest, hovered and pressed are all at the rule; a disabled button is a flat `strong` fill with
 /// secondary text (exempt from the ratio, still distinguishable from an enabled one).
 pub fn primary_button_style(theme: &Theme, status: button::Status) -> button::Style {

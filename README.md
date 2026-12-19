@@ -11,7 +11,7 @@
 writes the files a website needs (an ICO, PNGs in the sizes you choose, an SVG, the Apple touch icon and the
 lines to paste into your page's `<head>`). Nothing is uploaded anywhere.
 
-![The Result screen after converting a logo: a grid of generated assets (favicon.svg, favicon.ico, three PNG sizes, the Apple touch icon and the HTML snippet), each with a Save button; a Back button at the top left, the side navigation with Home selected, and a Download all (ZIP) button at the bottom.](/docs/assets/screenshot-01.png)
+![The Result screen after converting a logo: a grid of generated assets (favicon.svg, favicon.ico, three PNG sizes, the Apple touch icon and the HTML snippet), each with a Save button; a Back button at the top left, the side navigation with Home selected, and a Save all (ZIP) button at the bottom.](/docs/assets/screenshot-01.png)
 
 ## Why
 
@@ -63,7 +63,7 @@ tested.
    the window (where your system delivers file drops).
 2. It converts at once and shows every file it made.
 3. Optionally look at the **Preview**, or open **Customize** to change sizes and other settings.
-4. **Save** one file, or **Download all (ZIP)**.
+4. **Save** one file, or **Save all (ZIP)**.
 
 More in the [user guide](/docs/src/user-guide.md).
 

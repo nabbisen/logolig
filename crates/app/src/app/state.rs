@@ -26,7 +26,7 @@ use super::toast::push_warning_toast;
 /// - `Converting`: conversion in progress after file input.
 ///   Prior to v1.15 this was split into `Importing` and `Exporting`;
 ///   v1.16 unified them into a single in-memory conversion step.
-/// - `Result`: conversion complete. Asset cards and download buttons shown.
+/// - `Result`: conversion complete. Asset cards and save buttons shown.
 ///
 /// The former `Preview` screen (context preview with surface picker) was removed
 /// in v1.16.0. The new flow is drop → convert → inspect result.
@@ -122,7 +122,7 @@ pub struct AppState {
     /// In-memory conversion result.
     ///
     /// `Some` only while on the Result screen. Cleared on new file input;
-    /// populated when conversion completes. Download and ZIP buttons read
+    /// populated when conversion completes. The save buttons and the ZIP button read
     /// byte slices from here and write them via `rfd`.
     ///
     /// Prior to v1.16 conversion wrote directly to disk so no in-memory state

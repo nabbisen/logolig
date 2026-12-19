@@ -49,7 +49,7 @@ pub(super) fn handle_shortcut(
         {
             Message::PickFileRequested
         }
-        // The "Download all (ZIP)" button is on the Result screen when there are assets.
+        // The "Save all (ZIP)" button is on the Result screen when there are assets.
         Shortcut::DownloadAll
             if on_home && state.screen == Screen::Result && state.result_assets.is_some() =>
         {

@@ -270,7 +270,8 @@ pub enum MessageKey {
     ResultSuccessHeadline,
     /// Result screen sub-heading listing the generated assets.
     ResultAssetsSubheading,
-    /// "Download all (ZIP)" button on the Result screen.
+    /// "Save all (ZIP)" button on the Result screen. The name is historical: the text says "Save all"
+    /// (the program is offline and nothing is downloaded), and a public name is never renamed in 1.x.
     ResultDownloadAllButton,
     /// Accessibility label / tooltip for the individual download button on each asset card.
     ResultDownloadOne,
@@ -370,7 +371,8 @@ pub enum MessageKey {
     ShortcutsSectionTitle,
     /// Action text: open the file chooser.
     ShortcutChooseFile,
-    /// Action text: download all results as a ZIP.
+    /// Action text: save all results as a ZIP ("Save all (ZIP)"). The name is historical, as for
+    /// `ResultDownloadAllButton`.
     ShortcutDownloadAll,
     /// Action text for Esc: close the newest message, or go back to the start.
     ShortcutEscape,

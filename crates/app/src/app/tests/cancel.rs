@@ -245,3 +245,24 @@ fn escape_dismisses_a_toast_first_in_that_phase_too() {
     let _ = press(&mut state, Shortcut::EscapeOrBack);
     assert_ne!(state.screen, Screen::Converting);
 }
+
+#[test]
+fn a_second_file_is_named_from_the_first_frame_not_the_one_that_was_there() {
+    // The Converting screen names the file being loaded (RFC 049). A result of `first.svg` is on
+    // screen with its source asset; `second.svg` is dropped on it: the name shown is the second's.
+    let mut state = second_file_on_a_result();
+    state.source_asset = Some(
+        logolig::services::ingest::ingest_bytes(
+            "first.svg",
+            br#"<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8"/></svg>"#.to_vec(),
+        )
+        .expect("a tiny svg is an svg"),
+    );
+    assert_eq!(
+        crate::ui::converting::file_name_shown(&state).as_deref(),
+        Some("second.svg")
+    );
+    // Cancel brings the first file back, and the screen with the name is gone.
+    let _ = update(&mut state, Message::LoadCancelRequested);
+    assert_eq!(state.screen, Screen::Result);
+}

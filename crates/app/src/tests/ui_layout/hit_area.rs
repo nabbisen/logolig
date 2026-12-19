@@ -34,7 +34,7 @@ pub(super) const CHECKBOX_MIN: f32 = 30.0;
 /// Measurement tolerance (the area is measured to a quarter pixel).
 const TOLERANCE: f32 = 0.3;
 
-/// The primary controls, by the label the area carries, in the language of `state`: "Download all
+/// The primary controls, by the label the area carries, in the language of `state`: "Save all
 /// (ZIP)", "← Back" and the three navigation items. ("Choose file…" is the chip inside the drop-zone
 /// card, whose whole area is the control and is far larger than 44 px.)
 fn is_primary(state: &AppState, label: &str) -> bool {

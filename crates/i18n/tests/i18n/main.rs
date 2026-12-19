@@ -14,5 +14,6 @@ mod basics;
 mod dialogs;
 mod japanese;
 mod limits_and_manifest;
+mod offline_wording;
 mod shortcuts;
 mod worker;

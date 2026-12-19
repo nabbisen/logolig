@@ -18,7 +18,7 @@
 //! | `ui_layout/controls_customize.rs` | "+ Add another size", the "Advanced settings" header and "Reset to defaults" as `snora::control`s |
 //! | `ui_layout/controls_converting.rs` | Cancel on the Converting screen (RFC 046) as a `snora::control` |
 //! | `ui_layout/controls_home.rs` | the drop-zone card and "View results →" as `snora::control`s |
-//! | `ui_layout/controls_result.rs` | the Result page's controls: Back, the Save buttons, the preview toggle, Download all |
+//! | `ui_layout/controls_result.rs` | the Result page's controls: Back, the Save buttons, the preview toggle, Save all |
 //! | `ui_layout/controls_nav.rs` | the navigation items (side bar and bottom bar) as `snora::control`s |
 //! | `ui_layout/command_keys.rs` | key events into a focused text field: a command chord is a shortcut, never text |
 //! | `ui_layout/nav_cue.rs` | the active page in the navigation (filled, bold, accent bar), and no text glyph as a state cue |

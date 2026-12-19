@@ -162,7 +162,7 @@ The app moves through three states (v1.16.0):
            │ conversion complete
            ▼
   ┌──────────────────┐
-  │     Result       │  ← asset cards + download buttons
+  │     Result       │  ← asset cards + save buttons
   └──────────────────┘
 ```
 
@@ -189,8 +189,8 @@ then replaces it.
 | Action | Result |
 |---|---|
 | Drop / choose file | Empty → Converting → Result |
-| Individual download | Save dialog → single file written |
-| Download all (ZIP) | Save dialog → zip bundle written |
+| Save one file | Save dialog → single file written |
+| Save all (ZIP) | Save dialog → zip bundle written |
 | ← Back (Result screen) | Result → Empty, with the last result kept for session history |
 | Cancel (Converting screen) or Esc there | Stops the work on the file (the worker, or the conversion that follows it) and puts back what was on screen before (no message); with a message open, Esc closes it first |
 | Esc key | Closes the newest message; with none, Result → Empty (the same as ← Back), or, on the Converting screen, stops the work (the same as Cancel). Other keyboard shortcuts: §14 |
@@ -236,10 +236,10 @@ After conversion, assets are shown in a grid (3 columns desktop /
   a colour file and its monochrome twin are never visually identical.
 - Raster thumbnail (image assets) or document icon placeholder
 - Dimensions (image assets only) and human-readable file size
-- Per-card "Save" button (with the download icon)
+- Per-card "Save" button (with the save icon)
 
 The screen has three parts: a fixed header with "← Back", a middle that scrolls (the
-headline, the cards and the preview section), and a fixed footer with "Download all (ZIP)", so
+headline, the cards and the preview section), and a fixed footer with "Save all (ZIP)", so
 that both buttons are in view at every window size. The preview section is a collapsible toggle
 ("Preview", with a chevron that shows open or closed) below the grid.
 
@@ -353,7 +353,7 @@ persisted. There is no 200 % step, no zoom shortcut and no free value.
 ### Keyboard shortcuts
 
 A list of the global keyboard shortcuts (keys and what they do, in the interface language):
-Ctrl+O "Choose a file", Ctrl+S "Download all (ZIP)", Esc "Close the message, or go back to the
+Ctrl+O "Choose a file", Ctrl+S "Save all (ZIP)", Esc "Close the message, or go back to the
 start", Ctrl+1 / 2 / 3 "Go to Home, Customize or Settings", F1 "Show this list" (Cmd replaces
 Ctrl on macOS). F1 opens this page.
 
@@ -372,7 +372,7 @@ Every toast has a close button (`×`).
 
 | Event | Content |
 |---|---|
-| Download complete | Title "Exported"; the body says where the file was saved: the **full path** the file chooser returned, or **only the file name** when that path is a document-portal path (inside a Flatpak the chooser is the portal, and `/run/user/<uid>/doc/<id>/<name>` is a place the user cannot find; the folder was chosen in the chooser a moment ago) |
+| Save complete | Title "Exported"; the body says where the file was saved: the **full path** the file chooser returned, or **only the file name** when that path is a document-portal path (inside a Flatpak the chooser is the portal, and `/run/user/<uid>/doc/<id>/<name>` is a place the user cannot find; the folder was chosen in the chooser a moment ago) |
 | Transparency warning (PNG/SVG/WebP) | "No transparency detected": advisory when the source is fully opaque (every pixel has alpha 255): the icon may show as a white square on dark browser tabs |
 | **Empty image** | "Image is empty": every pixel is fully transparent, so the wrong file was probably loaded |
 | **File name does not match the content** | "The file name does not match its content": the content is *X* but the name suggests *Y*; Logolig goes by the content. Shown once per loaded file, only when a **known** extension contradicts the content. For a JPEG the same toast also holds the JPEG explanation (below), so a mislabelled JPEG is explained once. |
@@ -483,7 +483,7 @@ operating system's configuration folder:
   navigation, then the page; no wrap), a neutral ring shows the focused control and
   the page scrolls to keep it in view; Enter and Space do what a click does; the
   arrow keys choose within a group of choices. Global shortcuts: Ctrl+O (choose a
-  file, Home page), Ctrl+S (download all), Esc (close the newest message, or go
+  file, Home page), Ctrl+S (save all), Esc (close the newest message, or go
   back; in a text field it leaves the field), Ctrl+1/2/3 (Home, Customize,
   Settings) and F1 (Settings, where the list is shown); Cmd replaces Ctrl on macOS.
   A shortcut works only when the button it stands for is available, and never

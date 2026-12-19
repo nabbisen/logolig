@@ -3,7 +3,7 @@
 //! ## Layout (RFC 026)
 //!
 //! Three parts: a fixed header with "Back", a scrolling middle with everything the user may want
-//! to look at, and a fixed footer with "Download all". The two controls that matter are never
+//! to look at, and a fixed footer with "Save all". The two controls that matter are never
 //! behind a scroll, whatever the window height, the number of cards or the language.
 //!
 //! ```text
@@ -15,10 +15,10 @@
 //! │ │favicon.ico│ │icon-16.png│ │icon-32.png│  scrolls)  │
 //! │ │ [thumb]   │ │ [thumb]   │ │ [thumb]   │            │
 //! │ │ ICO 46 K  │ │ 16×16 .6K │ │ 32×32 1 K │            │
-//! │ │    [↓]    │ │    [↓]    │ │    [↓]    │            │
+//! │ │  [Save]   │ │  [Save]   │ │  [Save]   │            │
 //! │ ▶ Preview                                            │
 //! ├──────────────────────────────────────────────────────┤
-//! │             [↓ Download all]                (footer) │
+//! │              [Save all (ZIP)]               (footer) │
 //! └──────────────────────────────────────────────────────┘
 //! ```
 
@@ -88,14 +88,11 @@ pub fn view<'a>(state: &'a AppState) -> Element<'a, Message> {
     let compact = crate::app::is_mobile(state);
     let grid = build_grid(assets, columns, compact, &theme, t);
 
-    // 4. ZIP "Download all" button: the fixed footer.
+    // 4. ZIP "Save all" button: the fixed footer.
     let download_all = container(
         snora::control(
             row![
-                icon_element_sized::<Message>(
-                    &Icon::Lucide(lucide::Download),
-                    type_scale::ICON_SMALL
-                ),
+                icon_element_sized::<Message>(&Icon::Lucide(lucide::Save), type_scale::ICON_SMALL),
                 text(t.t(MessageKey::ResultDownloadAllButton)).size(type_scale::BODY),
             ]
             .spacing(10)
@@ -158,7 +155,7 @@ pub fn view<'a>(state: &'a AppState) -> Element<'a, Message> {
     .align_y(iced::Alignment::Center);
 
     // The middle is the one scroll area: everything the user may want to look at, in order
-    // (the asset list can be long). v1.22.0 put "Download all" after the preview; RFC 026 keeps
+    // (the asset list can be long). v1.22.0 put "Save all" after the preview; RFC 026 keeps
     // it after everything else and makes it a fixed footer, so it is always in view.
     let middle = column![
         headline,
@@ -272,10 +269,10 @@ fn asset_card<'a>(
         .into()
     };
 
-    // Download button uses icon + text so the action is visible without hover.
+    // The save button uses icon + text so the action is visible without hover.
     let dl_button = snora::control(
         row![
-            icon_element_sized::<Message>(&Icon::Lucide(lucide::Download), type_scale::ICON_SMALL),
+            icon_element_sized::<Message>(&Icon::Lucide(lucide::Save), type_scale::ICON_SMALL),
             text(t.t(MessageKey::ResultDownloadOne))
                 .size(type_scale::BODY)
                 .color(colors::file_name(theme)),

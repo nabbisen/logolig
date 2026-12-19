@@ -16,7 +16,7 @@ anywhere in the layout code.
 ## Keyboard support
 
 **Goal.** Full keyboard parity: everything the mouse can do, the keyboard can do. A
-keyboard-only user can choose a file, convert it, download one file or the ZIP, go
+keyboard-only user can choose a file, convert it, save one file or the ZIP, go
 back, change every setting and switch pages; the focus is always visible; nobody is
 trapped ([RFC 019](../../rfcs/done/019-keyboard-accessibility.md),
 [RFC 027](../../rfcs/done/027-keyboard-focus-model.md)).
@@ -68,14 +68,14 @@ covered by unit tests of the key mapping only, not by a run on such a layout.
 
 - Tab moves the focus to the next control, Shift+Tab to the previous one. Every
   control is a stop: the navigation items, the drop-zone card and "View results →",
-  "Back", every card's "Save", the preview toggle and "Download all (ZIP)", every
+  "Back", every card's "Save", the preview toggle and "Save all (ZIP)", every
   checkbox, every group of choices (one stop for the whole group), every text field,
   "+ Add another size", the "Advanced settings" header, "Reset to defaults" and the
   close control of a message.
 - The order is the order on the screen: the side navigation first (on a narrow
   window the bottom navigation comes last), then the page from top to bottom and,
   within a row, from left to right. A page's fixed top and bottom parts (the
-  "Back" row, "Download all", "Reset to defaults") come before and after what
+  "Back" row, "Save all", "Reset to defaults") come before and after what
   scrolls.
 - **There is no wrap.** After the last stop the focus leaves (nothing is focused) and
   the next Tab starts again at the first one; Shift+Tab at the first stop does the
@@ -119,7 +119,7 @@ The list is also shown in the application, on the Settings page (press F1).
 | Keys | Action | Works when |
 |---|---|---|
 | Ctrl+O | Choose a file (opens the operating system's file chooser) | Home page, start or Result screen |
-| Ctrl+S | Download all (ZIP) (opens the save dialog) | Home page, Result screen |
+| Ctrl+S | Save all (ZIP) (opens the save dialog) | Home page, Result screen |
 | Esc | Close the newest message; with no message, go back to the start screen, or stop reading a file | message: any page; back: Home page, Result screen; stop: Home page, Converting screen (every phase of it, as Cancel) |
 | Ctrl+1 / 2 / 3 | Go to Home / Customize / Settings | always |
 | F1 | Go to Settings (the shortcut list) | always |
@@ -159,7 +159,7 @@ file…" control, so it does nothing there.
   and Ctrl+2 took effect only after the conversion had finished. Typical logos
   convert in well under a second.
 - Arrow and paging keys do not scroll a page (Tab does, by moving the focus).
-- The drop-zone card shows no hover feedback; the navigation items and the download
+- The drop-zone card shows no hover feedback; the navigation items and the save
   buttons do.
 - Window-close shortcuts are not handled by the application; they depend on the
   window manager.
@@ -294,7 +294,7 @@ system's display scaling, see the user guide), a run in a real window, Windows o
   or 22. Text with no size set is iced's 16, the same as `BODY`. **Exempt:** the preview's mock-ups,
   which depict a browser tab and a phone's home screen.
 - **Targets**, both axes, measured on every screen at every matrix size in both languages:
-  **primary controls at least 44 px** ("Download all (ZIP)", "← Back", the three navigation items;
+  **primary controls at least 44 px** ("Save all (ZIP)", "← Back", the three navigation items;
   the "Choose file…" chip, which sits in the drop-zone card whose whole area is the control, is 44 px
   too), **every other control at least 32 px** (the Save buttons, "+ Add another size" and the text
   fields, "Reset to defaults", the preview toggle, the "Advanced settings" header, the options of the

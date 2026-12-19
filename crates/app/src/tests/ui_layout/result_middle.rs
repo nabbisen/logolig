@@ -1,5 +1,5 @@
 //! The Result screen's scrolling middle keeps room (RFC 034 J22, from the review note of RFC 026): with
-//! the header ("Back") and the footer ("Download all (ZIP)") fixed, and the bottom bar on a phone,
+//! the header ("Back") and the footer ("Save all (ZIP)") fixed, and the bottom bar on a phone,
 //! the area that scrolls the result cards is at least [`MIN_MIDDLE`] px high at every matrix size, in
 //! both languages, with 7 and 15 cards, the preview closed and open.
 

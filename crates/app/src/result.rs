@@ -7,11 +7,11 @@
 //!
 //! New model (v1.16+):
 //!   file dropped → auto-convert (in memory) → Result screen
-//!   → individual download or ZIP download
+//!   → save one file or save all as a ZIP
 //!
 //! On the Result screen each asset is shown as a card. The user can:
-//! - Click a per-card download button to save a single file via a dialog
-//! - Click "Download all (ZIP)" to bundle everything into a zip
+//! - Click a per-card "Save" button to save a single file via a dialog
+//! - Click "Save all (ZIP)" to bundle everything into a zip
 
 use logolig::{MessageKey, Rgba8};
 

@@ -255,7 +255,7 @@ The following are **not** emitted by default:
   advanced opt-in because manifests are project-shaped and users often
   already have one.
 
-## ZIP bundle ("Download all")
+## ZIP bundle ("Save all")
 
 The ZIP bundle contains the same relative layout as the library's disk export, including
 the `mono/` subdirectory when monochrome output is enabled (for example
@@ -266,7 +266,7 @@ overwrite entries; the exporter fails with an error instead of producing a
 colliding set.
 
 The archive is built in memory and written to the chosen path in one step, so a
-failed download never leaves a partial file behind. The single-file download
+failed save never leaves a partial file behind. The single-file save
 dialog still proposes the base name (`favicon-32.png`), also for files under
 `mono/`.
 

@@ -22,6 +22,18 @@ use crate::ui::cues;
 /// `the_cancel_button_is_as_high_as_the_slot_above_the_spinner` measures the button against it.
 pub(crate) const CANCEL_SLOT: f32 = 45.0;
 
+/// The name of the file the Converting screen shows under the spinner: the file **being loaded**
+/// (`source_path`, set when the load starts), not the source asset, which is still the previous
+/// file's until the new one has been read (RFC 049). `None` while no path is known.
+pub(crate) fn file_name_shown(state: &AppState) -> Option<String> {
+    let path = state.source_path.as_ref()?;
+    Some(
+        path.file_name()
+            .map(|name| name.to_string_lossy().into_owned())
+            .unwrap_or_else(|| path.to_string_lossy().into_owned()),
+    )
+}
+
 /// View for the Converting screen.
 pub fn view<'a>(state: &'a AppState) -> Element<'a, Message> {
     let t = &state.translator;
@@ -39,12 +51,8 @@ pub fn view<'a>(state: &'a AppState) -> Element<'a, Message> {
     // Sub-message: show the source file name so the user knows what is being converted.
     // Defensively handle the case where the file name is not yet available:
     // show only the "please wait" message.
-    let processing_subtext: Element<'a, Message> = if let Some(asset) = &state.source_asset {
-        let label = format!(
-            "{}: {}",
-            t.t(MessageKey::PreviewSourceLabel),
-            asset.display_name()
-        );
+    let processing_subtext: Element<'a, Message> = if let Some(name) = file_name_shown(state) {
+        let label = format!("{}: {}", t.t(MessageKey::PreviewSourceLabel), name);
         text(label).size(crate::ui::type_scale::BODY).into()
     } else {
         text(t.t(MessageKey::ImportingPleaseWait))

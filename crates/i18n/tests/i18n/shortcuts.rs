@@ -40,8 +40,8 @@ fn shortcut_texts_match_the_specification() {
         ),
         (
             MessageKey::ShortcutDownloadAll,
-            "Download all (ZIP)",
-            "すべてダウンロード（ZIP）",
+            "Save all (ZIP)",
+            "すべて保存（ZIP）",
         ),
         (
             MessageKey::ShortcutEscape,

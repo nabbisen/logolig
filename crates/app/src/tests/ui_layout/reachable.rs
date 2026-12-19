@@ -49,10 +49,7 @@ fn controls(combo: &Combo, state: &crate::app::AppState) -> Vec<(&'static str, S
         | Case::ResultPreview
         | Case::ResultPreviewChecker => {
             list.push(("Back", t.t(MessageKey::EditCancelButton)));
-            list.push((
-                "Download all (ZIP)",
-                t.t(MessageKey::ResultDownloadAllButton),
-            ));
+            list.push(("Save all (ZIP)", t.t(MessageKey::ResultDownloadAllButton)));
         }
         _ => {}
     }
@@ -79,8 +76,8 @@ pub(super) fn unreachable_controls() -> Vec<Finding> {
 }
 
 /// The main controls are reachable on the whole matrix: the navigation items, "Choose file…" on
-/// Home, and "Back" and "Download all (ZIP)" on every Result screen (7 and 16 cards, every size,
-/// both languages, both themes by the matrix's rules). Back and Download all are the fixed header
+/// Home, and "Back" and "Save all (ZIP)" on every Result screen (7 and 16 cards, every size,
+/// both languages, both themes by the matrix's rules). Back and Save all are the fixed header
 /// and footer of the Result screen (RFC 026), so they never depend on the height of the window.
 #[test]
 fn the_main_controls_are_reachable_everywhere() {

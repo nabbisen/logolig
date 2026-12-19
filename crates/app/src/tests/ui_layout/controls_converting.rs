@@ -63,3 +63,65 @@ fn the_cancel_button_is_as_high_as_the_slot_above_the_spinner() {
         }
     }
 }
+
+// ---------------------------------------------------------------------------------------------
+// The file name under the spinner (RFC 049): the file being loaded, never the one that was there.
+// ---------------------------------------------------------------------------------------------
+
+use super::support::probe_of;
+use std::path::PathBuf;
+
+const TINY_SVG: &[u8] = br#"<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8"/></svg>"#;
+
+/// The texts the Converting screen shows for `state`.
+fn texts(state: &crate::app::AppState) -> Vec<String> {
+    let size = Size::new(1280.0, 720.0);
+    let mut probe = probe_of(state, size);
+    probe.walk().into_iter().map(|item| item.text).collect()
+}
+
+fn source_line(state: &crate::app::AppState) -> Vec<String> {
+    texts(state)
+        .into_iter()
+        .filter(|text| text.starts_with("Source:"))
+        .collect()
+}
+
+/// A session that shows `first.svg` (the source asset is its file) and has begun to load `second`.
+fn loading_over(first: &str, second: &str) -> crate::app::AppState {
+    let asset = logolig::services::ingest::ingest_bytes(first, TINY_SVG.to_vec())
+        .expect("a tiny svg is an svg");
+    let mut state = crate::app::AppState {
+        screen: crate::app::Screen::Converting,
+        source_asset: Some(asset),
+        source_path: Some(PathBuf::from(second)),
+        ..crate::app::AppState::default()
+    };
+    state.translator = logolig_i18n::Translator::for_locale(Locale::En);
+    state
+}
+
+#[test]
+fn the_screen_names_the_file_being_loaded_not_the_one_that_was_there() {
+    let state = loading_over("/home/u/first.svg", "/home/u/second.svg");
+    assert_eq!(source_line(&state), vec!["Source: second.svg".to_string()]);
+}
+
+#[test]
+fn a_raster_file_in_its_in_process_phase_names_the_same_file() {
+    // The worker has answered for `new.png` (the source asset is now it) and the screen is still Converting.
+    let state = loading_over("/home/u/new.png", "/home/u/new.png");
+    assert_eq!(source_line(&state), vec!["Source: new.png".to_string()]);
+}
+
+#[test]
+fn with_no_source_path_the_please_wait_line_stays() {
+    let mut state = loading_over("/home/u/first.svg", "unused");
+    state.source_path = None;
+    let all = texts(&state);
+    assert!(all.iter().any(|text| text == "Please wait…"), "{all:?}");
+    assert!(
+        !all.iter().any(|text| text.starts_with("Source:")),
+        "no file is named when none is being loaded: {all:?}"
+    );
+}
