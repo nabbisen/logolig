@@ -41,7 +41,7 @@
   <screenshots>
     <screenshot type="default">
       <caption>The generated assets of a converted logo, each with a Save button</caption>
-      <image type="source">https://raw.githubusercontent.com/nabbisen/logolig/1.32.0/docs/assets/screenshot-01.png</image>
+      <image type="source">https://raw.githubusercontent.com/nabbisen/logolig/1.33.0/docs/assets/screenshot-01.png</image>
     </screenshot>
   </screenshots>
 
@@ -64,7 +64,7 @@
   </provides>
 
   <releases>
-    <release version="1.33.0" date="2026-12-19">
+    <release version="1.33.0" date="2026-12-20">
       <url type="details">https://github.com/nabbisen/logolig/blob/1.33.0/docs/release-notes/1.33.0.md</url>
       <description>
         <p>A drawing that is too complex can no longer take the whole machine down: SVG files are now converted in a separate process that the program stops, and you can cancel a conversion.</p>
