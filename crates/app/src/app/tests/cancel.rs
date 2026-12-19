@@ -207,3 +207,41 @@ fn the_button_and_escape_send_the_same_message() {
     assert_eq!(by_button.source_path, by_escape.source_path);
     assert_eq!(by_button.job_id, by_escape.job_id);
 }
+
+// ---- Escape is the keyboard's Cancel (job S3) ------------------------------------------------
+
+/// A raster file whose worker has answered: only this program's own preview and conversion run, and
+/// no worker is left (`load_stop` is empty). The button cancels in this phase, so Escape does too.
+fn raster_file_in_its_own_phase() -> AppState {
+    let mut state = loading("logo.png");
+    let _ = update(&mut state, finished(1, Ok(raster_outcome())));
+    assert_eq!(state.screen, Screen::Converting);
+    assert!(state.load_stop.is_none(), "no worker runs in this phase");
+    state
+}
+
+#[test]
+fn escape_cancels_in_the_phase_where_only_this_programs_own_conversion_runs() {
+    let mut by_button = raster_file_in_its_own_phase();
+    let mut by_escape = raster_file_in_its_own_phase();
+    let job = by_escape.job_id;
+    let _ = update(&mut by_button, Message::LoadCancelRequested);
+    let _ = press(&mut by_escape, Shortcut::EscapeOrBack);
+    assert_ne!(by_escape.screen, Screen::Converting, "Escape cancelled");
+    assert_eq!(by_button.screen, by_escape.screen);
+    assert_eq!(by_button.source_path, by_escape.source_path);
+    assert_eq!(by_escape.job_id, job + 1, "what is on its way is stale");
+    assert_nothing_said(&by_escape);
+}
+
+/// A toast is still dismissed first in that phase.
+#[test]
+fn escape_dismisses_a_toast_first_in_that_phase_too() {
+    let mut state = raster_file_in_its_own_phase();
+    toast::push_warning_toast(&mut state, "title", "body");
+    let _ = press(&mut state, Shortcut::EscapeOrBack);
+    assert!(state.toasts.is_empty());
+    assert_eq!(state.screen, Screen::Converting, "the toast went first");
+    let _ = press(&mut state, Shortcut::EscapeOrBack);
+    assert_ne!(state.screen, Screen::Converting);
+}

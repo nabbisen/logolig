@@ -155,7 +155,6 @@ fn escape_dismisses_a_toast_on_any_page_and_screen() {
 fn escape_without_a_toast_goes_back_only_from_the_home_result_screen() {
     for (page, screen) in [
         (NavPage::Home, Screen::Empty),
-        (NavPage::Home, Screen::Converting),
         (NavPage::Customize, Screen::Result),
         (NavPage::Settings, Screen::Result),
     ] {

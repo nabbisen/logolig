@@ -102,7 +102,8 @@ Flathub update (RFC 044, in [`rfcs/`](/rfcs/); an RFC moves between folders, so 
    release notes are in `docs/release-notes/X.Y.Z.md`.
 2. **The owner authorizes the release** (ROADMAP §6: every release is authorized separately).
 3. **The tag:** a signed, annotated tag `X.Y.Z` (no `v`) on that commit, pushed to `origin`. A tag push also starts the
-   non-blocking Windows package workflow (`.github/workflows/windows-package.yml`).
+   non-blocking Windows package workflow (`.github/workflows/windows-package.yml`), which also runs the SVG worker's pipe
+   test (`worker_process`) on the release build, the GUI-subsystem program that is packed.
 4. **The GitHub Release and crates.io:** the release is titled with the bare version, `X.Y.Z`, from the release notes
    (ROADMAP §5, item 5; the owner publishes, or authorizes the architect to). The crates are published in the order
    `logolig`, `logolig-i18n`, `logolig-app` (ROADMAP, release 1.29.0: the second depends on the first).

@@ -120,7 +120,7 @@ The list is also shown in the application, on the Settings page (press F1).
 |---|---|---|
 | Ctrl+O | Choose a file (opens the operating system's file chooser) | Home page, start or Result screen |
 | Ctrl+S | Download all (ZIP) (opens the save dialog) | Home page, Result screen |
-| Esc | Close the newest message; with no message, go back to the start screen, or stop reading a file | message: any page; back: Home page, Result screen; stop: Home page, Converting screen while a file is being read |
+| Esc | Close the newest message; with no message, go back to the start screen, or stop reading a file | message: any page; back: Home page, Result screen; stop: Home page, Converting screen (every phase of it, as Cancel) |
 | Ctrl+1 / 2 / 3 | Go to Home / Customize / Settings | always |
 | F1 | Go to Settings (the shortcut list) | always |
 
@@ -194,8 +194,9 @@ vision or color-blindness do not lose information. Each cue has one meaning:
 - Busy: the **Loader** icon before the message. The Converting screen also has a **Cancel** button
   under the file name, there from the first frame (RFC 046): a `snora::control` like Back (a Tab stop,
   the ring, the hand cursor; Enter, Space and a click send the one message), a secondary look, and
-  **Esc** does the same while a file is being read and no message is open (a message is closed first). It
-  stops the worker and puts back what was on screen, with no message.
+  **Esc** does the same on that screen, in every phase of it, when no message is open (a message is closed
+  first): Esc is the keyboard's Cancel, so the two are one rule. It stops the work and puts back what was on
+  screen, with no message.
 - Success: the **Check** icon on the Result headline.
 
 The marks are icons and drawn shapes from the bundled icon font, never text

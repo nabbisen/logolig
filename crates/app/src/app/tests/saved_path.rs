@@ -6,10 +6,13 @@
 
 use super::*;
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
+#[cfg(target_os = "linux")]
+use std::path::PathBuf;
 
 /// The runtime directory the handlers will read (`XDG_RUNTIME_DIR`), or the usual one when it is not
 /// set: a portal path built under it is a portal path in either branch of the check.
+#[cfg(target_os = "linux")]
 fn runtime_dir() -> PathBuf {
     std::env::var_os("XDG_RUNTIME_DIR")
         .filter(|d| !d.is_empty())

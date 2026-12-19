@@ -66,8 +66,10 @@ impl Program {
 /// so that the tests can tell each case from the others; the program does not read them. It shows
 /// the user a sentence by kind (RFC 046, S2 decision 4) and has no log to put them in (and is not to
 /// get one), so the compiler says so, and `expect` makes it say so loudly the day a use is added.
+/// The tests that read them run on Unix (they start stand-in programs), so a test build for another
+/// system has the same unread payloads as the program and says so in the same way.
 #[derive(Debug, Clone)]
-#[cfg_attr(not(test), expect(dead_code))]
+#[cfg_attr(not(all(test, unix)), expect(dead_code))]
 pub enum Failure {
     /// The time limit passed; the worker was killed.
     TooLong,

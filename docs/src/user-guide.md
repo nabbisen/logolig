@@ -28,6 +28,8 @@ Esc): it stops the work and brings back what you had on screen before. A drawing
 separate process that Logolig stops by itself after **30 seconds**, and, on Linux, when it holds more than
 **1 GiB** of memory; a drawing that asks for more says "This SVG is too complex to convert" and nothing
 else changes. **On Windows only the 30-second limit and Cancel apply**; there is no memory limit there yet.
+Options you change while a file is loading apply from the next file (the preview's resize algorithm is the
+exception: the preview follows it at once).
 
 ## Result: look, then save
 

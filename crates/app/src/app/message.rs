@@ -49,9 +49,11 @@ pub enum Message {
     LoadFinished(ResizeAlgorithm, crate::worker::Finished),
     /// RFC 046: the Cancel button of the Converting screen, or Escape there.
     LoadCancelRequested,
-    /// RFC 046: the worker that rebuilt the previews of an SVG ended. The algorithm it was asked
-    /// for travels along: the previews are only kept while it is still the chosen one.
-    PreviewRebuilt(ResizeAlgorithm, crate::worker::Finished),
+    /// RFC 046: the worker that rebuilt the previews of an SVG ended. The path of the file it was
+    /// asked about and the algorithm travel along: the previews are only kept while that file is
+    /// still the source and the algorithm still the chosen one (job S3: a late answer must not be
+    /// taken for the picture of a newer file).
+    PreviewRebuilt(std::path::PathBuf, ResizeAlgorithm, crate::worker::Finished),
 
     // Preview
     /// The preview of job `u64` is ready.

@@ -47,7 +47,7 @@ fn not_run() -> Complaint {
 }
 
 /// Stops a request that runs. Stopping one that has finished does nothing.
-fn stop(slot: &mut Option<Stop>) {
+pub(super) fn stop(slot: &mut Option<Stop>) {
     if let Some(running) = slot.take() {
         running.stop();
     }
@@ -220,6 +220,9 @@ pub(super) fn rebuild_preview(state: &mut AppState) -> Task<Message> {
             ..Work::default()
         },
     };
+    // The file this request is made for travels with it: its answer is that file's, whatever is
+    // the source when it arrives.
+    let path = asset.path.clone();
     stop(&mut state.rebuild_stop);
     let (stop, run) = launch(
         state.worker.program.clone(),
@@ -229,7 +232,7 @@ pub(super) fn rebuild_preview(state: &mut AppState) -> Task<Message> {
     );
     state.rebuild_stop = Some(stop);
     Task::perform(run, move |finished| {
-        Message::PreviewRebuilt(algorithm, finished)
+        Message::PreviewRebuilt(path, algorithm, finished)
     })
 }
 
@@ -238,8 +241,13 @@ pub(super) fn rebuild_preview(state: &mut AppState) -> Task<Message> {
 ///
 /// The stop of a rebuild that has ended is kept: stopping a finished request does nothing, and clearing
 /// it here could clear the stop of a newer rebuild started in between.
+///
+/// The previews are stamped with the path the request was made for, never with the current source's:
+/// `preview_built` compares that stamp with the source, so an answer made for an older file is
+/// dropped there (job S3). Nothing is said of a failure about a file that is no longer the source.
 pub(super) fn preview_rebuilt(
     state: &mut AppState,
+    path: PathBuf,
     algorithm: ResizeAlgorithm,
     finished: Finished,
 ) -> Task<Message> {
@@ -247,9 +255,7 @@ pub(super) fn preview_rebuilt(
     if matches!(result, Err(Failure::Cancelled)) || job != state.job_id {
         return Task::none();
     }
-    let Some(path) = state.source_asset.as_ref().map(|asset| asset.path.clone()) else {
-        return Task::none();
-    };
+    let for_the_source = state.source_asset.as_ref().map(|asset| &asset.path) == Some(&path);
     match result {
         Ok(Outcome {
             preview: Some(previews),
@@ -263,6 +269,7 @@ pub(super) fn preview_rebuilt(
             });
             update(state, Message::PreviewBuilt(job, cache))
         }
+        _ if !for_the_source => Task::none(),
         Ok(_) => input::preview_build_failed(state, job, not_run()),
         Err(failure) => match complaint_of(failure) {
             Some(complaint) => input::preview_build_failed(state, job, complaint),

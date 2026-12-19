@@ -80,6 +80,9 @@ pub(super) fn apply_ingested(
     ingested: logolig::Ingested,
 ) -> std::sync::Arc<logolig::SourceAsset> {
     let logolig::Ingested { asset, note } = ingested;
+    // A rebuild of the previews that is still running was made for the file that was the source
+    // until now: stop it, so its answer cannot be taken for this file's (RFC 046, job S3).
+    super::load::stop(&mut state.rebuild_stop);
     // RFC 010: decide before `asset` is moved into the state.
     let non_square = is_non_square(asset.intrinsic_size);
     // Arc the asset so it can be moved into an async task. SourceAsset is Clone (Arc<[u8]>-backed)

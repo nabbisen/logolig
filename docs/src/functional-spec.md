@@ -192,8 +192,8 @@ then replaces it.
 | Individual download | Save dialog → single file written |
 | Download all (ZIP) | Save dialog → zip bundle written |
 | ← Back (Result screen) | Result → Empty, with the last result kept for session history |
-| Cancel (Converting screen) or Esc there | Stops the worker that is reading the file and puts back what was on screen before (no message); with a message open, Esc closes it first |
-| Esc key | Closes the newest message; with none, Result → Empty (the same as ← Back), or, while a file is being read, stops it. Other keyboard shortcuts: §14 |
+| Cancel (Converting screen) or Esc there | Stops the work on the file (the worker, or the conversion that follows it) and puts back what was on screen before (no message); with a message open, Esc closes it first |
+| Esc key | Closes the newest message; with none, Result → Empty (the same as ← Back), or, on the Converting screen, stops the work (the same as Cancel). Other keyboard shortcuts: §14 |
 
 ZIP bundle entries are stamped with the moment the archive was made, in **UTC**, in two
 places: the ZIP's own time field (which has no time zone and a resolution of two seconds, and

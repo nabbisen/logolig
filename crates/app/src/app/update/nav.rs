@@ -59,10 +59,10 @@ pub(super) fn handle_shortcut(
             // Toasts are pushed in order, so the last one is the newest.
             Some(toast) => Message::DismissToast(toast.id),
             None if on_home && state.screen == Screen::Result => Message::EditCancelled,
-            // RFC 046: a load that runs is stopped, as by the button (and only when it is showing).
-            None if on_home && state.screen == Screen::Converting && state.load_stop.is_some() => {
-                Message::LoadCancelRequested
-            }
+            // RFC 046: Escape is the keyboard's Cancel, in every phase of the Converting screen (the
+            // worker's, and the one of this program's own conversion of a raster file), and only when
+            // that screen is showing.
+            None if on_home && state.screen == Screen::Converting => Message::LoadCancelRequested,
             None => return Task::none(),
         },
         Shortcut::Page(page) => Message::NavPageSelected(page),

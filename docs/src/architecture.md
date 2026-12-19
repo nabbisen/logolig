@@ -214,11 +214,14 @@ each part to the handler it always had, in this order: the file's state change (
 `SvgAnalyzed`, `PreviewBuilt`, `ConvertCompleted` (the result cards are made on the blocking pool
 by `task_queue::collect_task`, so the thumbnails are not decoded on the thread that draws the window).
 The rebuild of the previews of an SVG (a change of the resize algorithm, a reset of the plan) is one
-request on the bytes the program holds (`PreviewRebuilt`, with `AppState::rebuild_stop`).
+request on the bytes the program holds (`PreviewRebuilt`, with `AppState::rebuild_stop`). The message
+carries the path the request was made for, and the previews are stamped with it, so an answer that comes
+after another file became the source is dropped by `preview_built`; a file that is applied
+(`apply_ingested`, for both kinds) also stops a running rebuild.
 
 **At most two workers run at a time**: a load and a rebuild. A newer file stops the older load and
 a running rebuild (a kill; the job number also drops whatever answer was already on its way), a newer
-rebuild stops the older one. **Cancel** (the button of the Converting screen, or Esc there) stops the
+rebuild stops the older one. **Cancel** (the button of the Converting screen, or Esc there, in every phase of it) stops the
 load and puts back what a rejected file would put back (`ingest_return`), with no toast; where nothing
 can be put back it lands where `fail` would, with no error text. A request that ended without the work
 answering is told to the user by **kind**: "too complex" for a time limit, a memory limit and a death

@@ -9,10 +9,20 @@ use crate::worker::{Failure, Outcome};
 use logolig::ResizeAlgorithm;
 
 fn rebuilt(algorithm: ResizeAlgorithm, job: u64, result: Result<Outcome, Failure>) -> Message {
+    rebuilt_for("logo.svg", algorithm, job, result)
+}
+
+/// The answer of a rebuild that was made for the file `path`.
+fn rebuilt_for(
+    path: &str,
+    algorithm: ResizeAlgorithm,
+    job: u64,
+    result: Result<Outcome, Failure>,
+) -> Message {
     let Message::LoadFinished(_, done) = finished(job, result) else {
         unreachable!("`finished` builds a LoadFinished")
     };
-    Message::PreviewRebuilt(algorithm, done)
+    Message::PreviewRebuilt(PathBuf::from(path), algorithm, done)
 }
 
 fn outcome_with_previews() -> Outcome {
@@ -199,4 +209,37 @@ fn an_answer_without_previews_is_the_could_not_run_sentence() {
         super::support::only_toast_body(&state),
         state.translator.t(MessageKey::ToastSvgNotRunBody)
     );
+}
+
+/// An answer of a rebuild made for `logo.svg` that arrives when `newer.svg` is the source is not
+/// kept for `newer.svg` (RFC 046, job S3: the answer is stamped with the path of its request).
+#[test]
+fn a_rebuild_made_for_an_older_file_is_not_kept_for_the_newer_one() {
+    let mut state = state_with_svg_source();
+    let job = state.job_id;
+    let algorithm = state.export_plan.algorithm;
+    // The request was made while `logo.svg` was the source; now `newer.svg` is.
+    state.source_asset = Some(svg_asset("newer.svg"));
+    let _ = update(
+        &mut state,
+        rebuilt_for("logo.svg", algorithm, job, Ok(outcome_with_previews())),
+    );
+    assert!(
+        state.preview_cache.is_none(),
+        "the picture of logo.svg is not the picture of newer.svg"
+    );
+}
+
+/// The failure of such a rebuild is not told either: it was about a file that is no longer shown.
+#[test]
+fn the_failure_of_a_rebuild_made_for_an_older_file_is_not_told() {
+    let mut state = state_with_svg_source();
+    let job = state.job_id;
+    let algorithm = state.export_plan.algorithm;
+    state.source_asset = Some(svg_asset("newer.svg"));
+    let _ = update(
+        &mut state,
+        rebuilt_for("logo.svg", algorithm, job, Err(Failure::TooLong)),
+    );
+    assert!(state.toasts.is_empty(), "{:?}", state.toasts);
 }

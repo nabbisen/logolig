@@ -109,7 +109,7 @@ fn a_newer_rebuild_stops_the_older_one() {
     );
     let messages = running.join().expect("the task ended");
     assert!(
-        matches!(&messages[..], [Message::PreviewRebuilt(ResizeAlgorithm::Nearest, done)]
+        matches!(&messages[..], [Message::PreviewRebuilt(_, ResizeAlgorithm::Nearest, done)]
             if matches!(done.result, Err(crate::worker::Failure::Cancelled))),
         "{messages:?}"
     );
@@ -133,6 +133,86 @@ fn loading_a_file_stops_a_running_rebuild() {
     );
     assert!(state.rebuild_stop.is_none());
     let _ = running.join();
+}
+
+/// The race of RFC 046 job S3: file B loads while the source is still A; the user picks another
+/// algorithm and then the first again, so a rebuild for A (algorithm Y) is running when B's answer,
+/// made with Y, comes. The answer starts no rebuild, so it must stop the running one, and a late
+/// answer of that rebuild must not become B's previews.
+fn a_rebuild_runs_during_the_load_of(
+    b: &str,
+) -> (AppState, std::thread::JoinHandle<Vec<Message>>, u32) {
+    let mut state = with_stand_in(state_with_svg_source(), NEVER_ENDS, 60_000);
+    let _load = update(&mut state, Message::FileDropped(PathBuf::from(b)));
+    let _x = update(
+        &mut state,
+        Message::AlgorithmChanged(ResizeAlgorithm::Nearest),
+    );
+    let y = update(
+        &mut state,
+        Message::AlgorithmChanged(logolig::ExportPlan::default().algorithm),
+    );
+    let stop = state.rebuild_stop.clone().expect("a rebuild runs");
+    let running = in_the_background(y);
+    let pid = started(&stop);
+    (state, running, pid)
+}
+
+fn the_late_answer_for_a(state: &mut AppState) {
+    let job = state.job_id;
+    let late = Message::PreviewRebuilt(
+        PathBuf::from("logo.svg"),
+        logolig::ExportPlan::default().algorithm,
+        crate::worker::Finished {
+            job,
+            result: Ok(crate::worker::Outcome {
+                kind: logolig::SourceKind::Svg,
+                ingested: None,
+                analysis: None,
+                preview: Some(Ok(super::support::previews(0xff))),
+                conversion: None,
+            }),
+        },
+    );
+    let _ = update(state, late);
+}
+
+#[test]
+fn the_answer_for_an_svg_stops_a_running_rebuild_of_the_older_file() {
+    let (mut state, running, pid) = a_rebuild_runs_during_the_load_of("b.svg");
+    let job = state.job_id;
+    let _cards = update(
+        &mut state,
+        super::support::finished(job, Ok(super::support::svg_outcome("b.svg"))),
+    );
+    assert!(
+        gone_within(pid, Duration::from_secs(3)),
+        "the rebuild for A is gone"
+    );
+    assert!(state.rebuild_stop.is_none(), "and its slot is empty");
+    let _ = running.join();
+    the_late_answer_for_a(&mut state);
+    let cache = state.preview_cache.as_ref().expect("B's own previews");
+    assert_eq!(cache.source_path, std::path::Path::new("b.svg"));
+    assert_eq!(cache.icon_120.pixels[3], 0x80, "B's picture, not A's");
+}
+
+#[test]
+fn the_answer_for_a_raster_file_stops_a_running_rebuild_of_the_older_file() {
+    let (mut state, running, pid) = a_rebuild_runs_during_the_load_of("b.png");
+    let job = state.job_id;
+    let _tasks = update(
+        &mut state,
+        super::support::finished(job, Ok(super::support::raster_outcome())),
+    );
+    assert!(
+        gone_within(pid, Duration::from_secs(3)),
+        "the rebuild for A is gone"
+    );
+    assert!(state.rebuild_stop.is_none(), "and its slot is empty");
+    let _ = running.join();
+    the_late_answer_for_a(&mut state);
+    assert!(state.preview_cache.is_none(), "A's picture is not B's");
 }
 
 /// A worker is never left behind by a request that was stopped before it started: nothing starts.

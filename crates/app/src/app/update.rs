@@ -77,8 +77,8 @@ pub(super) fn update(state: &mut AppState, message: Message) -> Task<Message> {
             load::load_finished(state, algorithm, finished)
         }
         Message::LoadCancelRequested => load::load_cancel_requested(state),
-        Message::PreviewRebuilt(algorithm, finished) => {
-            load::preview_rebuilt(state, algorithm, finished)
+        Message::PreviewRebuilt(path, algorithm, finished) => {
+            load::preview_rebuilt(state, path, algorithm, finished)
         }
         Message::SvgAnalyzed(job, path, report) => input::svg_analyzed(state, job, path, report),
         Message::IngestCompleted(job, Err(err)) => input::ingest_failed(state, job, err),
