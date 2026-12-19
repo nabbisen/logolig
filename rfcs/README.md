@@ -70,6 +70,7 @@ recommendation; the owner authorizes the plan.
 | [044](./accepted/044-flathub-update-from-a-tag.md) | Updating Flathub from a release tag: prepared and checked by scripts, committed by the owner | P2 |
 | [047](./accepted/047-snora-0-72-upgrade.md) | Upgrade snora 0.69 → 0.72 (the toast bookkeeping goes, expiry moves into snora; evidence first) | P2 |
 | [046](./accepted/046-svg-work-in-a-stoppable-process.md) | SVG work in a process that can be stopped (the one complete bound on its time and memory; 1.33.0) | P1 |
+| [049](./accepted/049-save-not-download-offline-wording.md) | "Save", not "Download": the wording and the icon of an offline application (and the Converting screen's file name; 1.33.0) | P1 |
 ### Proposed (`proposed/`)
 
 | # | Title | Priority |
