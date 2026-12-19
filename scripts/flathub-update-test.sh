@@ -7,7 +7,10 @@
 # and make no commit. Exit 0 only when every case behaves.
 set -u
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-WORK=$(mktemp -d); trap 'rm -rf "$WORK"' EXIT
+WORK=$(mktemp -d)
+# A cache directory OUTSIDE the temporary area, for the --build cases (the real sandboxed lint does not see /tmp but does see the home); removed at the end.
+mkdir -p "${HOME:?}/.cache"; CACHE=$(mktemp -d "$HOME/.cache/flathub-update-test.XXXXXX")
+trap 'rm -rf "$WORK" "$CACHE"' EXIT
 BAD=0
 # Make git independent of the machine: no global or system config, an identity, no signing, a fixed branch name.
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null GIT_CONFIG_NOSYSTEM=1
@@ -175,13 +178,16 @@ cat > "$STUBS/flatpak-builder-lint" <<'SH'
 #!/bin/sh
 echo "stub lint: $*" >> "$STUB_LOG"
 if [ "$1" = manifest ]; then exit "${STUB_MANIFEST_RC:-0}"; fi
+# STUB_HIDDEN: a directory this "sandbox" does not see (the real Flatpak Builder sandbox does not see the host's /tmp): the repository under it cannot be opened
+if [ "$1" = repo ] && [ -n "${STUB_HIDDEN:-}" ]; then case "$2" in "$STUB_HIDDEN"/*)
+  printf 'Traceback (most recent call last):\n  File "ostree.py", line 18, in open_ostree_repo\nFileNotFoundError: Could not find repo directory: %s\n' "$2"; exit 1 ;; esac; fi
 if [ -n "$STUB_REPO_OUT" ]; then printf '%s\n' "$STUB_REPO_OUT"; else echo '{"message": "ok"}'; fi; exit "${STUB_REPO_RC:-0}"
 SH
 chmod +x "$STUBS/flatpak-builder" "$STUBS/flatpak-builder-lint"
 KNOWN='{"errors": ["appstream-external-screenshot-url", "appstream-screenshots-not-mirrored-in-ostree"], "info": []}'
 build() {   # build ENV... : the success path with --build and the stubs, extra environment as arguments
   local c; c=$(checkout)
-  ( cd "$P" && env STUB_LOG="$WORK/stub.log" PATH="$STUBS:$PATH" LOGOLIG_TEST_MARKER="$MARK" LOGOLIG_FLATHUB_TEST="$GEN" "$@" bash scripts/flathub-update.sh 1.2.3 "$c" --build ) > "$OUT" 2>&1
+  ( cd "$P" && env XDG_CACHE_HOME="$CACHE" STUB_LOG="$WORK/stub.log" PATH="$STUBS:$PATH" LOGOLIG_TEST_MARKER="$MARK" LOGOLIG_FLATHUB_TEST="$GEN" "$@" bash scripts/flathub-update.sh 1.2.3 "$c" --build ) > "$OUT" 2>&1
 }
 build; ok $? "--build: the build and both lints pass"
 if grep -q 'build and lint: ok' "$OUT" && grep -q -- '--force-clean' "$WORK/stub.log" && ! grep -q -- '--install$\|--install ' "$WORK/stub.log"; then echo "ok   --build: flatpak-builder is forced clean and does not install into the user's Flatpak"; else echo "FAIL --build did not run as expected:"; cat "$WORK/stub.log"; BAD=$((BAD + 1)); fi
@@ -191,6 +197,16 @@ build STUB_REPO_RC=1 'STUB_REPO_OUT={"errors": ["appstream-external-screenshot-u
 build STUB_REPO_RC=1 'STUB_REPO_OUT=not json at all'; fail $? "--build: a lint output that is not JSON fails" "is not the expected JSON"
 build STUB_MANIFEST_RC=1; fail $? "--build: a manifest lint failure fails" "flatpak-builder-lint reported problems"
 build STUB_BUILD_RC=1; fail $? "--build: a failed build fails" "the build failed"
+# the sandboxed lint (RFC 044 P2): the repository must be where the sandbox can read it
+HIDDEN=$(dirname "$WORK")
+case "$CACHE/" in "$HIDDEN"/*) echo "FAIL the test's cache directory $CACHE is inside the hidden area $HIDDEN: the cases below prove nothing"; BAD=$((BAD + 1)) ;; esac
+build "STUB_HIDDEN=$HIDDEN"; ok $? "--build, sandboxed lint that does not see $HIDDEN: the repository is where it can be read"
+if grep -q -- "--repo=$CACHE/" "$WORK/stub.log"; then echo "ok   --build: the repository is made under the cache directory, not under the temporary one"; else echo "FAIL --build: the repository is not under $CACHE: $(cat "$WORK/stub.log")"; BAD=$((BAD + 1)); fi
+if [ -z "$(ls -A "$CACHE")" ]; then echo "ok   --build: nothing is left in the cache directory"; else echo "FAIL --build left files in the cache directory: $(ls -A "$CACHE")"; BAD=$((BAD + 1)); fi
+mkdir "$WORK/cache-hidden"
+build "STUB_HIDDEN=$HIDDEN" "XDG_CACHE_HOME=$WORK/cache-hidden"; fail $? "--build: a lint that cannot read its repository says so" "the lint could not read its repository (a sandbox that does not see"
+if [ -z "$(ls -A "$WORK/cache-hidden")" ]; then echo "ok   --build: ... and the repository directory is removed even then"; else echo "FAIL --build left files in a cache directory: $(ls -A "$WORK/cache-hidden")"; BAD=$((BAD + 1)); fi
+build; ok $? "--build: the plain (host) lint still passes with the repository in the cache directory"
 
 # --- 6 the scripts never do what they must not -------------------------------------------------------------------------
 # Code lines only (comments removed): no git add/commit/push/stash/reset/checkout in the checkout, no gh, no eval, no curl | sh, no token.

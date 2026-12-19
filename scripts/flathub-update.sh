@@ -5,7 +5,8 @@
 #   scripts/flathub-update.sh <tag> <flathub-checkout> [--build]
 #     <tag>              the release tag, X.Y.Z (no "v"), annotated, pushed to origin
 #     <flathub-checkout> a clean git clone of https://github.com/flathub/io.github.nabbisen.Logolig on `master`
-#     --build            afterwards: flatpak-builder (forced clean, in the scratch directory) and flatpak-builder-lint
+#     --build            afterwards: flatpak-builder (forced clean; its repository is under $XDG_CACHE_HOME or ~/.cache, so that the
+#                        lint in the Flatpak Builder's sandbox, which does not see /tmp, can read it; removed at the end) and flatpak-builder-lint
 #
 # What it does, in this order, stopping at the first failure with a plain message:
 #   1. the tag: looks like X.Y.Z; exists here; is an annotated tag; is on origin with the same commit; the MetaInfo
@@ -123,7 +124,8 @@ OLD_COMMIT=$(sed -n "$((URL_LINE + 2))p" "$M" | sed -E 's/^[[:space:]]+commit:[[
 
 # 4. The generator ---------------------------------------------------------------------------------------------------
 SCRATCH=$(mktemp -d "${TMPDIR:-/tmp}/flathub-update.XXXXXX")
-trap 'rm -rf "$SCRATCH"' EXIT
+REPO_DIR=""   # --build only: the OSTree repository, under the cache directory (see "--build" below); the trap removes it too
+trap 'rm -rf "$SCRATCH" ${REPO_DIR:+"$REPO_DIR"}' EXIT
 mkdir "$SCRATCH/gen" "$SCRATCH/work" "$SCRATCH/cache"
 if [ -n "${LOGOLIG_FLATHUB_TEST:-}" ]; then
   gen_url="file://$LOGOLIG_FLATHUB_TEST/generator.py"
@@ -171,16 +173,21 @@ echo "Nothing was staged or committed. Read the diff (git -C '$CHECKOUT' diff $M
 echo
 echo "== build =="
 command -v flatpak-builder >/dev/null || die "flatpak-builder is not installed: the build was not run"
-# No --install: the build goes to a repository in the scratch directory, not into your Flatpak installation.
+# No --install: the build goes to a repository of its own, not into your Flatpak installation. The repository is NOT in the
+# scratch directory (which is under ${TMPDIR:-/tmp}): the lint may run in the Flatpak Builder's sandbox (below), which sees the
+# home but not the host's /tmp ("Could not find repo directory"). It is made under the cache directory, which the trap removes.
+mkdir -p "${XDG_CACHE_HOME:-${HOME:?}/.cache}" || die "could not make the cache directory for the repository"
+REPO_DIR=$(mktemp -d "${XDG_CACHE_HOME:-$HOME/.cache}/flathub-update.XXXXXX") || die "could not make a repository directory under the cache directory"
+REPO="$REPO_DIR/repo"
 ( cd "$SCRATCH" && flatpak-builder --user --install-deps-from=flathub --force-clean --state-dir="$SCRATCH/state" \
-    --repo="$SCRATCH/repo" "$SCRATCH/build" "$M" ) || die "the build failed (its output is above)"
+    --repo="$REPO" "$SCRATCH/build" "$M" ) || die "the build failed (its output is above)"
 echo "== lint =="
 if command -v flatpak-builder-lint >/dev/null; then
   LINT=(flatpak-builder-lint)
 elif command -v flatpak >/dev/null && flatpak info org.flatpak.Builder >/dev/null 2>&1; then
   LINT=(flatpak run --command=flatpak-builder-lint org.flatpak.Builder)
 else
-  echo "flatpak-builder-lint is not available here; the repository is deleted with the scratch directory, so run the build and then:"
+  echo "flatpak-builder-lint is not available here; the repository is deleted with the scratch files, so run the build and then:"
   echo "  flatpak run --command=flatpak-builder-lint org.flatpak.Builder manifest '$M'"
   echo "  flatpak run --command=flatpak-builder-lint org.flatpak.Builder repo <the repository of your build>"
   exit 0
@@ -188,9 +195,12 @@ fi
 rc=0
 "${LINT[@]}" manifest "$M" || rc=1
 repo_rc=0
-repo_out=$("${LINT[@]}" repo "$SCRATCH/repo" 2>&1) || repo_rc=$?
+repo_out=$("${LINT[@]}" repo "$REPO" 2>&1) || repo_rc=$?
 echo "$repo_out"
-if [ "$repo_rc" != 0 ]; then
+if [ "$repo_rc" != 0 ] && grep -q 'Could not find repo directory' <<<"$repo_out"; then
+  rc=1
+  echo "flathub-update: the lint could not read its repository (a sandbox that does not see $REPO); give it a cache directory the sandbox sees, e.g. XDG_CACHE_HOME under your home" >&2
+elif [ "$repo_rc" != 0 ]; then
   # A local build always shows two findings about screenshots (Flathub's own build mirrors them; the unchanged manifest
   # at 1.30.0 shows the same two): they are named and set aside, and any other error still fails.
   other=$(python3 -I -c '
