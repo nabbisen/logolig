@@ -185,9 +185,10 @@ if [ -n "$STUB_REPO_OUT" ]; then printf '%s\n' "$STUB_REPO_OUT"; else echo '{"me
 SH
 chmod +x "$STUBS/flatpak-builder" "$STUBS/flatpak-builder-lint"
 KNOWN='{"errors": ["appstream-external-screenshot-url", "appstream-screenshots-not-mirrored-in-ostree"], "info": []}'
+EXTRA=()    # more arguments for the script in build(), e.g. --patch FILE
 build() {   # build ENV... : the success path with --build and the stubs, extra environment as arguments
   local c; c=$(checkout)
-  ( cd "$P" && env XDG_CACHE_HOME="$CACHE" STUB_LOG="$WORK/stub.log" PATH="$STUBS:$PATH" LOGOLIG_TEST_MARKER="$MARK" LOGOLIG_FLATHUB_TEST="$GEN" "$@" bash scripts/flathub-update.sh 1.2.3 "$c" --build ) > "$OUT" 2>&1
+  ( cd "$P" && env XDG_CACHE_HOME="$CACHE" STUB_LOG="$WORK/stub.log" PATH="$STUBS:$PATH" LOGOLIG_TEST_MARKER="$MARK" LOGOLIG_FLATHUB_TEST="$GEN" "$@" bash scripts/flathub-update.sh 1.2.3 "$c" --build "${EXTRA[@]}" ) > "$OUT" 2>&1
 }
 build; ok $? "--build: the build and both lints pass"
 if grep -q 'build and lint: ok' "$OUT" && grep -q -- '--force-clean' "$WORK/stub.log" && ! grep -q -- '--install$\|--install ' "$WORK/stub.log"; then echo "ok   --build: flatpak-builder is forced clean and does not install into the user's Flatpak"; else echo "FAIL --build did not run as expected:"; cat "$WORK/stub.log"; BAD=$((BAD + 1)); fi
@@ -207,6 +208,42 @@ mkdir "$WORK/cache-hidden"
 build "STUB_HIDDEN=$HIDDEN" "XDG_CACHE_HOME=$WORK/cache-hidden"; fail $? "--build: a lint that cannot read its repository says so" "the lint could not read its repository (a sandbox that does not see"
 if [ -z "$(ls -A "$WORK/cache-hidden")" ]; then echo "ok   --build: ... and the repository directory is removed even then"; else echo "FAIL --build left files in a cache directory: $(ls -A "$WORK/cache-hidden")"; BAD=$((BAD + 1)); fi
 build; ok $? "--build: the plain (host) lint still passes with the repository in the cache directory"
+
+# --- 5c --patch FILE (RFC 050, job W1): the patch and the report that CI hands to the owner ----------------------------------
+PT=$WORK/patches; mkdir "$PT" "$PT/f1" "$PT/f2"
+nofile() { if [ ! -e "$1" ]; then echo "ok   $2"; else echo "FAIL $2: $1 exists"; BAD=$((BAD + 1)); fi; }
+has() { if grep -qF -- "$2" "$1"; then echo "ok   $3"; else echo "FAIL $3 (no '$2' in $1):"; sed 's/^/       /' "$1" 2>/dev/null; BAD=$((BAD + 1)); fi; }
+Cp=$(checkout); runs "$P" 1.2.3 "$Cp" --patch "$PT/u.patch"; ok $? "--patch: the success case writes a patch and a report"
+if [ -s "$PT/u.patch" ]; then echo "ok   --patch: the patch file is not empty"; else echo "FAIL --patch: no patch file"; BAD=$((BAD + 1)); fi
+want_commit=$(git -C "$P" rev-parse '1.2.3^{commit}')
+has "$PT/report.txt" "tag: 1.2.2 -> 1.2.3" "--patch: the report names the old and the new tag"
+has "$PT/report.txt" "commit: $COMMIT40 -> $want_commit" "--patch: the report names the old and the new commit"
+has "$PT/report.txt" "patch sha256: $(sha256sum "$PT/u.patch" | cut -d' ' -f1)" "--patch: the report holds the patch's sha256"
+has "$PT/report.txt" "build and lint: not run" "--patch: the report says the build was not run (no --build)"
+has "$PT/report.txt" "flathub base: $(git -C "$Cp" rev-parse HEAD)" "--patch: the report names the Flathub commit the patch applies to"
+files=$(grep '^diff --git' "$PT/u.patch" | sort | tr '\n' '|')
+if [ "$files" = "diff --git a/cargo-sources.json b/cargo-sources.json|diff --git a/io.github.nabbisen.Logolig.yml b/io.github.nabbisen.Logolig.yml|" ]; then echo "ok   --patch: the patch touches the manifest and cargo-sources.json only"; else echo "FAIL --patch: files in the patch: $files"; BAD=$((BAD + 1)); fi
+# the patch applies to a fresh checkout and gives the same two files as the script's own run
+Cq=$(checkout); if git -C "$Cq" apply "$PT/u.patch" && cmp -s "$Cq/io.github.nabbisen.Logolig.yml" "$Cp/io.github.nabbisen.Logolig.yml" && cmp -s "$Cq/cargo-sources.json" "$Cp/cargo-sources.json"; then echo "ok   --patch: git apply on a fresh checkout gives exactly the files the script wrote"; else echo "FAIL --patch: the patch does not reproduce the update"; BAD=$((BAD + 1)); fi
+# nothing is staged or committed by it
+if [ -z "$(git -C "$Cp" diff --cached --name-only)" ] && [ "$(git -C "$Cp" rev-list --count HEAD)" = 1 ]; then echo "ok   --patch: nothing staged, nothing committed"; else echo "FAIL --patch staged or committed"; BAD=$((BAD + 1)); fi
+Cq=$(checkout); runs "$P" 1.2.3 "$Cq" --patch "$PT/u.patch"; fail $? "--patch: an existing file is not overwritten" "already exists"
+Cq=$(checkout); runs "$P" 1.2.3 "$Cq" --patch "$WORK/no-such-dir/x.patch"; fail $? "--patch: a directory that does not exist" "the directory of the patch file does not exist"
+rm -f "$MARK"; Cq=$(checkout); runs "$P" 1.2.3 "$Cq" --patch "$WORK/no-such-dir/x.patch"; nothing_written "$Cq" "--patch: a refused run leaves the checkout alone and runs no generator"
+Cq=$(checkout); runs "$P" 1.2.3 "$Cq" --patch; fail $? "--patch without a file is a usage error" "usage:"
+Cq=$(checkout); runs "$P" 1.2.3 "$Cq" --bogus; fail $? "an unknown option is a usage error" "usage:"
+Cq=$(checkout); runs "$P" 9.9.9 "$Cq" --patch "$PT/f1/x.patch"; fail $? "--patch: a failing run (bad tag) ..." "does not exist"; nofile "$PT/f1/x.patch" "--patch: ... writes no patch"
+C2=$(checkout); echo x >> "$C2/cargo-sources.json"; runs "$P" 1.2.3 "$C2" --patch "$PT/f2/x.patch"; fail $? "--patch: a failing run (dirty checkout) ..." "is not clean"; nofile "$PT/f2/x.patch" "--patch: ... writes no patch"
+rm -rf "$PT/report.txt"
+EXTRA=(--patch "$PT/b.patch"); build; ok $? "--patch with --build: passes with the stand-ins"
+has "$PT/report.txt" "build and lint: ok" "--patch with --build: the report says the build and lint passed"
+if [ -s "$PT/b.patch" ]; then echo "ok   --patch with --build: the patch is written"; else echo "FAIL --patch with --build: no patch"; BAD=$((BAD + 1)); fi
+rm -f "$PT/b.patch" "$PT/report.txt"
+build STUB_BUILD_RC=1; fail $? "--patch with --build: a failed build ..." "the build failed"; nofile "$PT/b.patch" "--patch: ... leaves no patch (a patch of an unbuilt update is not handed out)"
+build STUB_REPO_RC=1 'STUB_REPO_OUT={"errors": ["some-other-error"]}'; fail $? "--patch with --build: a lint error ..." "some-other-error"; nofile "$PT/b.patch" "--patch: ... leaves no patch"
+build STUB_MANIFEST_RC=1; fail $? "--patch with --build: a manifest lint failure ..." "reported problems"; nofile "$PT/b.patch" "--patch: ... leaves no patch"
+nofile "$PT/report.txt" "--patch: ... and no report"
+EXTRA=()
 
 # --- 6 the scripts never do what they must not -------------------------------------------------------------------------
 # Code lines only (comments removed): no git add/commit/push/stash/reset/checkout in the checkout, no gh, no eval, no curl | sh, no token.

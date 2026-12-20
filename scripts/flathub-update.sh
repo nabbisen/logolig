@@ -53,21 +53,35 @@ FLATHUB_ORIGIN_RE='^(https://github\.com/|git@github\.com:|ssh://git@github\.com
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 die() { echo "flathub-update: $1" >&2; exit 1; }
-usage() { echo "usage: $0 <tag> <flathub-checkout> [--build]" >&2; exit 2; }
+usage() { echo "usage: $0 <tag> <flathub-checkout> [--build] [--patch <file>]" >&2; exit 2; }
 
-[ $# -ge 2 ] && [ $# -le 3 ] || usage
+[ $# -ge 2 ] || usage
 TAG=$1
 CHECKOUT=$2
+shift 2
 BUILD=no
-if [ $# -eq 3 ]; then
-  [ "$3" = --build ] || usage
-  BUILD=yes
-fi
+PATCH=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --build) BUILD=yes; shift ;;
+    --patch) [ $# -ge 2 ] || usage; PATCH=$2; shift 2 ;;
+    *) usage ;;
+  esac
+done
 
 # A set test variable replaces the pinned generator and its hash: say so, loudly, before anything else (the owner's
 # own shell is the only way it can be set, but a tool that checks a download must not be quietly told not to).
 if [ -n "${LOGOLIG_FLATHUB_TEST:-}" ]; then
   echo "WARNING: LOGOLIG_FLATHUB_TEST is set: the stand-in generator is used, not the pinned one" >&2
+fi
+
+# --patch: refused before anything is read or written if its place is not usable (RFC 050)
+if [ -n "$PATCH" ]; then
+  [ -d "$(dirname "$PATCH")" ] || die "the directory of the patch file does not exist: $(dirname "$PATCH")"
+  PATCH="$(cd "$(dirname "$PATCH")" && pwd)/$(basename "$PATCH")"
+  REPORT="$(dirname "$PATCH")/report.txt"
+  [ ! -e "$PATCH" ] || die "the patch file $PATCH already exists (it is not overwritten)"
+  [ ! -e "$REPORT" ] || die "the report file $REPORT already exists (it is not overwritten)"
 fi
 
 # 1. The tag ---------------------------------------------------------------------------------------------------------
@@ -85,8 +99,10 @@ META=$(git -C "$ROOT" show "$TAG:$METAINFO" 2>/dev/null || true)   # captured: `
 grep -Eq "$RELEASE_RE" <<<"$META" || die "the MetaInfo at the tag ($METAINFO) has no <release version=\"$TAG\": the release procedure puts it there before the tag"
 git -C "$ROOT" cat-file -e "$TAG:Cargo.lock" 2>/dev/null || die "the tag $TAG has no Cargo.lock"
 echo "tag $TAG -> $TAG_COMMIT (annotated, on origin, MetaInfo has the release)"
+SIG_STATE="not verified here"
 if VERIFY=$(git -C "$ROOT" tag -v "$TAG" 2>&1); then
   echo "signature: verified"
+  SIG_STATE=verified
 elif grep -q 'BAD signature' <<<"$VERIFY"; then
   die "the signature of the tag $TAG is BAD: $(grep 'BAD signature' <<<"$VERIFY" | head -1)"
 else
@@ -159,6 +175,26 @@ sed -E -e "$((URL_LINE + 1))s/^([[:space:]]+tag:[[:space:]]+)[0-9.]+([[:space:]]
 cat "$SCRATCH/manifest.new" > "$M"
 cat "$SCRATCH/work/cargo-sources.json" > "$CHECKOUT/$SOURCES"
 
+# finish STATE: with --patch, the patch (git diff of the checkout) and report.txt next to it; STATE is what the build part found
+finish() {
+  [ -n "$PATCH" ] || return 0
+  git -C "$CHECKOUT" diff --no-color --no-ext-diff > "$PATCH" || die "could not write the patch $PATCH"
+  [ -s "$PATCH" ] || { rm -f "$PATCH"; die "the update changes nothing in the checkout: no patch was written"; }
+  {
+    echo "Flathub update prepared by scripts/flathub-update.sh (RFC 050); facts only, no text for Flathub"
+    echo "tag: $OLD_TAG -> $TAG"
+    echo "commit: $OLD_COMMIT -> $NEW_COMMIT"
+    echo "tag signature: $SIG_STATE"
+    echo "flathub base: $(git -C "$CHECKOUT" rev-parse HEAD)"
+    if [ -n "${LOGOLIG_FLATHUB_TEST:-}" ]; then echo "generator: a stand-in (test)"; else echo "generator: flatpak-builder-tools $GEN_COMMIT, sha256 $have_sha"; fi
+    echo "$SOURCES sha256: $(sha256sum "$CHECKOUT/$SOURCES" | cut -d' ' -f1)"
+    echo "build and lint: $1"
+    echo "patch sha256: $(sha256sum "$PATCH" | cut -d' ' -f1)"
+  } > "$REPORT"
+  echo "patch:  $PATCH"
+  echo "report: $REPORT"
+}
+
 # 6. What changed ----------------------------------------------------------------------------------------------------
 echo
 echo "tag:    $OLD_TAG -> $TAG"
@@ -169,7 +205,7 @@ echo
 echo "Nothing was staged or committed. Read the diff (git -C '$CHECKOUT' diff $MANIFEST), then commit and push or open the pull request yourself."
 
 # --build: flatpak-builder in the scratch directory, then the lint --------------------------------------------------
-[ "$BUILD" = yes ] || exit 0
+if [ "$BUILD" != yes ]; then finish "not run"; exit 0; fi
 echo
 echo "== build =="
 command -v flatpak-builder >/dev/null || die "flatpak-builder is not installed: the build was not run"
@@ -190,6 +226,7 @@ else
   echo "flatpak-builder-lint is not available here; the repository is deleted with the scratch files, so run the build and then:"
   echo "  flatpak run --command=flatpak-builder-lint org.flatpak.Builder manifest '$M'"
   echo "  flatpak run --command=flatpak-builder-lint org.flatpak.Builder repo <the repository of your build>"
+  finish "the build passed; the lint is not available here"
   exit 0
 fi
 rc=0
@@ -217,3 +254,4 @@ print("\n".join(e for e in json.load(sys.stdin).get("errors", []) if e not in kn
 fi
 [ "$rc" = 0 ] || die "flatpak-builder-lint reported problems (its output is above)"
 echo "build and lint: ok"
+finish ok
