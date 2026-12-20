@@ -225,6 +225,10 @@ files=$(grep '^diff --git' "$PT/u.patch" | sort | tr '\n' '|')
 if [ "$files" = "diff --git a/cargo-sources.json b/cargo-sources.json|diff --git a/io.github.nabbisen.Logolig.yml b/io.github.nabbisen.Logolig.yml|" ]; then echo "ok   --patch: the patch touches the manifest and cargo-sources.json only"; else echo "FAIL --patch: files in the patch: $files"; BAD=$((BAD + 1)); fi
 # the patch applies to a fresh checkout and gives the same two files as the script's own run
 Cq=$(checkout); if git -C "$Cq" apply "$PT/u.patch" && cmp -s "$Cq/io.github.nabbisen.Logolig.yml" "$Cp/io.github.nabbisen.Logolig.yml" && cmp -s "$Cq/cargo-sources.json" "$Cp/cargo-sources.json"; then echo "ok   --patch: git apply on a fresh checkout gives exactly the files the script wrote"; else echo "FAIL --patch: the patch does not reproduce the update"; BAD=$((BAD + 1)); fi
+# an update that the checkout already holds (the Flathub repository merged it before the run): no patch, and the message says why
+Cr=$(checkout); git -C "$Cr" apply "$PT/u.patch" && git -C "$Cr" commit -q -am "update 1.2.3"; mkdir "$PT/r"
+runs "$P" 1.2.3 "$Cr" --patch "$PT/r/x.patch"; fail $? "--patch: an update the checkout already holds is not turned into an empty patch" "the Flathub repository may already hold the tag 1.2.3"
+nofile "$PT/r/x.patch" "--patch: ... no patch file"; nofile "$PT/r/report.txt" "--patch: ... no report"
 # nothing is staged or committed by it
 if [ -z "$(git -C "$Cp" diff --cached --name-only)" ] && [ "$(git -C "$Cp" rev-list --count HEAD)" = 1 ]; then echo "ok   --patch: nothing staged, nothing committed"; else echo "FAIL --patch staged or committed"; BAD=$((BAD + 1)); fi
 Cq=$(checkout); runs "$P" 1.2.3 "$Cq" --patch "$PT/u.patch"; fail $? "--patch: an existing file is not overwritten" "already exists"

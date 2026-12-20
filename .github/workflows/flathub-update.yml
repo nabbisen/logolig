@@ -20,6 +20,11 @@ on:
         description: 'The release tag, X.Y.Z (annotated, pushed), e.g. 1.33.0'
         required: true
         type: string
+      flathub_base:
+        description: 'Optional: a Flathub commit or branch to start from instead of the current master (to prepare an update again after it was merged, or to compare with an older state). Empty: master.'
+        required: false
+        default: ''
+        type: string
 
 # Least privilege: the job only reads the repository.
 permissions:
@@ -32,6 +37,7 @@ jobs:
     env:
       # an input or a ref name is data: it goes through an environment variable and is checked below, never into a command line
       TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+      FLATHUB_BASE: ${{ github.event_name == 'workflow_dispatch' && inputs.flathub_base || '' }}
     steps:
       - name: The tag
         shell: bash
@@ -69,7 +75,13 @@ jobs:
 
       - name: Clone the Flathub repository (anonymous, read only)
         shell: bash
-        run: git clone --quiet --branch master https://github.com/flathub/io.github.nabbisen.Logolig.git "$RUNNER_TEMP/flathub"
+        run: |
+          git clone --quiet --branch master https://github.com/flathub/io.github.nabbisen.Logolig.git "$RUNNER_TEMP/flathub"
+          if [ -n "$FLATHUB_BASE" ]; then
+            [[ "$FLATHUB_BASE" =~ ^[0-9a-f]{7,40}$ ]] || { echo "flathub_base must be a commit hash (7 to 40 hex digits)"; exit 1; }
+            git -C "$RUNNER_TEMP/flathub" checkout --quiet -B master "$FLATHUB_BASE"
+          fi
+          echo "Flathub base: $(git -C "$RUNNER_TEMP/flathub" rev-parse HEAD) $(git -C "$RUNNER_TEMP/flathub" log -1 --format=%s)"
 
       - name: Prepare the update (the script; build and lint included)
         shell: bash

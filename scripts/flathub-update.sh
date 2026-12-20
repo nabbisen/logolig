@@ -179,7 +179,7 @@ cat "$SCRATCH/work/cargo-sources.json" > "$CHECKOUT/$SOURCES"
 finish() {
   [ -n "$PATCH" ] || return 0
   git -C "$CHECKOUT" diff --no-color --no-ext-diff > "$PATCH" || die "could not write the patch $PATCH"
-  [ -s "$PATCH" ] || { rm -f "$PATCH"; die "the update changes nothing in the checkout: no patch was written"; }
+  [ -s "$PATCH" ] || { rm -f "$PATCH"; die "the update changes nothing in the checkout (the Flathub repository may already hold the tag $TAG): no patch was written"; }
   {
     echo "Flathub update prepared by scripts/flathub-update.sh (RFC 050); facts only, no text for Flathub"
     echo "tag: $OLD_TAG -> $TAG"

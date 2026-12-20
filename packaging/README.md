@@ -24,6 +24,23 @@ Linux distribution is through **Flathub** (RFC 023). The Flatpak manifest and th
 
 **The MetaInfo version rule.** Every release adds a `<release version="X.Y.Z" date="YYYY-MM-DD">` entry at the top of `<releases>`, and the newest entry is the workspace version (`version` under `[workspace.package]` in the root `Cargo.toml`). `scripts/metainfo-version.sh check` fails otherwise, and says which entry to add; CI runs it as the step "MetaInfo version" of the `fmt` job, so a version bump that forgets the MetaInfo fails on that commit. There is no `update`: an entry needs a date and a description that only a person can write. The release notes are the source of the entry's text.
 
+**The Flathub update after a tag (RFC 050).** CI prepares it; the owner takes a finished patch. When a tag `X.Y.Z` is pushed, the workflow `.github/workflows/flathub-update.yml` runs `scripts/flathub-update.sh` on a GitHub runner (the same script as by hand: it verifies the tag, regenerates `cargo-sources.json` with the pinned generator, changes the `tag:` and `commit:` lines of the manifest, builds the Flatpak and runs Flathub's lint) and keeps `flathub-update-X.Y.Z.patch` and `report.txt` as a workflow artifact for 30 days. It holds **no Flathub token**, writes nothing to any Flathub repository, opens no pull request and writes no text for Flathub (RFC 023: the manifest, the commit message and the pull request are the owner's). To start it by hand for a tag that exists (the scripts are those of `main`): `gh workflow run flathub-update.yml --repo nabbisen/logolig --ref main -f tag=1.33.0`; an optional `-f flathub_base=0d6582065a94dbd27851f54178c2386cd9f47143` (a commit of the Flathub repository; this one is `master` before 1.33.0 was merged) starts from that commit instead of the current `master` (an update that Flathub already holds gives no patch, and the run says so). A red run says why in its log; the log is kept as the artifact `flathub-update-X.Y.Z-log`.
+
+The owner's steps, shown for the tag **1.33.0** and a Flathub clone at `~/flathub/io.github.nabbisen.Logolig` (for another tag, replace `1.33.0` everywhere; for another clone path, replace that path; nothing else changes). Each line is complete as it stands:
+
+```sh
+gh run watch --repo nabbisen/logolig "$(gh run list --repo nabbisen/logolig --workflow flathub-update.yml --limit 1 --json databaseId --jq '.[0].databaseId')" --exit-status
+gh run download --repo nabbisen/logolig --name flathub-update-1.33.0 --dir ~/flathub/update-1.33.0
+cat ~/flathub/update-1.33.0/report.txt
+(cd ~/flathub/update-1.33.0 && sha256sum flathub-update-1.33.0.patch)
+git -C ~/flathub/io.github.nabbisen.Logolig fetch origin
+git -C ~/flathub/io.github.nabbisen.Logolig switch -c update-1.33.0 origin/master
+git -C ~/flathub/io.github.nabbisen.Logolig apply ~/flathub/update-1.33.0/flathub-update-1.33.0.patch
+git -C ~/flathub/io.github.nabbisen.Logolig diff --stat
+```
+
+The `sha256sum` line must print the value on the `patch sha256:` line of the report. Then, in the clone and in your own words: `git commit -a` (it opens your editor for the message), `git push -u origin update-1.33.0`, and open the pull request on GitHub yourself (`master` of the Flathub repository is protected, so an update is always a branch and a pull request). When it is merged and Flathub has published, in this repository: `bash scripts/flathub-check.sh 1.33.0 --wait`.
+
 There is no other Linux package in this repository (an AUR package that was prepared earlier was removed: the project does not publish there; the history keeps it).
 
 ## Windows (Microsoft Store)
