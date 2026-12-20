@@ -138,6 +138,18 @@ URL_LINE=$(grep -En -- "$URL_RE" "$M" | cut -d: -f1)
 OLD_TAG=$(sed -n "$((URL_LINE + 1))p" "$M" | sed -E 's/^[[:space:]]+tag:[[:space:]]+([0-9.]+)[[:space:]]*$/\1/')
 OLD_COMMIT=$(sed -n "$((URL_LINE + 2))p" "$M" | sed -E 's/^[[:space:]]+commit:[[:space:]]+([0-9a-f]+)[[:space:]]*$/\1/')
 
+# 3b. RFC 051: the package of the program was renamed from logolig-app to logolig. The Flathub manifest builds it with `-p logolig-app`
+# (the owner's file: the update's pull request must change that line). A tag whose workspace has no such package would build nothing: stop here.
+LINE=$(grep -nE -- '(-p|--package)[[:space:]=]+logolig-app([[:space:]]|$)' "$M" | head -1 || true)
+if [ -n "$LINE" ]; then
+  has_pkg=no
+  while IFS= read -r f; do
+    toml=$(git -C "$ROOT" show "$TAG:$f" 2>/dev/null || true)   # captured: `grep -q` in a pipe would SIGPIPE `git show` under pipefail
+    if grep -Eq '^name[[:space:]]*=[[:space:]]*"logolig-app"' <<<"$toml"; then has_pkg=yes; break; fi
+  done < <(git -C "$ROOT" ls-tree -r --name-only "$TAG" | grep -E '(^|/)Cargo\.toml$')
+  [ "$has_pkg" = yes ] || die "the manifest builds the old package name: $MANIFEST line ${LINE%%:*}: '$(sed -E 's/^[0-9]+:[[:space:]]*//' <<<"$LINE")'. The tag $TAG has no package logolig-app (it is called logolig now): change '-p logolig-app' to '-p logolig' in that line, in the update's pull request (the manifest is yours; this script does not edit it). Nothing was written. The CI run of the tag shows this message, by design, until that line is changed."
+fi
+
 # 4. The generator ---------------------------------------------------------------------------------------------------
 SCRATCH=$(mktemp -d "${TMPDIR:-/tmp}/flathub-update.XXXXXX")
 REPO_DIR=""   # --build only: the OSTree repository, under the cache directory (see "--build" below); the trap removes it too

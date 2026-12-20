@@ -44,6 +44,9 @@ project() {   # project -> prints the work directory
   cp "$HERE/flathub-update.sh" "$HERE/flathub-check.sh" "$p/work/scripts/"
   printf '<component>\n  <releases>\n    <release version="1.2.3" date="2026-01-02">\n    </release>\n    <release version="1.2.2" date="2026-01-01"/>\n  </releases>\n</component>\n' > "$p/work/$METAINFO"
   printf 'version = 4\n# the lock of 1.2.3\n' > "$p/work/Cargo.lock"
+  if [ -n "${PKG_APP:-}" ]; then   # the workspace of the tag has a package crates/app named $PKG_APP (RFC 051)
+    mkdir -p "$p/work/crates/app"; printf '[package]\nname = "%s"\nversion = "1.2.3"\n' "$PKG_APP" > "$p/work/crates/app/Cargo.toml"
+  fi
   git -C "$p/work" add -A; git -C "$p/work" commit -q -m release
   git -C "$p/work" tag -a 1.2.3 -m 1.2.3
   git -C "$p/work" push -q origin HEAD:master 1.2.3 2>/dev/null
@@ -74,6 +77,14 @@ EOF
   printf '[]\n' > "$c/cargo-sources.json"
   git -C "$c" add -A; git -C "$c" commit -q -m manifest
   git -C "$c" remote add origin "$FLATHUB_URL"
+  echo "$c"
+}
+
+# A Flathub checkout whose manifest also has a build line with the given -p argument (RFC 051: the package of the program was renamed).
+checkout_building() {   # checkout_building PACKAGE -> prints the directory
+  local c; c=$(checkout)
+  sed -i "s|^    buildsystem: simple\$|    buildsystem: simple\n    build-commands:\n      - cargo --offline build --release --locked -p $1|" "$c/io.github.nabbisen.Logolig.yml"
+  git -C "$c" commit -q -am "build line"
   echo "$c"
 }
 
@@ -248,6 +259,18 @@ build STUB_REPO_RC=1 'STUB_REPO_OUT={"errors": ["some-other-error"]}'; fail $? "
 build STUB_MANIFEST_RC=1; fail $? "--patch with --build: a manifest lint failure ..." "reported problems"; nofile "$PT/b.patch" "--patch: ... leaves no patch"
 nofile "$PT/report.txt" "--patch: ... and no report"
 EXTRA=()
+
+# --- 5d RFC 051: the Flathub manifest builds `-p logolig-app`; a tag whose workspace has no such package is refused, before anything is written ---
+PN=$(PKG_APP=logolig project); Cold=$(checkout_building logolig-app); rm -f "$MARK"
+runs "$PN" 1.2.3 "$Cold"; fail $? "a manifest that builds -p logolig-app, for a tag whose package is called logolig, is refused" "-p logolig-app"
+for w in "line 8" "-p logolig" "pull request"; do
+  if grep -qF -- "$w" "$OUT"; then echo "ok   ... the message names '$w'"; else echo "FAIL the message lacks '$w':"; sed 's/^/       /' "$OUT"; BAD=$((BAD + 1)); fi
+done
+nothing_written "$Cold" "the refusal leaves the checkout alone and runs no generator"
+Cnew=$(checkout_building logolig); runs "$PN" 1.2.3 "$Cnew"; ok $? "the manifest with -p logolig proceeds for that tag"
+PO=$(PKG_APP=logolig-app project); Cold2=$(checkout_building logolig-app); runs "$PO" 1.2.3 "$Cold2"; ok $? "the old line proceeds for a tag that still has the package logolig-app (the old world)"
+Cplain=$(checkout); runs "$PN" 1.2.3 "$Cplain"; ok $? "a manifest without any -p line is not affected"
+rm -f "$MARK"
 
 # --- 6 the scripts never do what they must not -------------------------------------------------------------------------
 # Code lines only (comments removed): no git add/commit/push/stash/reset/checkout in the checkout, no gh, no eval, no curl | sh, no token.
