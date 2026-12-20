@@ -52,17 +52,13 @@ jobs:
           free -m | head -2
           nproc
 
-      - name: Free disk space (the Flatpak runtimes and the build need it; nothing the job uses)
-        shell: bash
-        run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
-          df -h /
-
       - name: Install flatpak, flatpak-builder and the Flathub lint
         shell: bash
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends flatpak flatpak-builder ostree
+          # elfutils: flatpak-builder strips binaries with eu-strip, which the runner does not have
+          sudo apt-get install -y --no-install-recommends flatpak flatpak-builder ostree elfutils
+          # (the hosted runner has 145 GB of disk with 90 GB free: measured in run 50616968570; no clean-up step is needed)
           # Ubuntu's AppArmor profile forbids the unprivileged user namespaces that bubblewrap (flatpak) needs
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
           flatpak --version
