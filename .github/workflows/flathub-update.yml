@@ -2,8 +2,9 @@ name: Flathub update
 
 # RFC 050: the Flathub update is prepared in CI on every release tag, so that the owner takes a finished patch.
 # It runs the same script the owner would run (scripts/flathub-update.sh <tag> <clone> --build --patch <file>): it
-# verifies the tag, regenerates cargo-sources.json with the pinned generator, changes the two lines of the manifest,
-# builds the Flatpak, lints it, and leaves flathub-update-<tag>.patch and report.txt as a workflow artifact.
+# verifies the tag, regenerates cargo-sources.json with the pinned generator, changes the tag and commit lines of the
+# manifest (and, for a tag that renamed the program's package, the old package name in its build line), builds the
+# Flatpak, lints it, and leaves flathub-update-<tag>.patch and report.txt as a workflow artifact.
 # What it does NOT do (RFC 023, RFC 050): hold a Flathub token, write to any Flathub repository, open a pull request,
 # or write a commit message or any text for Flathub. The Flathub repository is cloned anonymously and read-only.
 #   - on a push of a version tag: the workflow file and the scripts are those of the tag;

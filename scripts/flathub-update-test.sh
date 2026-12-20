@@ -4,7 +4,7 @@
 # THIS project (with a bare "origin") and for the Flathub checkout; a stand-in generator replaces the real one through
 # LOGOLIG_FLATHUB_TEST, a variable that only this test sets (see the header of flathub-update.sh). No network, no
 # Flatpak, no `gh`. Each failure case must fail with its message; the success case must change two lines and one file
-# and make no commit. Exit 0 only when every case behaves.
+# (three lines when the manifest still builds `-p logolig-app` for a tag that renamed the package) and make no commit. Exit 0 only when every case behaves.
 set -u
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 WORK=$(mktemp -d)
@@ -81,9 +81,9 @@ EOF
 }
 
 # A Flathub checkout whose manifest also has a build line with the given -p argument (RFC 051: the package of the program was renamed).
-checkout_building() {   # checkout_building PACKAGE -> prints the directory
+checkout_building() {   # checkout_building PACKAGE [FLAG TEXT, default "-p PACKAGE"] -> prints the directory
   local c; c=$(checkout)
-  sed -i "s|^    buildsystem: simple\$|    buildsystem: simple\n    build-commands:\n      - cargo --offline build --release --locked -p $1|" "$c/io.github.nabbisen.Logolig.yml"
+  sed -i "s|^    buildsystem: simple\$|    buildsystem: simple\n    build-commands:\n      - cargo --offline build --release --locked ${2:--p $1}|" "$c/io.github.nabbisen.Logolig.yml"
   git -C "$c" commit -q -am "build line"
   echo "$c"
 }
@@ -260,16 +260,49 @@ build STUB_MANIFEST_RC=1; fail $? "--patch with --build: a manifest lint failure
 nofile "$PT/report.txt" "--patch: ... and no report"
 EXTRA=()
 
-# --- 5d RFC 051: the Flathub manifest builds `-p logolig-app`; a tag whose workspace has no such package is refused, before anything is written ---
-PN=$(PKG_APP=logolig project); Cold=$(checkout_building logolig-app); rm -f "$MARK"
-runs "$PN" 1.2.3 "$Cold"; fail $? "a manifest that builds -p logolig-app, for a tag whose package is called logolig, is refused" "-p logolig-app"
-for w in "line 8" "-p logolig" "pull request"; do
-  if grep -qF -- "$w" "$OUT"; then echo "ok   ... the message names '$w'"; else echo "FAIL the message lacks '$w':"; sed 's/^/       /' "$OUT"; BAD=$((BAD + 1)); fi
-done
-nothing_written "$Cold" "the refusal leaves the checkout alone and runs no generator"
-Cnew=$(checkout_building logolig); runs "$PN" 1.2.3 "$Cnew"; ok $? "the manifest with -p logolig proceeds for that tag"
-PO=$(PKG_APP=logolig-app project); Cold2=$(checkout_building logolig-app); runs "$PO" 1.2.3 "$Cold2"; ok $? "the old line proceeds for a tag that still has the package logolig-app (the old world)"
-Cplain=$(checkout); runs "$PN" 1.2.3 "$Cplain"; ok $? "a manifest without any -p line is not affected"
+# --- 5d RFC 051: the Flathub manifest builds `-p logolig-app`; for a tag whose workspace has no such package the script changes that token itself ---
+# (it first refused, which would have made the update of the release that renames the package impossible: N3)
+MANI=io.github.nabbisen.Logolig.yml
+PN=$(PKG_APP=logolig project)
+Cold=$(checkout_building logolig-app); rm -f "$MARK"; mkdir -p "$PT/n3"
+runs "$PN" 1.2.3 "$Cold" --patch "$PT/n3/u.patch"; ok $? "the old build line, for a tag whose package is called logolig, is not refused"
+has "$OUT" "build line: -p logolig-app -> -p logolig (manifest line 8)" "... the summary names the build line and its manifest line"
+has "$PT/n3/report.txt" "build line: -p logolig-app -> -p logolig (manifest line 8)" "... the report names it too"
+if grep -qE -- '-p logolig([[:space:]]|$)' "$Cold/$MANI" && ! grep -q -- 'logolig-app' "$Cold/$MANI"; then echo "ok   ... the manifest builds -p logolig now"; else echo "FAIL the manifest after the run:"; sed 's/^/       /' "$Cold/$MANI"; BAD=$((BAD + 1)); fi
+# exactly three lines of the manifest change: the tag, the commit and the build line (and nothing else in it)
+changed=$(awk '/^diff --git/ { f = ($0 ~ /Logolig\.yml/) } f && /^[-+]/ && !/^(---|\+\+\+)/' "$PT/n3/u.patch")
+if [ "$(grep -c '^-' <<<"$changed")" = 3 ] && [ "$(grep -c '^+' <<<"$changed")" = 3 ] \
+   && grep -qF -- '-      - cargo --offline build --release --locked -p logolig-app' <<<"$changed" && grep -qF -- '+      - cargo --offline build --release --locked -p logolig' <<<"$changed" \
+   && grep -q 'tag: 1.2.2' <<<"$changed" && grep -q 'tag: 1.2.3' <<<"$changed" && grep -q "commit: $COMMIT40" <<<"$changed"; then
+  echo "ok   ... the patch changes exactly three manifest lines (tag, commit, build line)"
+else echo "FAIL the manifest part of the patch:"; printf '%s\n' "$changed" | sed 's/^/       /'; BAD=$((BAD + 1)); fi
+Cfresh=$(checkout_building logolig-app)
+if git -C "$Cfresh" apply "$PT/n3/u.patch" && cmp -s "$Cfresh/$MANI" "$Cold/$MANI" && cmp -s "$Cfresh/cargo-sources.json" "$Cold/cargo-sources.json"; then echo "ok   ... git apply on a fresh checkout gives exactly the files the script wrote"; else echo "FAIL the patch does not reproduce the update"; BAD=$((BAD + 1)); fi
+if [ -z "$(git -C "$Cold" diff --cached --name-only)" ] && [ "$(git -C "$Cold" rev-list --count HEAD)" = 2 ]; then echo "ok   ... nothing staged, nothing committed"; else echo "FAIL the run staged or committed"; BAD=$((BAD + 1)); fi
+# nothing is written before every check has passed: a failing check (a generator that does not match) leaves the build line alone
+rm -f "$MARK"; Cgen=$(checkout_building logolig-app); TESTDIR=$GEN_BAD runs "$PN" 1.2.3 "$Cgen"; fail $? "a failing check ..." "does not match the pinned one"
+if [ -z "$(git -C "$Cgen" status --porcelain)" ]; then echo "ok   ... leaves the build line as it was (nothing written)"; else echo "FAIL a failed run changed the checkout"; BAD=$((BAD + 1)); fi
+# the new line: nothing to change, nothing said
+Cnew=$(checkout_building logolig); rm -f "$PT/n3/report.txt"; runs "$PN" 1.2.3 "$Cnew" --patch "$PT/n3/new.patch"; ok $? "the manifest that already builds -p logolig proceeds"
+if ! grep -q 'build line:' "$OUT" && ! grep -q 'build line:' "$PT/n3/report.txt"; then echo "ok   ... and no 'build line:' line is printed or reported"; else echo "FAIL a build line is reported for nothing:"; sed 's/^/       /' "$OUT"; BAD=$((BAD + 1)); fi
+# the old world: the tag still has the package logolig-app: the line stays
+PO=$(PKG_APP=logolig-app project); Cold2=$(checkout_building logolig-app); rm -f "$PT/n3/report.txt"; runs "$PO" 1.2.3 "$Cold2" --patch "$PT/n3/old.patch"; ok $? "the old line proceeds for a tag that still has the package logolig-app (the old world)"
+if grep -q -- '-p logolig-app$' "$Cold2/$MANI" && ! grep -q 'build line:' "$OUT" && ! grep -q 'build line:' "$PT/n3/report.txt"; then echo "ok   ... the line is left alone and nothing is said about it"; else echo "FAIL the old world was changed:"; sed 's/^/       /' "$OUT"; BAD=$((BAD + 1)); fi
+# no -p line at all
+Cplain=$(checkout); rm -f "$PT/n3/report.txt"; runs "$PN" 1.2.3 "$Cplain" --patch "$PT/n3/plain.patch"; ok $? "a manifest without any -p line is not affected"
+if ! grep -q 'build line:' "$OUT"; then echo "ok   ... and says nothing about a build line"; else echo "FAIL"; BAD=$((BAD + 1)); fi
+# the other spellings
+Clong=$(checkout_building logolig-app "--package logolig-app"); rm -f "$PT/n3/report.txt"; runs "$PN" 1.2.3 "$Clong" --patch "$PT/n3/long.patch"; ok $? "--package logolig-app is handled"
+has "$OUT" "build line: --package logolig-app -> --package logolig (manifest line 8)" "... and named as it was written"
+if grep -qE -- '--package logolig$' "$Clong/$MANI"; then echo "ok   ... the manifest has --package logolig"; else echo "FAIL --package line:"; sed 's/^/       /' "$Clong/$MANI"; BAD=$((BAD + 1)); fi
+Ceq=$(checkout_building logolig-app "--package=logolig-app"); rm -f "$PT/n3/report.txt"; runs "$PN" 1.2.3 "$Ceq" --patch "$PT/n3/eq.patch"; ok $? "--package=logolig-app is handled"
+if grep -qE -- '--package=logolig$' "$Ceq/$MANI"; then echo "ok   ... the manifest has --package=logolig"; else echo "FAIL --package= line:"; sed 's/^/       /' "$Ceq/$MANI"; BAD=$((BAD + 1)); fi
+Ctwo=$(checkout_building logolig-app); sed -i 's|^      - cargo --offline build --release --locked -p logolig-app$|&\n      - cargo --offline test --locked -p logolig-app|' "$Ctwo/$MANI"; git -C "$Ctwo" commit -q -am "two lines"
+rm -f "$PT/n3/report.txt"; runs "$PN" 1.2.3 "$Ctwo" --patch "$PT/n3/two.patch"; ok $? "two lines with the old package"
+has "$OUT" "(manifest line 8)" "... the first is named"; has "$OUT" "(manifest line 9)" "... and the second"
+if ! grep -q 'logolig-app' "$Ctwo/$MANI"; then echo "ok   ... both are changed"; else echo "FAIL a line was left"; BAD=$((BAD + 1)); fi
+Cother=$(checkout_building logolig-app-tools); runs "$PN" 1.2.3 "$Cother"; ok $? "another package whose name only begins with logolig-app"
+if grep -q -- '-p logolig-app-tools$' "$Cother/$MANI" && ! grep -q 'build line:' "$OUT"; then echo "ok   ... is not touched"; else echo "FAIL logolig-app-tools was changed"; BAD=$((BAD + 1)); fi
 rm -f "$MARK"
 
 # --- 6 the scripts never do what they must not -------------------------------------------------------------------------

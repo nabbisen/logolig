@@ -117,7 +117,8 @@ Flathub update (RFC 044, in [`rfcs/`](/rfcs/); an RFC moves between folders, so 
 
    It checks the tag (annotated, on `origin`, with the release in the MetaInfo), regenerates `cargo-sources.json` from
    **the tag's** `Cargo.lock` with a generator pinned by commit and sha256, changes only the `tag:` and `commit:` lines
-   of the manifest, and prints the diff. It never runs `git add`, `commit` or `push`, and it needs no token.
+   of the manifest (and, for a tag whose program package is called `logolig`, the old package name in the manifest's build line,
+   named in its output), and prints the diff. It never runs `git add`, `commit` or `push`, and it needs no token.
 6. **Read the diff, then commit and push or open the pull request in the Flathub repository yourself** (the owner: the
    manifest is the owner's, and the commit and the pull request are written by hand, in the owner's own words;
    RFC 023). Flathub then builds it.

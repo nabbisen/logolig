@@ -15,11 +15,16 @@
 #   2. the checkout: a clean git work tree, on `master`, whose origin is the Flathub repository of this application;
 #   3. the manifest: exactly one `url:` line of the logolig git source, directly followed by exactly one `tag:` line
 #      and one `commit:` line (anchored; fewer or more is an error). Nothing is written before every check has passed;
+#   3b. the build line (RFC 051): if the manifest builds `-p logolig-app` (or `--package logolig-app`) and the tag's workspace has no
+#      package of that name (it is called `logolig` since 1.34.0), that token is to be replaced by `-p logolig` on every such line;
+#      a tag that still has the package `logolig-app` leaves the line alone. Decided here, written in step 5;
 #   4. the generator: flatpak-cargo-generator.py at the commit and sha256 pinned below, downloaded into a new
 #      temporary directory, its hash compared BEFORE it runs, run with a pinned virtual environment and `python -I`
 #      on the Cargo.lock OF THE TAG (`git show <tag>:Cargo.lock`, never the working tree's), from another directory;
-#   5. only then are two lines of the manifest replaced (tag, commit) and cargo-sources.json written in the checkout;
-#   6. it prints the old and new tag and commit and `git diff --stat` of the checkout.
+#   5. only then are the manifest's tag and commit lines replaced (and, as in 3b, the build line) and cargo-sources.json written in
+#      the checkout;
+#   6. it prints the old and new tag and commit, a line `build line: -p logolig-app -> -p logolig (manifest line N)` for each build
+#      line it changed (none when there is nothing to change), and `git diff --stat` of the checkout.
 # It NEVER runs `git add`, `commit`, `push` or any `gh` command, uses no token, and writes no text for a commit or a
 # pull request: you read the diff, then you commit and push or open the pull request yourself.
 #
@@ -138,16 +143,26 @@ URL_LINE=$(grep -En -- "$URL_RE" "$M" | cut -d: -f1)
 OLD_TAG=$(sed -n "$((URL_LINE + 1))p" "$M" | sed -E 's/^[[:space:]]+tag:[[:space:]]+([0-9.]+)[[:space:]]*$/\1/')
 OLD_COMMIT=$(sed -n "$((URL_LINE + 2))p" "$M" | sed -E 's/^[[:space:]]+commit:[[:space:]]+([0-9a-f]+)[[:space:]]*$/\1/')
 
-# 3b. RFC 051: the package of the program was renamed from logolig-app to logolig. The Flathub manifest builds it with `-p logolig-app`
-# (the owner's file: the update's pull request must change that line). A tag whose workspace has no such package would build nothing: stop here.
-LINE=$(grep -nE -- '(-p|--package)[[:space:]=]+logolig-app([[:space:]]|$)' "$M" | head -1 || true)
-if [ -n "$LINE" ]; then
+# 3b. RFC 051: the package of the program was renamed from logolig-app to logolig. The Flathub manifest builds it with `-p logolig-app`.
+# For a tag whose workspace has no such package that token is replaced by `-p logolig`, together with the tag and commit lines (step 5);
+# the patch shows it and the report names it. A tag that still has the package logolig-app (an older release) leaves the line alone.
+BUILD_RE='(-p|--package)([[:space:]=]+)logolig-app([[:space:]]|$)'
+BUILD_LINES=$(grep -nE -- "$BUILD_RE" "$M" | cut -d: -f1 || true)
+BUILD_TEXT=""   # one `build line: ...` line per changed line, for the summary and the report
+SED_BUILD=()
+if [ -n "$BUILD_LINES" ]; then
   has_pkg=no
   while IFS= read -r f; do
     toml=$(git -C "$ROOT" show "$TAG:$f" 2>/dev/null || true)   # captured: `grep -q` in a pipe would SIGPIPE `git show` under pipefail
     if grep -Eq '^name[[:space:]]*=[[:space:]]*"logolig-app"' <<<"$toml"; then has_pkg=yes; break; fi
   done < <(git -C "$ROOT" ls-tree -r --name-only "$TAG" | grep -E '(^|/)Cargo\.toml$')
-  [ "$has_pkg" = yes ] || die "the manifest builds the old package name: $MANIFEST line ${LINE%%:*}: '$(sed -E 's/^[0-9]+:[[:space:]]*//' <<<"$LINE")'. The tag $TAG has no package logolig-app (it is called logolig now): change '-p logolig-app' to '-p logolig' in that line, in the update's pull request (the manifest is yours; this script does not edit it). Nothing was written. The CI run of the tag shows this message, by design, until that line is changed."
+  if [ "$has_pkg" = no ]; then
+    while IFS= read -r n; do
+      old=$(sed -n "${n}p" "$M" | grep -oE '(-p|--package)[[:space:]=]+logolig-app' | head -1)
+      BUILD_TEXT+="${BUILD_TEXT:+$'\n'}build line: $old -> ${old%logolig-app}logolig (manifest line $n)"
+      SED_BUILD+=(-e "${n}s/$BUILD_RE/\\1\\2logolig\\3/g")
+    done <<<"$BUILD_LINES"
+  fi
 fi
 
 # 4. The generator ---------------------------------------------------------------------------------------------------
@@ -180,10 +195,11 @@ git -C "$ROOT" show "$TAG:Cargo.lock" > "$SCRATCH/work/Cargo.lock"
   || die "the generator failed (its output is above); nothing was changed in the checkout"
 [ -s "$SCRATCH/work/cargo-sources.json" ] || die "the generator wrote no $SOURCES; nothing was changed in the checkout"
 
-# 5. Write: two lines of the manifest and the sources file -----------------------------------------------------------
+# 5. Write: the tag and commit lines (and the build line, 3b) of the manifest and the sources file -----------------------------------------------------------
 NEW_COMMIT=$TAG_COMMIT
 sed -E -e "$((URL_LINE + 1))s/^([[:space:]]+tag:[[:space:]]+)[0-9.]+([[:space:]]*)\$/\1$TAG\2/" \
-       -e "$((URL_LINE + 2))s/^([[:space:]]+commit:[[:space:]]+)[0-9a-f]{40}([[:space:]]*)\$/\1$NEW_COMMIT\2/" "$M" > "$SCRATCH/manifest.new"
+       -e "$((URL_LINE + 2))s/^([[:space:]]+commit:[[:space:]]+)[0-9a-f]{40}([[:space:]]*)\$/\1$NEW_COMMIT\2/" \
+       ${SED_BUILD[@]+"${SED_BUILD[@]}"} "$M" > "$SCRATCH/manifest.new"
 cat "$SCRATCH/manifest.new" > "$M"
 cat "$SCRATCH/work/cargo-sources.json" > "$CHECKOUT/$SOURCES"
 
@@ -196,6 +212,7 @@ finish() {
     echo "Flathub update prepared by scripts/flathub-update.sh (RFC 050); facts only, no text for Flathub"
     echo "tag: $OLD_TAG -> $TAG"
     echo "commit: $OLD_COMMIT -> $NEW_COMMIT"
+    [ -z "$BUILD_TEXT" ] || echo "$BUILD_TEXT"
     echo "tag signature: $SIG_STATE"
     echo "flathub base: $(git -C "$CHECKOUT" rev-parse HEAD)"
     if [ -n "${LOGOLIG_FLATHUB_TEST:-}" ]; then echo "generator: a stand-in (test)"; else echo "generator: flatpak-builder-tools $GEN_COMMIT, sha256 $have_sha"; fi
@@ -211,6 +228,7 @@ finish() {
 echo
 echo "tag:    $OLD_TAG -> $TAG"
 echo "commit: $OLD_COMMIT -> $NEW_COMMIT"
+[ -z "$BUILD_TEXT" ] || echo "$BUILD_TEXT"
 echo
 git -C "$CHECKOUT" diff --stat
 echo
