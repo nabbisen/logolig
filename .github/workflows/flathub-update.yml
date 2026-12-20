@@ -1,0 +1,115 @@
+name: Flathub update
+
+# RFC 050: the Flathub update is prepared in CI on every release tag, so that the owner takes a finished patch.
+# It runs the same script the owner would run (scripts/flathub-update.sh <tag> <clone> --build --patch <file>): it
+# verifies the tag, regenerates cargo-sources.json with the pinned generator, changes the two lines of the manifest,
+# builds the Flatpak, lints it, and leaves flathub-update-<tag>.patch and report.txt as a workflow artifact.
+# What it does NOT do (RFC 023, RFC 050): hold a Flathub token, write to any Flathub repository, open a pull request,
+# or write a commit message or any text for Flathub. The Flathub repository is cloned anonymously and read-only.
+#   - on a push of a version tag: the workflow file and the scripts are those of the tag;
+#   - by hand (workflow_dispatch) with the tag as input: the scripts are those of the branch the run is started on
+#     (main); the tag's Cargo.lock and MetaInfo are read from the tag by the script, as always.
+
+on:
+  push:
+    tags:
+      - '[0-9]*.[0-9]*.[0-9]*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'The release tag, X.Y.Z (annotated, pushed), e.g. 1.33.0'
+        required: true
+        type: string
+
+# Least privilege: the job only reads the repository.
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      # an input or a ref name is data: it goes through an environment variable and is checked below, never into a command line
+      TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+    steps:
+      - name: The tag
+        shell: bash
+        run: |
+          [[ "$TAG" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "the tag '$TAG' must look like X.Y.Z"; exit 1; }
+          echo "tag $TAG (event ${{ github.event_name }}, ref ${{ github.ref }})"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0       # the script needs the tag and its history
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: Runner before (disk, memory, cores)
+        shell: bash
+        run: |
+          df -h / /mnt 2>/dev/null || df -h /
+          free -m | head -2
+          nproc
+
+      - name: Free disk space (the Flatpak runtimes and the build need it; nothing the job uses)
+        shell: bash
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - name: Install flatpak, flatpak-builder and the Flathub lint
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends flatpak flatpak-builder ostree
+          # Ubuntu's AppArmor profile forbids the unprivileged user namespaces that bubblewrap (flatpak) needs
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+          flatpak --version
+          flatpak-builder --version
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user -y --noninteractive flathub org.flatpak.Builder
+          flatpak info org.flatpak.Builder | head -3
+
+      - name: Clone the Flathub repository (anonymous, read only)
+        shell: bash
+        run: git clone --quiet --branch master https://github.com/flathub/io.github.nabbisen.Logolig.git "$RUNNER_TEMP/flathub"
+
+      - name: Prepare the update (the script; build and lint included)
+        shell: bash
+        run: |
+          mkdir "$RUNNER_TEMP/out"
+          start=$(date +%s)
+          rc=0
+          bash scripts/flathub-update.sh "$TAG" "$RUNNER_TEMP/flathub" --build --patch "$RUNNER_TEMP/out/flathub-update-$TAG.patch" 2>&1 | tee "$RUNNER_TEMP/build.log" || rc=$?
+          echo "the script took $(( $(date +%s) - start )) s and ended with status $rc"
+          df -h /
+          exit "$rc"
+
+      - name: Report (job summary and artifact)
+        if: success()
+        shell: bash
+        run: |
+          out="$RUNNER_TEMP/out"
+          grep -q '^build and lint: ok$' "$out/report.txt" || { echo "the report does not say 'build and lint: ok'"; cat "$out/report.txt"; exit 1; }
+          { echo; echo "tail of the build log:"; tail -n 40 "$RUNNER_TEMP/build.log"; } >> "$out/report.txt"
+          { echo '### Flathub update for '"$TAG"; echo; echo '```'; cat "$out/report.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          ls -l "$out"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: success()
+        with:
+          name: flathub-update-${{ env.TAG }}
+          path: |
+            ${{ runner.temp }}/out/flathub-update-${{ env.TAG }}.patch
+            ${{ runner.temp }}/out/report.txt
+          if-no-files-found: error
+          retention-days: 30
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: flathub-update-${{ env.TAG }}-log
+          path: ${{ runner.temp }}/build.log
+          if-no-files-found: ignore
+          retention-days: 14
