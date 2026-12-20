@@ -1,0 +1,16 @@
+[package]
+name        = "logolig-app"
+description = "Renamed to `logolig`: run `cargo install logolig`."
+readme      = "README.md"
+version.workspace       = true
+edition.workspace       = true
+rust-version.workspace  = true
+authors.workspace       = true
+license.workspace       = true
+repository.workspace    = true
+
+# No dependencies, on purpose: this crate only tells people that the program was renamed (RFC 051).
+# The program it installs is called `logolig-app`, never `logolig`, which would clash with the real one.
+
+[lints]
+workspace = true

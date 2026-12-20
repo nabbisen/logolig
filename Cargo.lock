@@ -2419,6 +2419,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "logolig-app"
+version = "1.33.0"
+
+[[package]]
 name = "logolig-core"
 version = "1.33.0"
 dependencies = [
