@@ -77,6 +77,7 @@ recommendation; the owner authorizes the plan.
 
 | # | Title | Priority |
 | --- | --- | --- |
+| [052](./proposed/052-flathub-update-pull-request-from-ci.md) | CI opens the Flathub update pull request (a dedicated account, an approval click, a fixed text); needs the owner's decisions and Flathub's answer | P2 |
 | [004](./proposed/004-locale-zh-cn.md) | Simplified Chinese locale (deferred) | P3 |
 | [007](./proposed/007-wayland-drag-hover-feedback.md) | Wayland drag-hover feedback follow-up | P3 |
 

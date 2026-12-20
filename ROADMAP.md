@@ -230,3 +230,5 @@ Candidate verified (R1) and the J14d fix reviewed; security note written; RFCs 0
 **Release 1.34.0 candidate (R9) reviewed 2026-12-21** (`4236c9d`: notes tell the exception first; 741 tests Linux; Windows run 50682747676 started). **A defect of my design found: the update script refuses while Flathub's manifest builds `-p logolig-app`, so the 1.34.0 update could not be produced; N3 issued (the script replaces the line itself, shown in the patch); then the owner's authorization of the tag and four publications.**
 
 **RFC 051 N3 done and reviewed 2026-12-21** (`ebc0a60`: the update script replaces the build line itself; regression run 50684569424 produced a patch byte-identical to W1's; Windows on the candidate 692, run 50682747676). **1.34.0 is ready: waiting for the owner's authorization of the tag and of the four publications.**
+
+**RFC 052 proposed 2026-12-21** (the owner's idea: CI opens the Flathub update pull request through the GitHub API): a one-repository machine account, a protected environment with the owner's approval click, a fixed text; waits for the owner's decisions and for Flathub's answer to the AI-policy question; after 1.34.0.
