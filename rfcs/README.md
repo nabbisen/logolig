@@ -76,6 +76,7 @@ recommendation; the owner authorizes the plan.
 
 | # | Title | Priority |
 | --- | --- | --- |
+| [051](./proposed/051-crate-names-match-what-users-type.md) | The crate names match what the user types: `logolig` is the program, `logolig-core` the library, `logolig-app` is retired (2.0.0; needs the owner's decision) | P2 |
 | [004](./proposed/004-locale-zh-cn.md) | Simplified Chinese locale (deferred) | P3 |
 | [007](./proposed/007-wayland-drag-hover-feedback.md) | Wayland drag-hover feedback follow-up | P3 |
 
