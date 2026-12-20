@@ -16,7 +16,7 @@
 //!
 //! `run_in_memory(source, plan)` is the single entry point. It accepts a
 //! `SourceAsset` and an `ExportPlan` and returns `Vec<InMemoryArtifact>`.
-//! The caller (logolig-app `task_queue`) wraps this in `iced::Task::perform`.
+//! The caller (the program's `task_queue`) wraps this in `iced::Task::perform`.
 //!
 //! - [`run`] — writes to disk. Was the primary API before v1.16.0.
 //!   Now a thin wrapper: calls `run_in_memory` then writes atomically
@@ -85,7 +85,7 @@ pub struct InMemoryArtifact {
 ///
 /// Drawing an SVG you did not write can take unbounded time and memory (a few hundred bytes can
 /// ask for gigabytes), and this library does not bound it. If you accept such files, draw them in
-/// a process you can stop, with a time and a memory limit. `logolig-app` does so.
+/// a process you can stop, with a time and a memory limit. the program (`logolig`) does so.
 pub fn run_in_memory(
     asset: &SourceAsset,
     plan: &ExportPlan,

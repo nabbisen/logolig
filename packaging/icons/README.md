@@ -39,7 +39,7 @@ outside differ. The result is `logolig.png`, sha256
 
 From `logolig.png` only, with **Logolig's own exporter** (the same resampling the product uses):
 a small scratch program outside the repository (not committed) calls
-`logolig::services::exporter::run_in_memory` on the master with this plan, everything else off:
+`logolig_core::services::exporter::run_in_memory` on the master with this plan, everything else off:
 
 ```text
 png_sizes                    = [32, 48, 64, 128, 256, 512]

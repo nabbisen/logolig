@@ -69,7 +69,7 @@ fn name_of(path: &Path) -> String {
 ///
 /// Drawing an SVG you did not write can take unbounded time and memory (a few hundred bytes can
 /// ask for gigabytes), and this library does not bound it. If you accept such files, draw them in
-/// a process you can stop, with a time and a memory limit. `logolig-app` does so.
+/// a process you can stop, with a time and a memory limit. the program (`logolig`) does so.
 pub async fn ingest(path: PathBuf) -> Result<SourceAsset, AppError> {
     ingest_noted(path).await.map(|ingested| ingested.asset)
 }
@@ -80,7 +80,7 @@ pub async fn ingest(path: PathBuf) -> Result<SourceAsset, AppError> {
 ///
 /// Drawing an SVG you did not write can take unbounded time and memory (a few hundred bytes can
 /// ask for gigabytes), and this library does not bound it. If you accept such files, draw them in
-/// a process you can stop, with a time and a memory limit. `logolig-app` does so.
+/// a process you can stop, with a time and a memory limit. the program (`logolig`) does so.
 pub async fn ingest_noted(path: PathBuf) -> Result<Ingested, AppError> {
     ingest_with(path, analyse).await
 }
@@ -111,7 +111,7 @@ async fn ingest_with(
 ///
 /// Drawing an SVG you did not write can take unbounded time and memory (a few hundred bytes can
 /// ask for gigabytes), and this library does not bound it. If you accept such files, draw them in
-/// a process you can stop, with a time and a memory limit. `logolig-app` does so.
+/// a process you can stop, with a time and a memory limit. the program (`logolig`) does so.
 pub fn ingest_bytes(path: impl AsRef<Path>, bytes: Vec<u8>) -> Result<SourceAsset, AppError> {
     ingest_bytes_noted(path, bytes).map(|ingested| ingested.asset)
 }
@@ -122,7 +122,7 @@ pub fn ingest_bytes(path: impl AsRef<Path>, bytes: Vec<u8>) -> Result<SourceAsse
 ///
 /// Drawing an SVG you did not write can take unbounded time and memory (a few hundred bytes can
 /// ask for gigabytes), and this library does not bound it. If you accept such files, draw them in
-/// a process you can stop, with a time and a memory limit. `logolig-app` does so.
+/// a process you can stop, with a time and a memory limit. the program (`logolig`) does so.
 pub fn ingest_bytes_noted(path: impl AsRef<Path>, bytes: Vec<u8>) -> Result<Ingested, AppError> {
     analyse(path.as_ref().to_path_buf(), bytes)
 }

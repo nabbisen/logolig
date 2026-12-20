@@ -1,6 +1,6 @@
 //! Shared error type (i18n-keyed since v1.5.0).
 //!
-//! - Must satisfy `Clone + Send + 'static` to be carried in `Message` (logolig-app).
+//! - Must satisfy `Clone + Send + 'static` to be carried in `Message` (the `logolig` program).
 //! - Therefore `std::io::Error` etc. are not stored directly; they are normalised to strings.
 //! - Errors are presented to the user via `Toast<Message>` in the UI layer.
 //!

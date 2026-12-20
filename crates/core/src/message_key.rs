@@ -9,12 +9,12 @@
 
 //!
 //! 1. **Exhaustiveness**: the dictionary `match` fails to compile the moment
-//!    logolig (core) adds a new key — translation drift is caught at compile time.
+//!    logolig-core adds a new key — translation drift is caught at compile time.
 //! 2. **Rename safety**: renaming `ErrorIo` to `ErrorReadFailed` lets the IDE
 //!    update every reference in one step.
 //! 3. **Dead-key detection**: unused keys surface as `dead_code` warnings.
 //!
-//! ## Why in logolig (core)
+//! ## Why in logolig-core
 //!
 //! `AppError::key()` returns a `MessageKey`, so core owns the enum.
 //! Placing it in logolig-i18n would reverse the dependency direction.

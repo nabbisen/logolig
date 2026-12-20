@@ -39,7 +39,7 @@ pub struct PreviewCache {
 ///
 /// Drawing an SVG you did not write can take unbounded time and memory (a few hundred bytes can
 /// ask for gigabytes), and this library does not bound it. If you accept such files, draw them in
-/// a process you can stop, with a time and a memory limit. `logolig-app` does so.
+/// a process you can stop, with a time and a memory limit. the program (`logolig`) does so.
 pub fn build_preview(
     asset: &SourceAsset,
     algorithm: ResizeAlgorithm,

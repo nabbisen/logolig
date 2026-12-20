@@ -4,7 +4,7 @@
 //! the UI layer.
 //!
 //! This module depends on both `iced::Task` and `crate::app::Message`,
-//! so it lives in logolig-app rather than logolig (core).
+//! so it lives in the program (`logolig`) rather than in logolig-core.
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -95,7 +95,7 @@ where
 ///
 /// The old implementation (v1.16) used a temp directory with `exporter::run`,
 /// then read results back. v1.19.0 added `exporter::run_in_memory` to
-/// logolig (core), eliminating the temp-directory round-trip.
+/// logolig-core, eliminating the temp-directory round-trip.
 /// Benefits:
 /// - Zero disk I/O → compatible with a future browser port
 /// - No risk of leaking temp directories on panic

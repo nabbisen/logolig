@@ -82,7 +82,7 @@ pub struct AppState {
     pub next_toast_id: u64,
 
     // v1.3.0: text buffer for the custom-size input in the Customize page.
-    // Transient UI state: belongs in the app layer, not in logolig (core).
+    // Transient UI state: belongs in the app layer, not in logolig-core.
     pub png_size_input: String,
     /// The edit buffers of the four web manifest fields (RFC 012). The plan only receives valid values.
     pub manifest_inputs: super::ManifestInputs,

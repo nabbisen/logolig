@@ -8,13 +8,13 @@ accessibility commitments in [`ui-a11y.md`](./ui-a11y.md). People who only want 
 
 ## The crates
 
-- `crates/core` (package `logolig`): pure domain types and image processing. **No iced, snora or other GUI
+- `crates/core` (package `logolig-core`): pure domain types and image processing. **No iced, snora or other GUI
   dependency**: the dependency graph enforces it, because the crate does not list one, so importing iced
   there does not compile.
 - `crates/i18n` (package `logolig-i18n`): the bundled dictionaries and locale resolution.
-- `crates/app` (package `logolig-app`): the iced and snora GUI, built as the program `logolig`.
+- `crates/app` (package `logolig`): the iced and snora GUI, the program `logolig`.
 
-All three are published on crates.io and carry the same version. For the two libraries a public item is not
+All three are published on crates.io and carry the same version. A fourth, `crates/app-retired` (package `logolig-app`), is a stub that only says the program was renamed. For the two libraries a public item is not
 removed or renamed within 1.x; a change that would break that waits for 2.0 (the release notes say so under
 "Upgrade notes").
 
@@ -25,7 +25,7 @@ Rust 1.90 or newer (`rust-version` in the workspace `Cargo.toml`; CI checks it).
 ```sh
 git clone https://github.com/nabbisen/logolig
 cd logolig
-cargo run -p logolig-app --release          # build and start
+cargo run -p logolig --release              # build and start
 cargo install --path crates/app             # or install the `logolig` program into ~/.cargo/bin
 ```
 
@@ -43,7 +43,8 @@ cargo audit
 ```
 
 The `fmt` job also runs `scripts/check-rfcs.sh` (the RFC index, handoff folders and every link in the
-documentation and the README), `scripts/appx-version.sh check`, `scripts/metainfo-version.sh check` and the test of the Flathub update scripts
+documentation and the README), `scripts/appx-version.sh check`, `scripts/metainfo-version.sh check`, `scripts/crate-names.sh check` (the crate names: a live file does not use the names
+of before 1.34.0; its cases are in `scripts/crate-names-test.sh`) and the test of the Flathub update scripts
 (`scripts/flathub-update-test.sh`; see "Releasing" below). `cargo audit` reads `.cargo/audit.toml` for the two reviewed exceptions.
 
 ## Tests
@@ -106,7 +107,7 @@ Flathub update (RFC 044, in [`rfcs/`](/rfcs/); an RFC moves between folders, so 
    test (`worker_process`) on the release build, the GUI-subsystem program that is packed.
 4. **The GitHub Release and crates.io:** the release is titled with the bare version, `X.Y.Z`, from the release notes
    (ROADMAP §5, item 5; the owner publishes, or authorizes the architect to). The crates are published in the order
-   `logolig`, `logolig-i18n`, `logolig-app` (ROADMAP, release 1.29.0: the second depends on the first).
+   `logolig-core`, `logolig-i18n`, `logolig`, and last the retired `logolig-app` stub (`crates/app-retired`); each later crate depends on the earlier ones (ROADMAP, release 1.29.0).
 5. **Prepare the Flathub update** (the owner: the manifest is the owner's, RFC 023; nothing is written outside the checkout): clone
    `https://github.com/flathub/io.github.nabbisen.Logolig` (branch `master`) and run, from this repository,
 

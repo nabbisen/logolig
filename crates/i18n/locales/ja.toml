@@ -1,6 +1,6 @@
 # logolig 日本語辞書 (v1.6.0)
 #
-# キーは logolig (core) の `MessageKey` enum を snake_case にしたもの。
+# キーは logolig-core の `MessageKey` enum を snake_case にしたもの。
 # プレースホルダは英語版と同じ名前 ({name} 形式) を使う。
 # 翻訳ポリシー:
 #   - ラベル類は体言止め (例: 「リサイズアルゴリズム」 ではなく「Resize algorithm」 の自然訳)

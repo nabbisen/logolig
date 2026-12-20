@@ -15,13 +15,13 @@
 //! v2 (future WASM browser build) would persist to LocalStorage.
 //! The storage medium differs but the API shape is identical.
 //!
-//! Defining this trait in `logolig (core)` lets us abstract the persistence
+//! Defining this trait in `logolig-core` lets us abstract the persistence
 //! mechanism in one place. Migration to v2 is an implementation swap only.
 //!
 //! ## Dependency direction
 //!
 //! ```text
-//!         logolig-app          (v1)
+//!         logolig              (v1, the program)
 //!          ↓
 //!   ┌────────────┐
 //!   │ logolig-   │  ← trait defined here
@@ -31,9 +31,9 @@
 //!         logolig-web          (v2, future)
 //! ```
 //!
-//! `logolig (core)` has **no file I/O and no localStorage abstraction**.
+//! `logolig-core` has **no file I/O and no localStorage abstraction**.
 //! The concrete implementation is provided by the calling crate
-//! (logolig-app or logolig-web).
+//! (the `logolig` program or logolig-web).
 
 use std::error::Error as StdError;
 

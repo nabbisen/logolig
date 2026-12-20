@@ -45,6 +45,13 @@ jobs:
       # forgets packaging/linux/*.metainfo.xml fails here. Also a step, not a job.
       - name: MetaInfo version
         run: bash scripts/metainfo-version.sh check
+      # RFC 051: the crates are named logolig-core, logolig-i18n and logolig; no live file uses the names of before
+      # 1.34.0 (the stub logolig-app, the release notes, the RFCs and the Flathub scripts are the named exceptions).
+      # Also a step, not a job.
+      - name: Crate names
+        run: |
+          bash scripts/crate-names.sh check
+          bash scripts/crate-names-test.sh
       # RFC 044: the Flathub update scripts refuse what they must (scratch git repositories and a stand-in generator;
       # no network, no Flatpak, no secret). Also a step, not a job.
       - name: Flathub update scripts

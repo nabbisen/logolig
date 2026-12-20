@@ -1,7 +1,7 @@
 //! Service layer.
 //!
 //! File I/O, SVG rasterisation, resizing, and other effectful operations.
-//! The UI layer (logolig-app) performs all I/O through this layer.
+//! The UI layer (the `logolig` program) performs all I/O through this layer.
 //!
 //! Implemented in Step 2:
 //! - `ingest`         — accept PNG/SVG/WebP/JPEG and read logical size (async)

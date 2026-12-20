@@ -4,8 +4,8 @@
 
 [![License](https://img.shields.io/github/license/nabbisen/logolig)](/LICENSE)
 [![CI](https://github.com/nabbisen/logolig/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/nabbisen/logolig/actions/workflows/ci.yml)
-[![crates.io](https://img.shields.io/crates/v/logolig-app)](https://crates.io/crates/logolig-app)
-[![Documentation](https://docs.rs/logolig-app/badge.svg?version=latest)](https://docs.rs/logolig-app)
+[![crates.io](https://img.shields.io/crates/v/logolig)](https://crates.io/crates/logolig)
+[![Library documentation](https://docs.rs/logolig-core/badge.svg?version=latest)](https://docs.rs/logolig-core)
 
 **Make a favicon set from one picture, on your own computer.** Give Logolig a PNG, SVG, WebP or JPEG; it
 writes the files a website needs (an ICO, PNGs in the sizes you choose, an SVG, the Apple touch icon and the
@@ -41,7 +41,7 @@ The application's page: <https://flathub.org/apps/io.github.nabbisen.Logolig>.
 **crates.io** (needs Rust 1.90 or newer)
 
 ```sh
-cargo install logolig-app
+cargo install logolig
 logolig
 ```
 

@@ -100,7 +100,7 @@ The application generates every artifact **in memory** and writes bytes only aft
 user picks a save target (one file or the ZIP). The ZIP is built in memory and written in
 one step, so a failed save leaves no half-written archive.
 
-The library `logolig` also offers a disk export (`services::exporter::run`) that writes into
+The library `logolig-core` also offers a disk export (`services::exporter::run`) that writes into
 a directory with all-or-nothing semantics: it writes to a staging directory, then renames
 atomically into the output directory, and removes the staging directory on failure. The
 application does not use it; the integration tests of the library crate do.

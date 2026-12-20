@@ -1,6 +1,6 @@
 //! Every `MessageKey` is used, deprecated, or deliberately kept (RFC 016, job K4).
 //!
-//! `MessageKey` is a public, exhaustive enum of the published `logolig` crate, so removing a
+//! `MessageKey` is a public, exhaustive enum of the published `logolig-core` crate, so removing a
 //! variant is a SemVer break (1.x keeps them; removal is on the 2.0 list). The compiler never
 //! reports an unused variant of a public enum, so this test does: a variant must be named in the
 //! application's or the core crate's code (comments and strings do not count), or carry

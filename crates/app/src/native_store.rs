@@ -1,7 +1,7 @@
 //! Native (file-system) implementation of `SettingsStore` (v1.4.0).
 //!
 //! Thin wrapper around `app-json-settings` v2's `ConfigManager<T>` that
-//! satisfies the `SettingsStore` trait from logolig (core).
+//! satisfies the `SettingsStore` trait from logolig-core.
 //!
 //! ## Why a wrapper?
 //!

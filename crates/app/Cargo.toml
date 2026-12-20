@@ -1,6 +1,6 @@
 [package]
 name        = "logolig"
-description = "Local-first, ABDD-compliant favicon generator GUI (binary: logolig)."
+description = "Local-first, ABDD-compliant favicon generator GUI."
 readme      = "../../README.md"
 version.workspace       = true
 edition.workspace       = true

@@ -21,9 +21,9 @@ logolig/
 ├── packaging/                       # linux/, windows/, icons/ (see packaging/README.md)
 ├── rfcs/                            # RFCs by lifecycle folder, handoffs/ (see rfcs/README.md)
 ├── scripts/                         # gui-session.sh, gui-verify*.{sh,py} (real-window runs),
-│                                    # check-rfcs*.sh, appx-version*.sh, make-test-font.sh
+│                                    # check-rfcs*.sh, appx-version*.sh, crate-names*.sh, make-test-font.sh
 └── crates/
-    ├── core/                        # package `logolig`: pure logic, no GUI deps
+    ├── core/                        # package `logolig-core`: pure logic, no GUI deps
     │   ├── src/
     │   │   ├── lib.rs
     │   │   ├── error.rs             # AppError (Clone + Send), keyed via key()/args() since v1.5
@@ -54,7 +54,7 @@ logolig/
     │   │   └── translator.rs        # Translator { t(key), t_args(key, args), translate_error }
     │   ├── locales/                 # en.toml (v1.5), ja.toml (v1.6)
     │   └── tests/
-    └── app/                         # package `logolig-app`: iced + snora GUI, binary `logolig`
+    └── app/                         # package and binary `logolig`: iced + snora GUI
         └── src/
             ├── main.rs              # thin entry point
             ├── app.rs               # run / theme / subscription / view (wiring only)
@@ -87,11 +87,11 @@ logolig/
                                      # a module's own unit tests are its tests.rs + tests/<topic>.rs
 ```
 
-The split is **enforced by the dependency graph**: `logolig (core)`
+The split is **enforced by the dependency graph**: `logolig-core`
 declares no dependency on iced, snora, or `logolig-i18n`, so importing
-them from inside `logolig (core)` is a compile-time error.
-`logolig-i18n` depends on `logolig (core)` one-way (it speaks the
-core's `MessageKey` vocabulary). `logolig-app` consumes both.
+them from inside `logolig-core` is a compile-time error.
+`logolig-i18n` depends on `logolig-core` one-way (it speaks the
+core's `MessageKey` vocabulary). The program `logolig` consumes both.
 Architectural drift is caught by `cargo check`, not by code review.
 
 The original spec (§9) suggested a single-crate layout with a `domain/
@@ -106,7 +106,7 @@ mod.rs` style. Two adjustments were made and signed off on:
 
 ## State model
 
-A single `AppState` lives in `logolig-app`. Pure functional `view` and
+A single `AppState` lives in the program (`crates/app`). Pure functional `view` and
 `update` operate on it:
 
 ```text
@@ -171,7 +171,7 @@ A persistent error toast is enqueued.
       │                             Err → fail() → toast
       ▼
    iced::Task::perform(
-     logolig::services::
+     logolig_core::services::
        ingest::ingest(path),
      Message::IngestCompleted)
 ```
@@ -182,13 +182,13 @@ download and ZIP download messages write bytes only after the user picks
 a save target.
 
 Heavy work is run via `iced::Task::perform`, never on the UI thread.
-The Task helpers live in `logolig-app/src/task_queue.rs` because they
+The Task helpers live in `crates/app/src/task_queue.rs` because they
 depend on both `iced::Task` and `crate::app::Message`.
 
 ## SVG work in a worker process (RFC 046)
 
 Parsing and drawing an SVG can take unbounded time and memory, and a thread cannot be stopped from
-outside. `logolig-app/src/worker/` therefore runs that work in **the program itself, started as a
+outside. `crates/app/src/worker/` therefore runs that work in **the program itself, started as a
 worker** (`logolig --svg-worker`): one worker per request, one framed request on its standard input
 and one framed answer on its standard output (the format is described at the top of
 `worker/wire.rs`, every length bounded, nothing guessed). The program waits for it on a plain
@@ -245,7 +245,7 @@ That alignment is why we chose snora over a hand-rolled iced shell.
 
 Logolig v1 was assembled in four ordered increments. Each one closed
 on a green `cargo check --workspace` and a passing `cargo test
--p logolig (core)` before the next began. The progression is recorded
+-p logolig-core` before the next began. The progression is recorded
 here both as build history and as a map for future contributors who
 want to retrace the design decisions.
 

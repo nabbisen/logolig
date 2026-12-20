@@ -1,4 +1,4 @@
-//! # logolig (core)
+//! # logolig-core
 //!
 //! Pure logic layer for the local-first favicon generator.
 //!
@@ -15,7 +15,7 @@
 //!
 //! Drawing an SVG you did not write can take unbounded time and memory (a few hundred bytes can
 //! ask for gigabytes), and this library does not bound it. If you accept such files, draw them in
-//! a process you can stop, with a time and a memory limit. `logolig-app` does so. This concerns
+//! a process you can stop, with a time and a memory limit. the program (`logolig`) does so. This concerns
 //! `services::ingest` (its SVG path), `services::svg::analyze`, `services::preview::build_preview`
 //! and `services::exporter::run_in_memory`.
 
@@ -26,7 +26,7 @@ pub mod services;
 pub mod settings;
 
 // Re-export the most commonly used types at the crate root so that
-// upstream crates (logolig-app) can write `use logolig_core::SourceAsset`
+// upstream crates (the `logolig` program) can write `use logolig_core::SourceAsset`
 // instead of the full module path.
 pub use domain::{
     ExportPlan, FormatNote, ICO_SIZE_MAX, ICO_SIZE_MIN, Ingested, InterfaceSize,
