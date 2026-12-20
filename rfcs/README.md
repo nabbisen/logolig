@@ -73,11 +73,11 @@ recommendation; the owner authorizes the plan.
 | [044](./accepted/044-flathub-update-from-a-tag.md) | Updating Flathub from a release tag: prepared and checked by scripts, committed by the owner | P2 |
 | [050](./accepted/050-flathub-update-prepared-in-ci.md) | The Flathub update is prepared, built and linted in CI on every tag; the owner takes a finished patch (no token, no text for Flathub) | P2 |
 | [051](./accepted/051-crate-names-match-what-users-type.md) | The crate names match what the user types: `logolig` is the program, `logolig-core` the library, `logolig-app` is retired (1.34.0, a deliberate SemVer exception; the owner's decision) | P2 |
+| [052](./accepted/052-flathub-update-pull-request-from-ci.md) | CI opens the Flathub update pull request from a fork after one approval click, as a configuration other apps can reuse (the owner's goal for 1.34.0; enabling is the owner's) | P1 |
 ### Proposed (`proposed/`)
 
 | # | Title | Priority |
 | --- | --- | --- |
-| [052](./proposed/052-flathub-update-pull-request-from-ci.md) | CI opens the Flathub update pull request (a dedicated account, an approval click, a fixed text); needs the owner's decisions and Flathub's answer | P2 |
 | [004](./proposed/004-locale-zh-cn.md) | Simplified Chinese locale (deferred) | P3 |
 | [007](./proposed/007-wayland-drag-hover-feedback.md) | Wayland drag-hover feedback follow-up | P3 |
 
