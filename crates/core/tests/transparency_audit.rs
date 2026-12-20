@@ -10,8 +10,8 @@
 
 use std::sync::Arc;
 
-use logolig::Rgba8;
-use logolig::services::transparency_audit::{TransparencyReport, audit};
+use logolig_core::Rgba8;
+use logolig_core::services::transparency_audit::{TransparencyReport, audit};
 
 /// Create a `width × height` image with every pixel's alpha set to `alpha`.
 /// RGB is zeroed (only alpha classification matters here).

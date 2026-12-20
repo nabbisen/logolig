@@ -16,7 +16,7 @@
 
 use std::io::Read;
 
-use logolig::services::ingest::{MAX_INPUT_BYTES, MAX_SVG_BYTES};
+use logolig_core::services::ingest::{MAX_INPUT_BYTES, MAX_SVG_BYTES};
 
 /// The first four bytes of a request frame (`LGWQ`).
 pub const REQUEST_MAGIC: [u8; 4] = [0x4C, 0x47, 0x57, 0x51];

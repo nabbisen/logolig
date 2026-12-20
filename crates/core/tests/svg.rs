@@ -8,7 +8,7 @@ mod fixtures;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-use logolig::services::{ingest, rasterize_svg};
+use logolig_core::services::{ingest, rasterize_svg};
 
 /// Serialises the tests that change the process working directory.
 static CWD_LOCK: Mutex<()> = Mutex::new(());
@@ -47,14 +47,14 @@ fn magenta_png() -> Vec<u8> {
     fixtures::png_rgba(16, 16, MAGENTA)
 }
 
-fn render(svg: &str, size: u32) -> logolig::Rgba8 {
+fn render(svg: &str, size: u32) -> logolig_core::Rgba8 {
     let asset = ingest::ingest_bytes("fixture.svg", svg.as_bytes().to_vec())
         .expect("fixture SVG should ingest");
     rasterize_svg::rasterize(&asset, size).expect("fixture SVG should render")
 }
 
 /// Pixels that are (nearly) the given opaque colour.
-fn count_colour(img: &logolig::Rgba8, rgb: [u8; 3]) -> usize {
+fn count_colour(img: &logolig_core::Rgba8, rgb: [u8; 3]) -> usize {
     img.pixels
         .as_chunks::<4>()
         .0
@@ -68,7 +68,7 @@ fn count_colour(img: &logolig::Rgba8, rgb: [u8; 3]) -> usize {
         .count()
 }
 
-fn count_visible(img: &logolig::Rgba8) -> usize {
+fn count_visible(img: &logolig_core::Rgba8) -> usize {
     img.pixels
         .as_chunks::<4>()
         .0
@@ -316,7 +316,7 @@ fn t1_plain_svg_renders_unchanged() {
 /// still renders as nothing; this test documents that limit (phase 2b changes the assertion).
 #[test]
 fn t6_text_is_reported_and_not_drawn_yet() {
-    let report = logolig::services::svg::analyze(fixtures::SVG_TEXT_ONLY.as_bytes());
+    let report = logolig_core::services::svg::analyze(fixtures::SVG_TEXT_ONLY.as_bytes());
     assert!(report.has_text, "a text element must be detected");
     assert_eq!(report.ignored_external_images, 0);
     let img = render(fixtures::SVG_TEXT_ONLY, 128);
@@ -326,7 +326,7 @@ fn t6_text_is_reported_and_not_drawn_yet() {
 /// T6 (more shapes): text inside nested groups and text drawn through `<use>` are reported.
 #[test]
 fn t6_text_in_groups_and_through_use_is_reported() {
-    let analyze = |svg: &str| logolig::services::svg::analyze(svg.as_bytes());
+    let analyze = |svg: &str| logolig_core::services::svg::analyze(svg.as_bytes());
     assert!(
         analyze(fixtures::SVG_TEXT_IN_GROUPS).has_text,
         "nested groups"
@@ -341,7 +341,7 @@ fn t6_text_in_groups_and_through_use_is_reported() {
 /// `<defs>`, and an empty `<text>` element. This pins the meaning of `has_text`.
 #[test]
 fn t6b_text_that_is_never_drawn_or_empty_is_not_reported() {
-    let analyze = |svg: &str| logolig::services::svg::analyze(svg.as_bytes());
+    let analyze = |svg: &str| logolig_core::services::svg::analyze(svg.as_bytes());
     assert!(
         !analyze(fixtures::SVG_TEXT_ONLY_IN_DEFS).has_text,
         "unused <defs> text"
@@ -352,7 +352,7 @@ fn t6b_text_that_is_never_drawn_or_empty_is_not_reported() {
 /// The plain fixture reports nothing (T1's report half).
 #[test]
 fn plain_svg_report_is_empty() {
-    let report = logolig::services::svg::analyze(fixtures::SVG_16.as_bytes());
+    let report = logolig_core::services::svg::analyze(fixtures::SVG_16.as_bytes());
     assert!(!report.has_text);
     assert_eq!(report.ignored_external_images, 0);
 }
@@ -365,7 +365,7 @@ fn external_references_are_counted_and_data_urls_are_not() {
     std::fs::write(&secret, magenta_png()).unwrap();
     let inner = dir.path().join("inner.svg");
     std::fs::write(&inner, fixtures::SVG_GREEN_64).unwrap();
-    let analyze = |svg: &str| logolig::services::svg::analyze(svg.as_bytes());
+    let analyze = |svg: &str| logolig_core::services::svg::analyze(svg.as_bytes());
 
     assert_eq!(
         analyze(&fixtures::svg_with_image(&secret.to_string_lossy())).ignored_external_images,
@@ -401,7 +401,7 @@ fn t7_text_and_two_external_images() {
     std::fs::write(&a, magenta_png()).unwrap();
     std::fs::write(&b, magenta_png()).unwrap();
     let svg = fixtures::svg_text_and_two_images(&a.to_string_lossy(), &b.to_string_lossy());
-    let report = logolig::services::svg::analyze(svg.as_bytes());
+    let report = logolig_core::services::svg::analyze(svg.as_bytes());
     assert!(report.has_text);
     assert_eq!(report.ignored_external_images, 2);
 }
@@ -409,15 +409,15 @@ fn t7_text_and_two_external_images() {
 /// T8: garbage and empty input give the default report and never panic.
 #[test]
 fn t8_garbage_and_empty_input_give_the_default_report() {
-    let analyze = logolig::services::svg::analyze;
-    assert_eq!(analyze(b""), logolig::SvgReport::default());
+    let analyze = logolig_core::services::svg::analyze;
+    assert_eq!(analyze(b""), logolig_core::SvgReport::default());
     assert_eq!(
         analyze(b"this is not xml at all \x00\xff"),
-        logolig::SvgReport::default()
+        logolig_core::SvgReport::default()
     );
     assert_eq!(
         analyze(&[0xFF, 0xD8, 0xFF, 0xE0, 0x00]),
-        logolig::SvgReport::default()
+        logolig_core::SvgReport::default()
     );
-    assert_eq!(analyze(b"<svg"), logolig::SvgReport::default());
+    assert_eq!(analyze(b"<svg"), logolig_core::SvgReport::default());
 }

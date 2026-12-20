@@ -15,7 +15,7 @@ authors         = ["nabbisen"]
 repository      = "https://github.com/nabbisen/logolig"
 
 [workspace.dependencies]
-logolig                 = { version = "1", path = "crates/core" }
+logolig-core            = { version = "1", path = "crates/core" }
 logolig-i18n            = { version = "1", path = "crates/i18n" }
 
 iced                    = { version = "0.14", features = ["tokio", "image", "advanced"] }

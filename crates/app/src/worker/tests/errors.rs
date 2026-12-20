@@ -2,7 +2,7 @@
 
 use std::sync::Mutex;
 
-use logolig::AppError;
+use logolig_core::AppError;
 
 use crate::worker::error_codec::{intern, put_error, take_error};
 use crate::worker::wire::{Bad, MAX_TEXT, Put, Take};

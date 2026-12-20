@@ -1,7 +1,7 @@
 //! The screens, window sizes and languages the layout tests run over (RFC 035).
 
 use iced::Size;
-use logolig::{ExportPlan, WebManifestSettings};
+use logolig_core::{ExportPlan, WebManifestSettings};
 use logolig_i18n::{Locale, Translator};
 
 use crate::app::tests::support::result_assets_of_cards;
@@ -121,9 +121,9 @@ impl Combo {
         let mut state = AppState {
             window_size: self.size,
             theme: if self.dark {
-                logolig::ThemeMode::Dark
+                logolig_core::ThemeMode::Dark
             } else {
-                logolig::ThemeMode::Light
+                logolig_core::ThemeMode::Light
             },
             translator: Translator::for_locale(self.locale),
             locale_override: Some(self.locale),
@@ -171,9 +171,9 @@ impl Combo {
                 state.result_assets = Some(result_assets_of_cards(false));
                 state.result_preview_open = true;
                 if self.case == Case::ResultPreviewChecker {
-                    state.preview = Some(logolig::PreviewProfile {
-                        context: logolig::PreviewContext::TransparencyChecker,
-                        background: logolig::ThemeMode::Light,
+                    state.preview = Some(logolig_core::PreviewProfile {
+                        context: logolig_core::PreviewContext::TransparencyChecker,
+                        background: logolig_core::ThemeMode::Light,
                     });
                 }
             }

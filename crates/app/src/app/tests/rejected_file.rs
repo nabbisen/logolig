@@ -86,7 +86,7 @@ fn the_next_accepted_file_replaces_everything_as_before() {
         &mut state,
         Message::IngestCompleted(
             job,
-            Ok(plain(logolig::SourceAsset {
+            Ok(plain(logolig_core::SourceAsset {
                 path: PathBuf::from("second.png"),
                 ..dummy_source_asset()
             })),

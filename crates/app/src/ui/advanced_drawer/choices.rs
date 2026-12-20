@@ -4,7 +4,7 @@
 //! The enums themselves must not know their translated names (core must not depend on i18n), so
 //! the UI layer maps each value to its `MessageKey`; the groups translate at view time.
 
-use logolig::{MessageKey, ResizeAlgorithm, VtracerPreset};
+use logolig_core::{MessageKey, ResizeAlgorithm, VtracerPreset};
 
 // ---------------------------------------------------------------------------
 // enum → MessageKey map (UI layer only, to keep core independent of i18n)

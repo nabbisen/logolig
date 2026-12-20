@@ -5,7 +5,7 @@ use std::path::PathBuf;
 
 use iced::Task;
 
-use logolig::MessageKey;
+use logolig_core::MessageKey;
 
 use super::super::saved_path::saved_path_text;
 use super::super::toast::push_long_success_toast;

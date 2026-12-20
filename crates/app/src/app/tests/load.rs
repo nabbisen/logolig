@@ -53,12 +53,12 @@ fn the_toasts_of_an_svg_answer_come_in_a_fixed_order() {
     // Not square, named .png but an SVG: the file's two notices; the analysis's one (text and an
     // external image); the previews' one (fully opaque).
     outcome.ingested = Some(super::support::noted(
-        logolig::SourceAsset {
+        logolig_core::SourceAsset {
             intrinsic_size: Some((64, 32)),
             ..super::support::svg_asset("logo.svg")
         },
-        logolig::SourceKind::Png,
-        logolig::SourceKind::Svg,
+        logolig_core::SourceKind::Png,
+        logolig_core::SourceKind::Svg,
     ));
     outcome.preview = Some(Ok(previews(0xFF)));
     let _ = update(&mut state, finished(1, Ok(outcome)));
@@ -213,7 +213,7 @@ fn an_algorithm_changed_during_the_load_is_rebuilt_when_the_answer_comes() {
     // The request was made with the default algorithm; the user chooses another while it runs.
     let _ = update(
         &mut state,
-        Message::AlgorithmChanged(logolig::ResizeAlgorithm::Nearest),
+        Message::AlgorithmChanged(logolig_core::ResizeAlgorithm::Nearest),
     );
     assert!(
         state.rebuild_stop.is_none(),

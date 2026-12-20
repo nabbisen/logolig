@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 
-use logolig::{AppError, PreviewCache, PreviewContext, ResizeAlgorithm, ThemeMode};
+use logolig_core::{AppError, PreviewCache, PreviewContext, ResizeAlgorithm, ThemeMode};
 use logolig_i18n::Locale;
 
 use super::NavPage;
@@ -42,7 +42,7 @@ pub enum Message {
     /// The file read of job `u64` finished (RFC 011: the id travels with every result). Sent for a
     /// raster file, by the handler of [`Message::LoadFinished`], which then starts the program's
     /// own preview and conversion; an SVG is handled by the worker as a whole.
-    IngestCompleted(u64, Result<logolig::Ingested, AppError>),
+    IngestCompleted(u64, Result<logolig_core::Ingested, AppError>),
     /// RFC 046: the worker that reads a file ended (answered, failed or was stopped). The request
     /// carried the number of the job (a result for any other job is dropped, RFC 011) and the
     /// resize algorithm the previews were asked for (they are only kept while it is the chosen one).
@@ -66,7 +66,10 @@ pub enum Message {
     /// Distinct from the former `Message::ExportCompleted` (which wrote to disk);
     /// this variant only places the asset bundle into app state.
     /// The user triggers the actual write later via individual or ZIP download.
-    ConvertCompleted(u64, Result<crate::result::ResultAssets, logolig::AppError>),
+    ConvertCompleted(
+        u64,
+        Result<crate::result::ResultAssets, logolig_core::AppError>,
+    ),
 
     /// v1.16.0: individual download button pressed. Carries the asset index.
     DownloadOneRequested(usize),
@@ -77,9 +80,9 @@ pub enum Message {
     /// v1.16.0: result of the save-file dialog for ZIP download. None = cancelled.
     DownloadAllTargetPicked(Option<std::path::PathBuf>),
     /// v1.16.0: individual download write completed.
-    DownloadOneCompleted(Result<std::path::PathBuf, logolig::AppError>),
+    DownloadOneCompleted(Result<std::path::PathBuf, logolig_core::AppError>),
     /// v1.16.0: ZIP download-all write completed.
-    DownloadAllCompleted(Result<std::path::PathBuf, logolig::AppError>),
+    DownloadAllCompleted(Result<std::path::PathBuf, logolig_core::AppError>),
 
     /// v1.16.0: toggles the collapsible preview panel on the Result screen.
     ResultPreviewToggled,
@@ -110,7 +113,7 @@ pub enum Message {
     /// Theme confirmed in the Settings page.
     ThemePicked(ThemeMode),
     /// Interface size confirmed in the Settings page (RFC 034, J24).
-    InterfaceSizeChosen(logolig::InterfaceSize),
+    InterfaceSizeChosen(logolig_core::InterfaceSize),
 
     // Theme / UI
     // v1.19.0: old `ThemeToggled` (cycle UI) removed; replaced by `ThemePicked`.
@@ -134,7 +137,7 @@ pub enum Message {
 
     // v1.4.1: vtracer preset switch + ExportPlan reset
     /// vtracer preset changed (Sharp / Default / PhotoRich).
-    VtracerPresetChanged(logolig::VtracerPreset),
+    VtracerPresetChanged(logolig_core::VtracerPreset),
     /// Resets ExportPlan to defaults. Does not affect theme or locale.
     ExportPlanResetRequested,
 
@@ -212,5 +215,5 @@ pub enum Message {
     // RFC 015 phase 2a: result of the off-thread SVG analysis.
     /// The SVG at `PathBuf` was analysed. Ignored when it is no longer the current source
     /// (a newer file was loaded in the meantime). Never sent for non-SVG sources.
-    SvgAnalyzed(u64, PathBuf, logolig::SvgReport),
+    SvgAnalyzed(u64, PathBuf, logolig_core::SvgReport),
 }

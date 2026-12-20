@@ -34,7 +34,7 @@ pub(crate) use state::{is_mobile, min_window_size_task, resolve_mode, resolve_th
 
 use iced::{Element, Subscription, Task, Theme};
 
-use logolig::MessageKey;
+use logolig_core::MessageKey;
 
 use update::update;
 

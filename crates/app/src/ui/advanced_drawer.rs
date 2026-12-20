@@ -27,7 +27,7 @@ use snora::Icon;
 use snora::lucide;
 use snora::widget::icon_element_sized;
 
-use logolig::{MessageKey, VtracerPreset};
+use logolig_core::{MessageKey, VtracerPreset};
 
 use crate::app::{AppState, Message, resolve_theme};
 use crate::ui::choice::{checkbox, radio_group};

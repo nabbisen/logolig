@@ -89,7 +89,7 @@ fn source_line(state: &crate::app::AppState) -> Vec<String> {
 
 /// A session that shows `first.svg` (the source asset is its file) and has begun to load `second`.
 fn loading_over(first: &str, second: &str) -> crate::app::AppState {
-    let asset = logolig::services::ingest::ingest_bytes(first, TINY_SVG.to_vec())
+    let asset = logolig_core::services::ingest::ingest_bytes(first, TINY_SVG.to_vec())
         .expect("a tiny svg is an svg");
     let mut state = crate::app::AppState {
         screen: crate::app::Screen::Converting,

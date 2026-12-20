@@ -8,9 +8,9 @@ mod fixtures;
 
 use std::path::PathBuf;
 
-use logolig::services::exporter::{ensure_unique_paths, run_in_memory};
-use logolig::services::ingest::ingest_bytes;
-use logolig::{AppError, ExportPlan, InMemoryArtifact, WebManifestSettings};
+use logolig_core::services::exporter::{ensure_unique_paths, run_in_memory};
+use logolig_core::services::ingest::ingest_bytes;
+use logolig_core::{AppError, ExportPlan, InMemoryArtifact, WebManifestSettings};
 
 fn paths_of(plan: &ExportPlan) -> Vec<String> {
     let asset = ingest_bytes("tile.png", fixtures::png_4x4_red()).unwrap();

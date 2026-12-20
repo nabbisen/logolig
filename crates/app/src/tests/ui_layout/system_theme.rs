@@ -38,7 +38,7 @@ fn drawn_mean(session: &mut Session) -> f32 {
 #[test]
 fn a_system_theme_report_repaints_the_page() {
     let mut s = Session::new(Case::Settings, SIZE);
-    s.state.theme = logolig::ThemeMode::System;
+    s.state.theme = logolig_core::ThemeMode::System;
     let light = drawn_mean(&mut s);
     assert!(light > 160.0, "not reported: Light, mean {light}");
 
@@ -57,13 +57,13 @@ fn a_system_theme_report_repaints_the_page() {
 #[test]
 fn an_explicit_theme_ignores_the_report_when_drawn() {
     let mut s = Session::new(Case::Settings, SIZE);
-    s.state.theme = logolig::ThemeMode::Light;
+    s.state.theme = logolig_core::ThemeMode::Light;
     s.apply(Message::SystemThemeMode(Mode::Dark));
     assert!(
         drawn_mean(&mut s) > 160.0,
         "Light stays light under a dark system"
     );
-    s.state.theme = logolig::ThemeMode::Dark;
+    s.state.theme = logolig_core::ThemeMode::Dark;
     s.apply(Message::SystemThemeMode(Mode::Light));
     assert!(
         drawn_mean(&mut s) < 90.0,
@@ -107,18 +107,18 @@ fn the_settings_page_says_what_system_does_in_the_three_states() {
 }
 
 /// A preview cache by hand (the matrix states have none: they show the loading placeholder).
-fn preview_cache() -> logolig::PreviewCache {
+fn preview_cache() -> logolig_core::PreviewCache {
     let raster = |side: u32| {
-        logolig::Rgba8::try_from_raw(
+        logolig_core::Rgba8::try_from_raw(
             side,
             side,
             Arc::<[u8]>::from(vec![0x80; (side * side * 4) as usize]),
         )
         .expect("a square")
     };
-    logolig::PreviewCache {
+    logolig_core::PreviewCache {
         source_path: std::path::PathBuf::from("logo.png"),
-        algorithm: logolig::ResizeAlgorithm::Lanczos3,
+        algorithm: logolig_core::ResizeAlgorithm::Lanczos3,
         tab_16: raster(16),
         icon_120: raster(120),
     }
@@ -133,7 +133,7 @@ fn count(rgba: &[u8], colour: [u8; 3]) -> usize {
         .count()
 }
 
-fn preview_state(surface: logolig::ThemeMode, mode: Mode) -> AppState {
+fn preview_state(surface: logolig_core::ThemeMode, mode: Mode) -> AppState {
     let mut state = Combo {
         case: Case::ResultPreview,
         size: TALL,
@@ -141,11 +141,11 @@ fn preview_state(surface: logolig::ThemeMode, mode: Mode) -> AppState {
         dark: false,
     }
     .state();
-    state.theme = logolig::ThemeMode::Light; // the page itself stays Light: only the surface varies
+    state.theme = logolig_core::ThemeMode::Light; // the page itself stays Light: only the surface varies
     state.preview_cache = Some(preview_cache());
-    state.preview = Some(logolig::PreviewProfile {
+    state.preview = Some(logolig_core::PreviewProfile {
         background: surface,
-        ..logolig::PreviewProfile::default()
+        ..logolig_core::PreviewProfile::default()
     });
     state.system_theme = mode;
     state
@@ -161,9 +161,9 @@ fn the_preview_system_surface_follows_the_report() {
         let theme = resolve_theme(&state);
         probe_of(&state, TALL).rgba(&theme, 1.0)
     };
-    let system_dark = draw(logolig::ThemeMode::System, Mode::Dark);
-    let system_none = draw(logolig::ThemeMode::System, Mode::None);
-    let explicit_dark = draw(logolig::ThemeMode::Dark, Mode::None);
+    let system_dark = draw(logolig_core::ThemeMode::System, Mode::Dark);
+    let system_none = draw(logolig_core::ThemeMode::System, Mode::None);
+    let explicit_dark = draw(logolig_core::ThemeMode::Dark, Mode::None);
     assert!(
         count(&system_dark, DARK_CHROME) > 500,
         "System + Dark draws the dark chrome: {}",
@@ -188,7 +188,7 @@ fn the_surface_picker_keeps_the_plain_system_while_settings_says_more() {
     // RFC 013 review: in the narrow Surface picker "System" is enough (the mock-up beside it shows what
     // it resolves to); the honest long label is the Settings page's.
     for mode in [Mode::None, Mode::Light, Mode::Dark] {
-        let state = preview_state(logolig::ThemeMode::System, mode);
+        let state = preview_state(logolig_core::ThemeMode::System, mode);
         let texts: Vec<String> = probe_of(&state, TALL)
             .walk()
             .iter()

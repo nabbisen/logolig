@@ -12,7 +12,7 @@ pub(super) fn include_web_manifest_toggled(state: &mut AppState, on: bool) -> Ta
     // Any user-entered values are discarded on toggle-off (simple state model); the edit buffers go
     // with them, so no error or half-typed text comes back (RFC 012).
     state.export_plan.web_manifest = if on {
-        Some(logolig::WebManifestSettings::default())
+        Some(logolig_core::WebManifestSettings::default())
     } else {
         None
     };
@@ -25,7 +25,7 @@ pub(super) fn include_web_manifest_toggled(state: &mut AppState, on: bool) -> Ta
 }
 
 /// The plan's value of `field` (the canonical text in use).
-fn plan_value(m: &mut logolig::WebManifestSettings, field: ManifestField) -> &mut String {
+fn plan_value(m: &mut logolig_core::WebManifestSettings, field: ManifestField) -> &mut String {
     match field {
         ManifestField::Name => &mut m.name,
         ManifestField::ShortName => &mut m.short_name,

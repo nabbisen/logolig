@@ -20,7 +20,7 @@ mod pickers;
 use iced::widget::{column, container, text};
 use iced::{Element, Length, Padding};
 
-use logolig::{MessageKey, PreviewContext, ThemeMode};
+use logolig_core::{MessageKey, PreviewContext, ThemeMode};
 
 use crate::app::{AppState, Message, resolve_mode, resolve_theme};
 use crate::ui::colors;

@@ -14,7 +14,7 @@
 use std::cell::RefCell;
 use std::convert::Infallible;
 
-use logolig::{
+use logolig_core::{
     ExportPlan, InterfaceSize, PersistedSettings, ResizeAlgorithm, SettingsStore, ThemeMode,
 };
 use serde::{Serialize, de::DeserializeOwned};
@@ -251,7 +251,7 @@ fn an_old_file_is_saved_again_without_its_overrides_entry() {
 /// is written back as it was, and a file without the key gets the default.
 #[test]
 fn the_vtracer_preset_of_an_old_file_loads_and_round_trips() {
-    use logolig::VtracerPreset;
+    use logolig_core::VtracerPreset;
     for (name, preset) in [
         ("Sharp", VtracerPreset::Sharp),
         ("Default", VtracerPreset::Default),

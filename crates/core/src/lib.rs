@@ -26,7 +26,7 @@ pub mod services;
 pub mod settings;
 
 // Re-export the most commonly used types at the crate root so that
-// upstream crates (logolig-app) can write `use logolig::SourceAsset`
+// upstream crates (logolig-app) can write `use logolig_core::SourceAsset`
 // instead of the full module path.
 pub use domain::{
     ExportPlan, FormatNote, ICO_SIZE_MAX, ICO_SIZE_MIN, Ingested, InterfaceSize,

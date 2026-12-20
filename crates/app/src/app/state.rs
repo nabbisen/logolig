@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use iced::Theme;
 use snora::Toast;
 
-use logolig::{
+use logolig_core::{
     ExportPlan, MessageKey, PreviewCache, PreviewProfile, SettingsStore, SourceAsset, ThemeMode,
 };
 use logolig_i18n::{Locale, Translator, detect_system_locale};
@@ -57,11 +57,11 @@ pub struct AppState {
     pub theme: ThemeMode,
     /// How large the interface is drawn (RFC 034, J24). Loaded from the settings file at boot, so the
     /// first frame is already at the saved size; `app::scale_for` hands it to iced.
-    pub interface_size: logolig::InterfaceSize,
+    pub interface_size: logolig_core::InterfaceSize,
     pub source_path: Option<PathBuf>,
     /// Set when the name of the loaded file contradicts its content (RFC 014): the one notice has
     /// been shown, and for a JPEG it already contained the JPEG advisory.
-    pub source_format_note: Option<logolig::FormatNote>,
+    pub source_format_note: Option<logolig_core::FormatNote>,
     /// What a file that cannot be loaded must give back (RFC 011 / RFC 014, K1b): set when a file is
     /// started and **kept while another is started before it has loaded**, so it always holds what was
     /// on screen before the first of them; cleared when a file has loaded. The result, the source and
@@ -109,7 +109,7 @@ pub struct AppState {
     /// Transparency status of the most recently loaded image.
     /// `None` means no image is loaded or the audit has not run yet.
     /// Used to prevent duplicate warning toasts for the same image.
-    pub transparency: Option<logolig::TransparencyReport>,
+    pub transparency: Option<logolig_core::TransparencyReport>,
     // v1.10.0: `preview_checker: bool` was replaced by a PreviewContext variant
     // to prevent meaningless combined states (e.g. tab + checker simultaneously).
 
@@ -280,7 +280,7 @@ impl Default for AppState {
         Self {
             screen: Screen::default(),
             theme: ThemeMode::default(),
-            interface_size: logolig::InterfaceSize::default(),
+            interface_size: logolig_core::InterfaceSize::default(),
             source_path: None,
             source_format_note: None,
             ingest_return: None,

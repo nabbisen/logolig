@@ -4,7 +4,7 @@
 //! a memory limit and a crash while drawing, and **wrong** when the worker could not be run or said
 //! something unreadable (a fault of the program or the machine, not of the user's drawing).
 
-use logolig::MessageKey;
+use logolig_core::MessageKey;
 use logolig_i18n::{Locale, Translator};
 
 #[test]

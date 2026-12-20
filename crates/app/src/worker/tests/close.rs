@@ -134,7 +134,7 @@ fn inner_a_parent_with_workers_running() {
             raw: std::sync::Arc::from(heavy),
         },
         work: crate::worker::request::Work {
-            convert: Some(logolig::ExportPlan::default()),
+            convert: Some(logolig_core::ExportPlan::default()),
             ..Default::default()
         },
     };

@@ -142,9 +142,9 @@ pub(super) fn combo(case: Case, size: Size, dark: bool) -> AppState {
     .state();
     // System resolves to what the case says; the explicit theme is what is drawn.
     state.theme = if dark {
-        logolig::ThemeMode::Dark
+        logolig_core::ThemeMode::Dark
     } else {
-        logolig::ThemeMode::Light
+        logolig_core::ThemeMode::Light
     };
     state
 }

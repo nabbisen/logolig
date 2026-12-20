@@ -1,6 +1,6 @@
 //! The texts of the Interface size setting (RFC 034, job J24), pinned by key in both languages.
 
-use logolig::MessageKey;
+use logolig_core::MessageKey;
 use logolig_i18n::{Locale, Translator};
 
 const TEXTS: &[(MessageKey, &str, &str)] = &[

@@ -11,7 +11,7 @@ use std::path::PathBuf;
 
 use iced::Task;
 
-use logolig::{MessageKey, PreviewCache, ResizeAlgorithm, SourceKind};
+use logolig_core::{MessageKey, PreviewCache, ResizeAlgorithm, SourceKind};
 
 use super::super::toast::Complaint;
 use super::super::{AppState, Message, Screen};

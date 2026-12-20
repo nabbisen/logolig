@@ -21,7 +21,7 @@ use iced::widget::{container, row, text};
 use iced::{Alignment, Element, Length};
 use snora::{AppLayout, LayoutDirection, render};
 
-use logolig::MessageKey;
+use logolig_core::MessageKey;
 
 use crate::app::{AppState, Message, NavPage, Screen, is_mobile, resolve_theme};
 use crate::ui::{colors, drop_zone, sidebar};

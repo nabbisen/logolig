@@ -5,9 +5,9 @@ use super::*;
 use std::io::Read;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use logolig::services::exporter::run_in_memory;
-use logolig::services::ingest::ingest_bytes;
-use logolig::{ExportPlan, WebManifestSettings};
+use logolig_core::services::exporter::run_in_memory;
+use logolig_core::services::ingest::ingest_bytes;
+use logolig_core::{ExportPlan, WebManifestSettings};
 
 struct TempFile(PathBuf);
 

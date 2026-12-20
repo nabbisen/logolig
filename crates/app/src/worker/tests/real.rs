@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use logolig::{AppError, ExportPlan, SourceAsset, SourceKind};
+use logolig_core::{AppError, ExportPlan, SourceAsset, SourceKind};
 
 #[cfg(target_os = "linux")]
 use crate::worker::limits::Limits;
@@ -45,7 +45,7 @@ fn the_real_worker_answers_what_the_library_answers() {
         raw: Arc::from(tiny_svg()),
         intrinsic_size: None,
     };
-    let direct = logolig::services::exporter::run_in_memory(&asset, &ExportPlan::default())
+    let direct = logolig_core::services::exporter::run_in_memory(&asset, &ExportPlan::default())
         .expect("a conversion");
     let artifacts = outcome.conversion.expect("conversion").expect("done");
     assert_eq!(artifacts.len(), direct.len());
@@ -55,13 +55,13 @@ fn the_real_worker_answers_what_the_library_answers() {
             (&want.relative_path, &want.bytes)
         );
     }
-    let direct =
-        logolig::services::preview::build_preview(&asset, Default::default()).expect("previews");
+    let direct = logolig_core::services::preview::build_preview(&asset, Default::default())
+        .expect("previews");
     let previews = outcome.preview.expect("previews").expect("built");
     assert_eq!(previews.icon_120.pixels, direct.icon_120.pixels);
     assert_eq!(
         outcome.analysis,
-        Some(logolig::services::svg::analyze(&asset.raw))
+        Some(logolig_core::services::svg::analyze(&asset.raw))
     );
 }
 

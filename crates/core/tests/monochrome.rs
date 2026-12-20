@@ -10,8 +10,8 @@
 
 use std::sync::Arc;
 
-use logolig::Rgba8;
-use logolig::services::monochrome::{into_grayscale, to_grayscale};
+use logolig_core::Rgba8;
+use logolig_core::services::monochrome::{into_grayscale, to_grayscale};
 
 fn make(width: u32, height: u32, pixels: Vec<u8>) -> Rgba8 {
     Rgba8::try_from_raw(width, height, Arc::from(pixels.into_boxed_slice()))

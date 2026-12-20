@@ -10,9 +10,9 @@
 
 mod fixtures;
 
-use logolig::services::exporter::run_in_memory;
-use logolig::services::ingest::ingest_bytes;
-use logolig::{AppError, ExportPlan, MessageKey, WebManifestSettings};
+use logolig_core::services::exporter::run_in_memory;
+use logolig_core::services::ingest::ingest_bytes;
+use logolig_core::{AppError, ExportPlan, MessageKey, WebManifestSettings};
 
 #[test]
 fn normalize_color_accepts_the_two_forms_in_any_case_and_canonicalises() {

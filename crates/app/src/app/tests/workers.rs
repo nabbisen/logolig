@@ -12,7 +12,7 @@ use super::support::{apply, loading, only_toast_body, run_task, state_with_svg_s
 use super::*;
 use crate::worker::Stop;
 use crate::worker::tests::support::{Program, TempFile, exists, gone_within, limits_ms, sh};
-use logolig::ResizeAlgorithm;
+use logolig_core::ResizeAlgorithm;
 
 const NEVER_ENDS: &str = "exec sleep 600";
 
@@ -150,7 +150,7 @@ fn a_rebuild_runs_during_the_load_of(
     );
     let y = update(
         &mut state,
-        Message::AlgorithmChanged(logolig::ExportPlan::default().algorithm),
+        Message::AlgorithmChanged(logolig_core::ExportPlan::default().algorithm),
     );
     let stop = state.rebuild_stop.clone().expect("a rebuild runs");
     let running = in_the_background(y);
@@ -162,11 +162,11 @@ fn the_late_answer_for_a(state: &mut AppState) {
     let job = state.job_id;
     let late = Message::PreviewRebuilt(
         PathBuf::from("logo.svg"),
-        logolig::ExportPlan::default().algorithm,
+        logolig_core::ExportPlan::default().algorithm,
         crate::worker::Finished {
             job,
             result: Ok(crate::worker::Outcome {
-                kind: logolig::SourceKind::Svg,
+                kind: logolig_core::SourceKind::Svg,
                 ingested: None,
                 analysis: None,
                 preview: Some(Ok(super::support::previews(0xff))),

@@ -6,12 +6,12 @@ mod fixtures;
 
 use std::sync::Arc;
 
-use logolig::services::exporter::run_in_memory;
-use logolig::services::ingest::ingest_bytes;
-use logolig::services::vectorize::{
+use logolig_core::services::exporter::run_in_memory;
+use logolig_core::services::ingest::ingest_bytes;
+use logolig_core::services::vectorize::{
     VECTORIZE_MAX_SIDE, trace_dimensions, vectorize, vectorize_with_cap,
 };
-use logolig::{ExportPlan, InMemoryArtifact, ResizeAlgorithm, Rgba8, VtracerPreset};
+use logolig_core::{ExportPlan, InMemoryArtifact, ResizeAlgorithm, Rgba8, VtracerPreset};
 
 const ALGO: ResizeAlgorithm = ResizeAlgorithm::Lanczos3;
 

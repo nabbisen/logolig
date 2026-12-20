@@ -12,13 +12,13 @@
 //!   halo). Greys are used and not pure black and white because 8-bit output clips an overshoot at 0
 //!   and 255. Smaller is cleaner.
 //!
-//! `cargo test -p logolig --test resize_edges -- --nocapture` prints the table.
+//! `cargo test -p logolig-core --test resize_edges -- --nocapture` prints the table.
 
 use std::sync::Arc;
 
-use logolig::ResizeAlgorithm;
-use logolig::domain::Rgba8;
-use logolig::services::resize::resize;
+use logolig_core::ResizeAlgorithm;
+use logolig_core::domain::Rgba8;
+use logolig_core::services::resize::resize;
 
 const LOW: f32 = 32.0;
 const HIGH: f32 = 224.0;

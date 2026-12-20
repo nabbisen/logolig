@@ -181,12 +181,12 @@ fn an_unavailable_dialog_clears_the_flag_and_pushes_exactly_one_error_toast() {
         assert_eq!(toast.lifetime, snora::ToastLifetime::Persistent, "{kind:?}");
         let t = &state.translator;
         let body_key = match kind {
-            DialogKind::Chooser => logolig::MessageKey::ToastDialogUnavailableChooserBody,
-            DialogKind::Save => logolig::MessageKey::ToastDialogUnavailableSaveBody,
+            DialogKind::Chooser => logolig_core::MessageKey::ToastDialogUnavailableChooserBody,
+            DialogKind::Save => logolig_core::MessageKey::ToastDialogUnavailableSaveBody,
         };
         assert_eq!(
             toast.title,
-            t.t(logolig::MessageKey::ToastDialogUnavailableTitle)
+            t.t(logolig_core::MessageKey::ToastDialogUnavailableTitle)
         );
         assert_eq!(toast.message, t.t(body_key));
         // The next request works again.

@@ -48,7 +48,7 @@ fn saved(state: &AppState) -> String {
     format!("{:?}", snapshot_persisted(state))
 }
 
-fn manifest(state: &AppState) -> logolig::WebManifestSettings {
+fn manifest(state: &AppState) -> logolig_core::WebManifestSettings {
     state.export_plan.web_manifest.clone().expect("on")
 }
 
@@ -230,7 +230,7 @@ fn typing_raises_no_toast() {
 
 // ---- the loader's defence ----------------------------------------------------------------------
 
-fn loaded(manifest: logolig::WebManifestSettings) -> AppState {
+fn loaded(manifest: logolig_core::WebManifestSettings) -> AppState {
     let mut state = AppState::default();
     state.export_plan.web_manifest = Some(manifest);
     sanitize_loaded_manifest(&mut state);
@@ -239,14 +239,14 @@ fn loaded(manifest: logolig::WebManifestSettings) -> AppState {
 
 #[test]
 fn a_settings_file_with_bad_manifest_values_gets_defaults_and_one_warning() {
-    let state = loaded(logolig::WebManifestSettings {
+    let state = loaded(logolig_core::WebManifestSettings {
         name: "".into(),
         short_name: "Fine".into(),
         theme_color: "red".into(),
         background_color: "#12".into(),
     });
     let m = manifest(&state);
-    let d = logolig::WebManifestSettings::default();
+    let d = logolig_core::WebManifestSettings::default();
     assert_eq!(m.name, d.name);
     assert_eq!(m.short_name, "Fine", "a valid value is kept");
     assert_eq!(m.theme_color, d.theme_color);
@@ -267,7 +267,7 @@ fn a_settings_file_with_bad_manifest_values_gets_defaults_and_one_warning() {
 
 #[test]
 fn valid_values_are_kept_canonicalised_without_a_toast_and_no_manifest_is_left_alone() {
-    let state = loaded(logolig::WebManifestSettings {
+    let state = loaded(logolig_core::WebManifestSettings {
         name: " Acme ".into(),
         short_name: "A".into(),
         theme_color: "#abc".into(),

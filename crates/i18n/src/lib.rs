@@ -2,7 +2,7 @@
 //!
 //! ## Design
 //!
-//! - **Keys are `logolig::MessageKey` enum** — type-safe, not string keys
+//! - **Keys are `logolig_core::MessageKey` enum** — type-safe, not string keys
 //! - **Dictionaries are TOML** bundled at compile time via `include_str!`
 //! - **Output is `String`** — the UI layer passes it directly to `text()`
 //! - **One-way dependency on logolig (core)** — translation keys are part of

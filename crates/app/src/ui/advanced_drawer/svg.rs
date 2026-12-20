@@ -4,7 +4,7 @@
 use iced::widget::{column, container, text};
 use iced::{Element, Padding};
 
-use logolig::{MessageKey, ResizeAlgorithm};
+use logolig_core::{MessageKey, ResizeAlgorithm};
 
 use crate::app::{AppState, Message};
 use crate::ui::choice::{checkbox, radio_group};

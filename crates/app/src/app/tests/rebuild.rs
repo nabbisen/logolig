@@ -6,7 +6,7 @@
 use super::support::{finished, previews, state_with_svg_source, svg_asset};
 use super::*;
 use crate::worker::{Failure, Outcome};
-use logolig::ResizeAlgorithm;
+use logolig_core::ResizeAlgorithm;
 
 fn rebuilt(algorithm: ResizeAlgorithm, job: u64, result: Result<Outcome, Failure>) -> Message {
     rebuilt_for("logo.svg", algorithm, job, result)
@@ -27,7 +27,7 @@ fn rebuilt_for(
 
 fn outcome_with_previews() -> Outcome {
     Outcome {
-        kind: logolig::SourceKind::Svg,
+        kind: logolig_core::SourceKind::Svg,
         ingested: None,
         analysis: None,
         preview: Some(Ok(previews(0x80))),

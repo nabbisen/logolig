@@ -3,7 +3,7 @@
 use iced::widget::{container, image, stack};
 use iced::{Element, Length};
 
-use logolig::Rgba8;
+use logolig_core::Rgba8;
 
 use crate::app::Message;
 

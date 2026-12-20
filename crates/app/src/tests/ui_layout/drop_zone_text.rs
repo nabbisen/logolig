@@ -7,7 +7,7 @@
 //! be fully visible (not clipped by the window or an area), and the card must stay one Tab stop.
 
 use iced::{Rectangle, Size};
-use logolig::MessageKey;
+use logolig_core::MessageKey;
 use logolig_i18n::{Locale, Translator};
 
 use super::support::{Case, Combo, Kind, SIZES, probe_of};

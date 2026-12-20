@@ -12,7 +12,7 @@
 use iced::widget::{Space, column, container, text};
 use iced::{Element, Length};
 
-use logolig::MessageKey;
+use logolig_core::MessageKey;
 
 use crate::app::{AppState, Message};
 use crate::ui::cues;

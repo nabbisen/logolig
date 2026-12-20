@@ -8,26 +8,26 @@ use crate::result::{ResultAssetItem, ResultAssetKind, ResultAssets};
 pub(super) fn dummy_source_asset() -> SourceAsset {
     SourceAsset {
         path: PathBuf::from("logo.png"),
-        kind: logolig::SourceKind::Png,
+        kind: logolig_core::SourceKind::Png,
         raw: Arc::<[u8]>::from([0x89, b'P', b'N', b'G'].as_slice()),
         intrinsic_size: Some((1, 1)),
     }
 }
 
 /// An ingest result without a format note (the common case).
-pub(super) fn plain(asset: SourceAsset) -> logolig::Ingested {
-    logolig::Ingested { asset, note: None }
+pub(super) fn plain(asset: SourceAsset) -> logolig_core::Ingested {
+    logolig_core::Ingested { asset, note: None }
 }
 
 /// An ingest result whose file name contradicts its content (RFC 014).
 pub(super) fn noted(
     asset: SourceAsset,
-    named: logolig::SourceKind,
-    detected: logolig::SourceKind,
-) -> logolig::Ingested {
-    logolig::Ingested {
+    named: logolig_core::SourceKind,
+    detected: logolig_core::SourceKind,
+) -> logolig_core::Ingested {
+    logolig_core::Ingested {
         asset,
-        note: Some(logolig::FormatNote { named, detected }),
+        note: Some(logolig_core::FormatNote { named, detected }),
     }
 }
 
@@ -67,7 +67,7 @@ pub(super) const SVG_PLAIN: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" wi
 pub(super) fn svg_asset(path: &str) -> SourceAsset {
     SourceAsset {
         path: PathBuf::from(path),
-        kind: logolig::SourceKind::Svg,
+        kind: logolig_core::SourceKind::Svg,
         raw: Arc::<[u8]>::from(b"<svg/>".as_slice()),
         intrinsic_size: Some((64, 64)),
     }
@@ -82,7 +82,7 @@ pub(super) fn state_with_svg_source() -> AppState {
 }
 
 pub(super) fn analyzed(state: &mut AppState, path: &str, svg: &str) {
-    let report = logolig::services::svg::analyze(svg.as_bytes());
+    let report = logolig_core::services::svg::analyze(svg.as_bytes());
     let job = state.job_id;
     let _ = update(
         state,
@@ -94,17 +94,17 @@ pub(super) fn analyzed(state: &mut AppState, path: &str, svg: &str) {
 /// for a source without transparency (the audit of the first cache raises an advisory toast).
 pub(super) fn opaque_preview_cache(
     path: &str,
-    algorithm: logolig::ResizeAlgorithm,
-) -> logolig::PreviewCache {
+    algorithm: logolig_core::ResizeAlgorithm,
+) -> logolig_core::PreviewCache {
     let raster = |side: u32| {
-        logolig::Rgba8::try_from_raw(
+        logolig_core::Rgba8::try_from_raw(
             side,
             side,
             Arc::<[u8]>::from(vec![0xFF; (side * side * 4) as usize]),
         )
         .expect("a square of side*side*4 bytes")
     };
-    logolig::PreviewCache {
+    logolig_core::PreviewCache {
         source_path: PathBuf::from(path),
         algorithm,
         tab_16: raster(16),
@@ -124,8 +124,12 @@ pub(crate) fn result_assets_of_cards(all_options: bool) -> ResultAssets {
             dimensions: dims,
             // Image cards show a decoded thumbnail, the text cards a placeholder.
             thumbnail: dims.map(|_| {
-                logolig::Rgba8::try_from_raw(32, 32, Arc::<[u8]>::from(vec![0x80; 32 * 32 * 4]))
-                    .expect("32 x 32 x 4 bytes")
+                logolig_core::Rgba8::try_from_raw(
+                    32,
+                    32,
+                    Arc::<[u8]>::from(vec![0x80; 32 * 32 * 4]),
+                )
+                .expect("32 x 32 x 4 bytes")
             }),
         }
     };
@@ -181,10 +185,10 @@ use crate::worker::tests::support::Previews;
 use crate::worker::{Failure, Finished, Outcome};
 
 /// A square picture of one colour with the given alpha (`0x80`: a mix that raises no advisory).
-pub(super) fn square(side: u32, alpha: u8) -> logolig::Rgba8 {
+pub(super) fn square(side: u32, alpha: u8) -> logolig_core::Rgba8 {
     let pixel = [0x20, 0x40, 0x60, alpha];
     let pixels: Vec<u8> = pixel.repeat((side * side) as usize);
-    logolig::Rgba8::try_from_raw(side, side, Arc::<[u8]>::from(pixels))
+    logolig_core::Rgba8::try_from_raw(side, side, Arc::<[u8]>::from(pixels))
         .expect("a square of side*side*4 bytes")
 }
 
@@ -197,10 +201,10 @@ pub(super) fn previews(alpha: u8) -> Previews {
 }
 
 /// Two artifacts that need no decoding: the SVG and the HTML snippet.
-pub(super) fn artifacts() -> Vec<logolig::InMemoryArtifact> {
+pub(super) fn artifacts() -> Vec<logolig_core::InMemoryArtifact> {
     ["favicon.svg", "favicon-snippet.html"]
         .into_iter()
-        .map(|name| logolig::InMemoryArtifact {
+        .map(|name| logolig_core::InMemoryArtifact {
             relative_path: PathBuf::from(name),
             bytes: name.as_bytes().to_vec(),
         })
@@ -211,9 +215,9 @@ pub(super) fn artifacts() -> Vec<logolig::InMemoryArtifact> {
 /// image: one advisory), the previews (a mix of alpha: no advisory) and the two artifacts.
 pub(super) fn svg_outcome(path: &str) -> Outcome {
     Outcome {
-        kind: logolig::SourceKind::Svg,
+        kind: logolig_core::SourceKind::Svg,
         ingested: Some(plain(svg_asset(path))),
-        analysis: Some(logolig::services::svg::analyze(SVG_BOTH.as_bytes())),
+        analysis: Some(logolig_core::services::svg::analyze(SVG_BOTH.as_bytes())),
         preview: Some(Ok(previews(0x80))),
         conversion: Some(Ok(artifacts())),
     }
@@ -222,7 +226,7 @@ pub(super) fn svg_outcome(path: &str) -> Outcome {
 /// What a worker says about a raster file: the file read, and nothing else.
 pub(super) fn raster_outcome() -> Outcome {
     Outcome {
-        kind: logolig::SourceKind::Png,
+        kind: logolig_core::SourceKind::Png,
         ingested: Some(plain(dummy_source_asset())),
         analysis: None,
         preview: None,
@@ -233,7 +237,7 @@ pub(super) fn raster_outcome() -> Outcome {
 /// The message a load ends with.
 pub(super) fn finished(job: u64, result: Result<Outcome, Failure>) -> Message {
     Message::LoadFinished(
-        logolig::ExportPlan::default().algorithm,
+        logolig_core::ExportPlan::default().algorithm,
         Finished { job, result },
     )
 }

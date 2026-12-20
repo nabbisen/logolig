@@ -7,8 +7,8 @@
 
 #![allow(clippy::field_reassign_with_default)]
 
-use logolig::ExportPlan;
-use logolig::services::html_snippet::{DEFAULT_BASE, render};
+use logolig_core::ExportPlan;
+use logolig_core::services::html_snippet::{DEFAULT_BASE, render};
 
 #[test]
 fn default_plan_renders_modern_minimal_set() {
@@ -113,7 +113,7 @@ fn png_sizes_are_sorted_and_deduped() {
 #[test]
 fn manifest_link_is_emitted_when_web_manifest_is_some() {
     let plan = ExportPlan {
-        web_manifest: Some(logolig::WebManifestSettings::default()),
+        web_manifest: Some(logolig_core::WebManifestSettings::default()),
         ..ExportPlan::default()
     };
     let html = render(&plan, "/");
@@ -139,7 +139,7 @@ fn manifest_link_omitted_when_web_manifest_is_none() {
 #[test]
 fn manifest_link_uses_normalized_base_path() {
     let plan = ExportPlan {
-        web_manifest: Some(logolig::WebManifestSettings::default()),
+        web_manifest: Some(logolig_core::WebManifestSettings::default()),
         ..ExportPlan::default()
     };
     let html = render(&plan, "/assets/icons");

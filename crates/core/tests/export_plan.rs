@@ -2,7 +2,7 @@
 //!
 //! Prevents accidental changes to the defaults specified in §7.1 and §6.2.
 
-use logolig::{ExportPlan, ResizeAlgorithm, ThemeMode};
+use logolig_core::{ExportPlan, ResizeAlgorithm, ThemeMode};
 
 #[test]
 fn export_plan_default_is_minimal_modern_set() {
@@ -15,7 +15,7 @@ fn export_plan_default_is_minimal_modern_set() {
     assert!(plan.include_html_snippet);
     assert!(plan.include_svg);
     assert!(plan.vectorize_on_raster);
-    assert_eq!(plan.vtracer_preset, logolig::VtracerPreset::Default);
+    assert_eq!(plan.vtracer_preset, logolig_core::VtracerPreset::Default);
     // Minimal modern set: 32 / 192 / 512 (browser tab, PWA, hi-DPI)
     assert_eq!(plan.png_sizes, vec![32, 192, 512]);
     // ICO contains 16/32/48 for legacy compatibility
@@ -110,7 +110,7 @@ fn ico_size_set_can_become_empty() {
 fn microsoft_app_logos_are_advanced_opt_in() {
     let plan = ExportPlan::default();
     assert!(!plan.include_microsoft_app_logos);
-    assert_eq!(logolig::MICROSOFT_APP_LOGOS.len(), 4);
+    assert_eq!(logolig_core::MICROSOFT_APP_LOGOS.len(), 4);
 }
 
 #[test]
@@ -120,7 +120,7 @@ fn artifact_count_includes_microsoft_app_logos_when_enabled() {
     plan.include_microsoft_app_logos = true;
     assert_eq!(
         plan.artifact_count(),
-        base + logolig::MICROSOFT_APP_LOGOS.len()
+        base + logolig_core::MICROSOFT_APP_LOGOS.len()
     );
 }
 

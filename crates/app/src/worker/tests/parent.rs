@@ -8,7 +8,7 @@
 
 use std::time::{Duration, Instant};
 
-use logolig::AppError;
+use logolig_core::AppError;
 
 use crate::worker::answer::{Outcome, Reply};
 use crate::worker::request::{Request, Source, Work};
@@ -150,9 +150,9 @@ fn an_answer_with_a_body_that_does_not_fit_is_a_bad_answer() {
 #[test]
 fn a_good_answer_is_heard_and_a_failure_keeps_its_variant() {
     let done = Reply::Done(Outcome {
-        kind: logolig::SourceKind::Svg,
+        kind: logolig_core::SourceKind::Svg,
         ingested: None,
-        analysis: Some(logolig::services::svg::analyze(b"<svg/>")),
+        analysis: Some(logolig_core::services::svg::analyze(b"<svg/>")),
         preview: None,
         conversion: None,
     });

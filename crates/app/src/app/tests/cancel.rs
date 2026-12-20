@@ -252,7 +252,7 @@ fn a_second_file_is_named_from_the_first_frame_not_the_one_that_was_there() {
     // screen with its source asset; `second.svg` is dropped on it: the name shown is the second's.
     let mut state = second_file_on_a_result();
     state.source_asset = Some(
-        logolig::services::ingest::ingest_bytes(
+        logolig_core::services::ingest::ingest_bytes(
             "first.svg",
             br#"<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8"/></svg>"#.to_vec(),
         )

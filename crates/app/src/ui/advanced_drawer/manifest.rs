@@ -7,7 +7,7 @@ use snora::Icon;
 use snora::lucide;
 use snora::widget::icon_element_sized;
 
-use logolig::MessageKey;
+use logolig_core::MessageKey;
 
 use crate::app::{AppState, ManifestField, Message};
 use crate::ui::choice::checkbox;

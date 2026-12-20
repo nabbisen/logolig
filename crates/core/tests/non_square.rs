@@ -5,9 +5,9 @@
 
 mod fixtures;
 
-use logolig::services::exporter::run_in_memory;
-use logolig::services::ingest::ingest_bytes;
-use logolig::{ExportPlan, InMemoryArtifact};
+use logolig_core::services::exporter::run_in_memory;
+use logolig_core::services::ingest::ingest_bytes;
+use logolig_core::{ExportPlan, InMemoryArtifact};
 
 const RED: [u8; 4] = [255, 0, 0, 255];
 
@@ -142,7 +142,7 @@ fn t3_flatten_makes_the_padding_opaque_white() {
 /// path byte for byte, for every raster kind, two sizes and apple-touch.
 #[test]
 fn t4_square_sources_match_the_plain_resize_oracle() {
-    use logolig::services::{decode_jpeg, decode_png, decode_webp, encode_png, resize};
+    use logolig_core::services::{decode_jpeg, decode_png, decode_webp, encode_png, resize};
 
     let plan = ExportPlan {
         png_sizes: vec![16, 32],
@@ -236,9 +236,11 @@ fn t6_monochrome_padding_is_transparent_and_grey_is_unchanged() {
 #[test]
 fn t7_preview_rasters_are_letterboxed() {
     let asset = ingest_bytes("wide.png", fixtures::png_rgba(64, 32, RED)).unwrap();
-    let cache =
-        logolig::services::preview::build_preview(&asset, logolig::ResizeAlgorithm::default())
-            .expect("preview should build");
+    let cache = logolig_core::services::preview::build_preview(
+        &asset,
+        logolig_core::ResizeAlgorithm::default(),
+    )
+    .expect("preview should build");
     for (name, r, size) in [
         ("tab_16", &cache.tab_16, 16u32),
         ("icon_120", &cache.icon_120, 120),

@@ -1,6 +1,6 @@
 //! Texts of the advisories fixed by the architect (RFC 010, RFC 015 phase 2a): do not reword.
 
-use logolig::MessageKey;
+use logolig_core::MessageKey;
 use logolig_i18n::{Locale, Translator};
 
 #[test]

@@ -5,7 +5,7 @@
 
 use super::*;
 
-use logolig::MessageKey;
+use logolig_core::MessageKey;
 use logolig_i18n::{Locale, Translator};
 
 fn words(n: usize) -> String {

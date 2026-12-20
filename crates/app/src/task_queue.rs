@@ -11,7 +11,7 @@ use std::sync::Arc;
 
 use iced::Task;
 
-use logolig::{AppError, ExportPlan, InMemoryArtifact, ResizeAlgorithm, Rgba8, SourceAsset};
+use logolig_core::{AppError, ExportPlan, InMemoryArtifact, ResizeAlgorithm, Rgba8, SourceAsset};
 
 use crate::app::Message;
 use crate::result::{ResultAssetItem, ResultAssetKind, ResultAssets};
@@ -57,7 +57,7 @@ pub fn build_preview_task(
 ) -> Task<Message> {
     Task::perform(
         run_blocking("preview", move || {
-            logolig::services::preview::build_preview(&asset, algorithm)
+            logolig_core::services::preview::build_preview(&asset, algorithm)
         }),
         move |result| Message::PreviewBuilt(job, result),
     )
@@ -123,7 +123,7 @@ pub fn collect_task(artifacts: Vec<InMemoryArtifact>, job: u64) -> Task<Message>
 
 fn run_convert(asset: &SourceAsset, plan: &ExportPlan) -> Result<ResultAssets, AppError> {
     // Assemble all artifacts in memory.
-    let in_memory = logolig::services::exporter::run_in_memory(asset, plan)?;
+    let in_memory = logolig_core::services::exporter::run_in_memory(asset, plan)?;
     // Convert to ResultAssets (for UI card rendering).
     collect_assets(in_memory)
 }

@@ -159,9 +159,9 @@ fn no_navigation_label_wraps() {
             let walk = p.walk();
             let labels = state.translator.clone();
             for key in [
-                logolig::MessageKey::NavHome,
-                logolig::MessageKey::NavCustomize,
-                logolig::MessageKey::NavSettings,
+                logolig_core::MessageKey::NavHome,
+                logolig_core::MessageKey::NavCustomize,
+                logolig_core::MessageKey::NavSettings,
             ] {
                 let want = labels.t(key);
                 let piece = walk

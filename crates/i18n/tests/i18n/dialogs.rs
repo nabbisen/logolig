@@ -1,6 +1,6 @@
 //! The texts of a file dialog that cannot appear (RFC 031), and the deprecated keys.
 
-use logolig::MessageKey;
+use logolig_core::MessageKey;
 use logolig_i18n::{Locale, Translator};
 
 #[test]

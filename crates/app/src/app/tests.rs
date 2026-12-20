@@ -12,7 +12,7 @@
 use super::*;
 
 // Names the topic files reach through `use super::*` (the items they test live in the modules above).
-use logolig::{AppError, SourceAsset, ThemeMode};
+use logolig_core::{AppError, SourceAsset, ThemeMode};
 use persist::snapshot_persisted;
 use snora::Toast;
 use state::min_window_size;

@@ -50,10 +50,10 @@ use logolig_i18n::Locale;
 
 /// The lines that are only in `before` and the lines that are only in `after`, each sorted.
 fn changed_lines(
-    before: &logolig::PersistedSettings,
-    after: &logolig::PersistedSettings,
+    before: &logolig_core::PersistedSettings,
+    after: &logolig_core::PersistedSettings,
 ) -> (Vec<String>, Vec<String>) {
-    let lines = |s: &logolig::PersistedSettings| -> Vec<String> {
+    let lines = |s: &logolig_core::PersistedSettings| -> Vec<String> {
         format!("{s:#?}")
             .lines()
             .map(|l| l.trim().to_string())
@@ -149,13 +149,13 @@ fn settings_leaf_svg_conversion_changes_only_the_preset() {
     let mut state = AppState::default();
     let (removed, added) = leaves_changed_by(
         &mut state,
-        Message::VtracerPresetChanged(logolig::VtracerPreset::PhotoRich),
+        Message::VtracerPresetChanged(logolig_core::VtracerPreset::PhotoRich),
     );
     assert_eq!(removed, strings(&["vtracer_preset: Default,"]));
     assert_eq!(added, strings(&["vtracer_preset: PhotoRich,"]));
     let (removed, added) = leaves_changed_by(
         &mut state,
-        Message::VtracerPresetChanged(logolig::VtracerPreset::Sharp),
+        Message::VtracerPresetChanged(logolig_core::VtracerPreset::Sharp),
     );
     assert_eq!(removed, strings(&["vtracer_preset: PhotoRich,"]));
     assert_eq!(added, strings(&["vtracer_preset: Sharp,"]));
@@ -166,7 +166,7 @@ fn settings_leaf_resize_algorithm_changes_only_the_algorithm() {
     let mut state = AppState::default();
     let (removed, added) = leaves_changed_by(
         &mut state,
-        Message::AlgorithmChanged(logolig::ResizeAlgorithm::Nearest),
+        Message::AlgorithmChanged(logolig_core::ResizeAlgorithm::Nearest),
     );
     assert_eq!(removed, strings(&["algorithm: Lanczos3,"]));
     assert_eq!(added, strings(&["algorithm: Nearest,"]));

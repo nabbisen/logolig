@@ -1,6 +1,6 @@
 //! The keyboard shortcut list on the Settings page (RFC 019 phase 2).
 
-use logolig::MessageKey;
+use logolig_core::MessageKey;
 use logolig_i18n::{Locale, Translator};
 
 const SHORTCUT_KEYS: [MessageKey; 6] = [

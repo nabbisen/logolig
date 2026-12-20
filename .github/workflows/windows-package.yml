@@ -60,7 +60,7 @@ jobs:
         shell: pwsh
         run: |
           $sw = [Diagnostics.Stopwatch]::StartNew()
-          cargo build --release --locked -p logolig-app
+          cargo build --release --locked -p logolig
           if ($LASTEXITCODE -ne 0) { throw "cargo build failed with $LASTEXITCODE" }
           "build time: $($sw.Elapsed.ToString())"
           $exe = Get-Item target\release\logolig.exe
@@ -102,7 +102,7 @@ jobs:
       # whether a piped child of a GUI-subsystem program can read its request and write its answer.
       - name: SVG worker over pipes, on the release build (the GUI-subsystem program)
         shell: bash
-        run: cargo test --release --locked -p logolig-app --test worker_process
+        run: cargo test --release --locked -p logolig --test worker_process
 
       - name: MSRV 1.90 (informational)
         continue-on-error: true

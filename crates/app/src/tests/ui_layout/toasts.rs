@@ -11,7 +11,7 @@ use iced::mouse::Cursor;
 use iced::time::Instant;
 use iced::{Size, window};
 use iced_test::core::Event;
-use logolig::AppError;
+use logolig_core::AppError;
 use snora::{Toast, ToastIntent, ToastLifetime};
 
 use super::focus_after::Session;

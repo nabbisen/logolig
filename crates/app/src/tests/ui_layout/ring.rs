@@ -167,7 +167,7 @@ fn ring_sides_at(
     case: Case,
     size: Size,
     scale: f32,
-    interface: Option<logolig::InterfaceSize>,
+    interface: Option<logolig_core::InterfaceSize>,
 ) -> Vec<(String, [(f32, bool); 4])> {
     use super::support::label_in;
     use iced::Rectangle;
@@ -262,7 +262,7 @@ fn ring_sides_at(
 /// Extra large interface size, every screen of the matrix.
 #[test]
 fn the_ring_is_never_cut_by_the_window_edge_on_a_narrow_window() {
-    use logolig::InterfaceSize;
+    use logolig_core::InterfaceSize;
 
     let mut problems = Vec::new();
     let mut checked = 0;

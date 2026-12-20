@@ -1,7 +1,7 @@
 //! The texts that were written in the code and are keys now (RFC 016, job K4), pinned in both
 //! languages, with the one placeholder.
 
-use logolig::MessageKey;
+use logolig_core::MessageKey;
 use logolig_i18n::{Locale, Translator};
 
 const TEXTS: &[(MessageKey, &str, &str)] = &[

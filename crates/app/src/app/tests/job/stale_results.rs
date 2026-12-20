@@ -27,7 +27,7 @@ fn job_id_increments_once_per_new_file_and_on_no_other_message() {
         Message::NavPageSelected(NavPage::Customize),
         Message::NavPageSelected(NavPage::Home),
         Message::KeepTransparencyToggled(false),
-        Message::AlgorithmChanged(logolig::ResizeAlgorithm::Nearest),
+        Message::AlgorithmChanged(logolig_core::ResizeAlgorithm::Nearest),
         Message::ExportPlanResetRequested,
         Message::EditCancelled,
         Message::ShowLastResultRequested,
@@ -54,7 +54,7 @@ fn job_id_increments_once_per_new_file_and_on_no_other_message() {
     state.source_asset = Some(dummy_source_asset());
     let _ = update(
         &mut state,
-        Message::AlgorithmChanged(logolig::ResizeAlgorithm::Bilinear),
+        Message::AlgorithmChanged(logolig_core::ResizeAlgorithm::Bilinear),
     );
     assert_eq!(
         state.job_id, 3,
@@ -187,7 +187,7 @@ fn a_stale_svg_analysis_raises_no_advisory() {
     ingest_ok_svg(&mut state);
     let _ = update(&mut state, Message::FileDropped(PathBuf::from("logo.svg")));
     assert_eq!(state.job_id, 2);
-    let report = || logolig::services::svg::analyze(SVG_BOTH.as_bytes());
+    let report = || logolig_core::services::svg::analyze(SVG_BOTH.as_bytes());
 
     let _ = update(
         &mut state,

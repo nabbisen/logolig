@@ -23,7 +23,7 @@ use super::support::{
     Combo, Finding, Probe, Seen, hand_faults, label_in, layout_matrix, probe_of, radio_groups,
 };
 use crate::app::AppState;
-use logolig::MessageKey;
+use logolig_core::MessageKey;
 
 /// The least size of a primary control.
 pub(super) const PRIMARY_MIN: f32 = 44.0;

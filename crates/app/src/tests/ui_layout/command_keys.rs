@@ -62,7 +62,7 @@ fn with_field() -> (AppState, Size) {
         dark: false,
     }
     .state();
-    state.export_plan = logolig::ExportPlan::default();
+    state.export_plan = logolig_core::ExportPlan::default();
     state.advanced_extras_open = false;
     (state, size)
 }

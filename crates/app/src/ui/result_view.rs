@@ -29,7 +29,7 @@ use snora::Icon;
 use snora::lucide;
 use snora::widget::icon_element_sized;
 
-use logolig::{MessageKey, Rgba8};
+use logolig_core::{MessageKey, Rgba8};
 use logolig_i18n::Translator;
 
 use crate::app::{AppState, Message, resolve_theme};

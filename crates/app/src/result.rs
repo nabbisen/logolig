@@ -13,7 +13,7 @@
 //! - Click a per-card "Save" button to save a single file via a dialog
 //! - Click "Save all (ZIP)" to bundle everything into a zip
 
-use logolig::{MessageKey, Rgba8};
+use logolig_core::{MessageKey, Rgba8};
 
 /// Full set of conversion results held in memory.
 #[derive(Debug, Clone)]

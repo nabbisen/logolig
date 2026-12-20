@@ -7,7 +7,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::Duration;
 
-use logolig::{ExportPlan, ResizeAlgorithm, VtracerPreset, WebManifestSettings};
+use logolig_core::{ExportPlan, ResizeAlgorithm, VtracerPreset, WebManifestSettings};
 
 use crate::worker::limits::Limits;
 use crate::worker::request::{Request, Source, Work};

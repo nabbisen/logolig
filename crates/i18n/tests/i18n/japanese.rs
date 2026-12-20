@@ -1,6 +1,6 @@
 //! The Japanese dictionary (v1.6.0).
 
-use logolig::{AppError, MessageKey};
+use logolig_core::{AppError, MessageKey};
 use logolig_i18n::{Locale, Translator};
 
 #[test]

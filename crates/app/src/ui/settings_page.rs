@@ -7,7 +7,7 @@
 use iced::widget::{column, container, row, scrollable, text};
 use iced::{Element, Length, Theme};
 
-use logolig::{InterfaceSize, MessageKey, ThemeMode};
+use logolig_core::{InterfaceSize, MessageKey, ThemeMode};
 use logolig_i18n::Locale;
 
 use crate::app::{AppState, Message, resolve_theme};

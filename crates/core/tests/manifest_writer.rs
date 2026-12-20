@@ -8,8 +8,8 @@
 //! 4. File names follow the `favicon-{size}.png` convention
 //! 5. `start_url` and `display` are fixed (`/` and `standalone`)
 
-use logolig::WebManifestSettings;
-use logolig::services::manifest_writer::{MANIFEST_FILENAME, build_manifest_json};
+use logolig_core::WebManifestSettings;
+use logolig_core::services::manifest_writer::{MANIFEST_FILENAME, build_manifest_json};
 use serde_json::Value;
 
 fn parse(json: &str) -> Value {

@@ -7,7 +7,7 @@
 use super::support::{dummy_source_asset, noted, opaque_preview_cache, plain};
 use super::*;
 
-use logolig::SourceKind;
+use logolig_core::SourceKind;
 
 fn jpeg_asset(name: &str) -> SourceAsset {
     SourceAsset {
@@ -18,7 +18,7 @@ fn jpeg_asset(name: &str) -> SourceAsset {
 }
 
 /// Drops `name`, completes the ingest with `ingested` and the preview: the whole flow that can raise a toast.
-fn load(state: &mut AppState, name: &str, ingested: logolig::Ingested) {
+fn load(state: &mut AppState, name: &str, ingested: logolig_core::Ingested) {
     let _ = update(state, Message::FileDropped(PathBuf::from(name)));
     let job = state.job_id;
     let _ = update(state, Message::IngestCompleted(job, Ok(ingested)));

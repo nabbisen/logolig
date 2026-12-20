@@ -9,7 +9,7 @@ fn title_in(locale: Locale) -> String {
         translator: logolig_i18n::Translator::for_locale(locale),
         ..AppState::default()
     };
-    toast::push_error_toast(&mut state, logolig::AppError::export("disk full"));
+    toast::push_error_toast(&mut state, logolig_core::AppError::export("disk full"));
     assert_eq!(state.toasts.len(), 1, "one error toast");
     state.toasts[0].title.clone()
 }

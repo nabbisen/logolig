@@ -6,9 +6,9 @@
 
 mod fixtures;
 
-use logolig::ResizeAlgorithm;
-use logolig::services::ingest::ingest_bytes;
-use logolig::services::preview::build_preview;
+use logolig_core::ResizeAlgorithm;
+use logolig_core::services::ingest::ingest_bytes;
+use logolig_core::services::preview::build_preview;
 
 #[test]
 fn build_preview_from_png_produces_both_sizes() {

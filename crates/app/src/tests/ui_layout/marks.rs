@@ -34,9 +34,9 @@ fn mark_histogram(dark: bool, label: &str) -> HashMap<[u8; 3], usize> {
     }
     .state();
     state.theme = if dark {
-        logolig::ThemeMode::Dark
+        logolig_core::ThemeMode::Dark
     } else {
-        logolig::ThemeMode::Light
+        logolig_core::ThemeMode::Light
     };
     let theme = resolve_theme(&state);
     let mut probe = probe_of(&state, SIZE);

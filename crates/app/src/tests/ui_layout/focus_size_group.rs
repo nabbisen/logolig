@@ -9,7 +9,7 @@
 
 use iced::Size;
 use iced::keyboard::{Modifiers, key::Named};
-use logolig::InterfaceSize;
+use logolig_core::InterfaceSize;
 
 use super::focus_after::Session;
 use super::support::{Case, click_events};

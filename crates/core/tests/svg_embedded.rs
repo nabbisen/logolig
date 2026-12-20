@@ -15,7 +15,7 @@ mod fixtures;
 use std::time::{Duration, Instant};
 
 use fixtures::{b64, svg_with_image};
-use logolig::services::{ingest, rasterize_svg, svg};
+use logolig_core::services::{ingest, rasterize_svg, svg};
 
 const RED: [u8; 3] = [255, 0, 0];
 

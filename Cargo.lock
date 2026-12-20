@@ -2405,6 +2405,23 @@ checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 name = "logolig"
 version = "1.33.0"
 dependencies = [
+ "app-json-settings",
+ "ashpd",
+ "iced",
+ "iced_test",
+ "image 0.25.10",
+ "logolig-core",
+ "logolig-i18n",
+ "rfd",
+ "snora",
+ "tokio",
+ "zip",
+]
+
+[[package]]
+name = "logolig-core"
+version = "1.33.0"
+dependencies = [
  "fast_image_resize",
  "ico",
  "image 0.25.10",
@@ -2419,27 +2436,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "logolig-app"
-version = "1.33.0"
-dependencies = [
- "app-json-settings",
- "ashpd",
- "iced",
- "iced_test",
- "image 0.25.10",
- "logolig",
- "logolig-i18n",
- "rfd",
- "snora",
- "tokio",
- "zip",
-]
-
-[[package]]
 name = "logolig-i18n"
 version = "1.33.0"
 dependencies = [
- "logolig",
+ "logolig-core",
  "serde",
  "sys-locale",
  "toml",

@@ -5,7 +5,7 @@
 //! label. A control below the fold, or half cut off, is not reachable at a glance.
 
 use iced::Rectangle;
-use logolig::MessageKey;
+use logolig_core::MessageKey;
 
 use super::support::{Case, Combo, Finding, Kind, Probe, Seen, layout_matrix, probe_of};
 

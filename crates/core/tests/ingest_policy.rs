@@ -13,11 +13,11 @@ mod fixtures;
 use std::path::PathBuf;
 use std::time::Duration;
 
-use logolig::services::ingest::{
+use logolig_core::services::ingest::{
     MAX_INPUT_BYTES, MAX_PIXELS, MAX_SIDE, MAX_SVG_BYTES, ingest, ingest_bytes, ingest_bytes_noted,
     ingest_noted,
 };
-use logolig::{AppError, FormatNote, SourceKind};
+use logolig_core::{AppError, FormatNote, SourceKind};
 
 /// The 24 bytes of a PNG that matter to the header check: the magic, an IHDR chunk length and
 /// type, and the declared width and height. No pixel data and no CRC: only the header is read.
@@ -243,7 +243,7 @@ fn scratch(name: &str) -> PathBuf {
 
 /// Runs the async ingest on a helper thread with a deadline: a read that blocks for ever (a FIFO,
 /// a device) is a failing test, not a hung one.
-fn ingest_with_deadline(path: PathBuf) -> Result<logolig::SourceAsset, AppError> {
+fn ingest_with_deadline(path: PathBuf) -> Result<logolig_core::SourceAsset, AppError> {
     let (tx, rx) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
         let rt = tokio::runtime::Builder::new_current_thread()
@@ -390,11 +390,11 @@ fn png_17000_by_1() -> Vec<u8> {
 
 #[test]
 fn a_decode_that_ingest_did_not_check_is_still_stopped_by_the_decoder_limits() {
-    use logolig::services::decode_png;
+    use logolig_core::services::decode_png;
     // The same bytes as a SourceAsset built by hand, with no intrinsic size (what a damaged header
     // gives): the header check cannot refuse it, the decoder limits must.
     let bytes = png_17000_by_1();
-    let asset = logolig::SourceAsset {
+    let asset = logolig_core::SourceAsset {
         path: PathBuf::from("/some/dir/wide.png"),
         kind: SourceKind::Png,
         raw: std::sync::Arc::<[u8]>::from(bytes.clone()),
@@ -411,12 +411,12 @@ fn a_decode_that_ingest_did_not_check_is_still_stopped_by_the_decoder_limits() {
 
 #[test]
 fn an_ordinary_image_still_decodes_through_the_limited_path() {
-    use logolig::services::{decode_jpeg, decode_png, decode_webp};
+    use logolig_core::services::{decode_jpeg, decode_png, decode_webp};
     for (name, bytes, decode) in [
         (
             "a.png",
             fixtures::png_4x4_red(),
-            decode_png::decode as fn(&logolig::SourceAsset) -> _,
+            decode_png::decode as fn(&logolig_core::SourceAsset) -> _,
         ),
         ("a.jpg", fixtures::jpeg_8x8_red(), decode_jpeg::decode),
         ("a.webp", fixtures::webp_8x8_blue(), decode_webp::decode),

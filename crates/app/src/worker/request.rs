@@ -11,7 +11,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use logolig::{ExportPlan, ResizeAlgorithm};
+use logolig_core::{ExportPlan, ResizeAlgorithm};
 
 use super::plan_codec::{put_algorithm, put_plan, take_algorithm, take_plan};
 use super::wire::{Bad, MAX_RAW_REQUEST, MAX_REQUEST, MAX_TEXT, Put, REQUEST_MAGIC, Take, frame};

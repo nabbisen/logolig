@@ -14,7 +14,7 @@ use snora::Icon;
 use snora::lucide;
 use snora::widget::icon_element_sized;
 
-use logolig::MessageKey;
+use logolig_core::MessageKey;
 
 use crate::app::{AppState, Message, NavPage, resolve_theme};
 use crate::ui::colors;

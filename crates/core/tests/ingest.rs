@@ -9,8 +9,8 @@
 
 mod fixtures;
 
-use logolig::services::ingest::{ingest, ingest_bytes};
-use logolig::{AppError, SourceKind};
+use logolig_core::services::ingest::{ingest, ingest_bytes};
+use logolig_core::{AppError, SourceKind};
 
 #[test]
 fn detects_png_and_reads_intrinsic_size() {

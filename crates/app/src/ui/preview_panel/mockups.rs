@@ -3,7 +3,7 @@
 use iced::widget::{Space, column, container, image, row, text};
 use iced::{Background, Border, Color, Element, Length, Theme};
 
-use logolig::{MessageKey, PreviewCache, PreviewContext, Rgba8, ThemeMode};
+use logolig_core::{MessageKey, PreviewCache, PreviewContext, Rgba8, ThemeMode};
 use logolig_i18n::Translator;
 
 use crate::app::Message;

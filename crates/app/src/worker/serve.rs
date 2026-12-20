@@ -8,8 +8,8 @@ use std::io::{Read, Write};
 use std::path::Path;
 use std::process::exit;
 
-use logolig::services::ingest::{ingest_bytes_noted, ingest_noted};
-use logolig::{AppError, Ingested, SourceKind};
+use logolig_core::services::ingest::{ingest_bytes_noted, ingest_noted};
+use logolig_core::{AppError, Ingested, SourceKind};
 
 use super::answer::{Outcome, Previews, Reply};
 use super::request::{Request, Source, Work};
@@ -82,18 +82,20 @@ pub fn handle(request: Request) -> Reply {
 fn svg_parts(mut outcome: Outcome, ingested: &Ingested, work: &Work) -> Outcome {
     let asset = &ingested.asset;
     if work.analyse {
-        outcome.analysis = Some(logolig::services::svg::analyze(&asset.raw));
+        outcome.analysis = Some(logolig_core::services::svg::analyze(&asset.raw));
     }
     if let Some(algorithm) = work.preview {
         outcome.preview = Some(
-            logolig::services::preview::build_preview(asset, algorithm).map(|cache| Previews {
-                tab_16: cache.tab_16,
-                icon_120: cache.icon_120,
+            logolig_core::services::preview::build_preview(asset, algorithm).map(|cache| {
+                Previews {
+                    tab_16: cache.tab_16,
+                    icon_120: cache.icon_120,
+                }
             }),
         );
     }
     if let Some(plan) = &work.convert {
-        outcome.conversion = Some(logolig::services::exporter::run_in_memory(asset, plan));
+        outcome.conversion = Some(logolig_core::services::exporter::run_in_memory(asset, plan));
     }
     outcome
 }

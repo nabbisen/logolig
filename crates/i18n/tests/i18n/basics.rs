@@ -1,6 +1,6 @@
 //! The English dictionary, `Translator`, `AppError` texts and `Locale` (v1.5.0).
 
-use logolig::{AppError, MessageKey};
+use logolig_core::{AppError, MessageKey};
 use logolig_i18n::{Locale, Translator};
 
 #[test]

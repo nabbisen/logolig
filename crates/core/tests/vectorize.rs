@@ -7,11 +7,11 @@
 
 mod fixtures;
 
-use logolig::VtracerPreset;
-use logolig::services::decode_png::decode as decode_png;
-use logolig::services::decode_webp::decode as decode_webp;
-use logolig::services::ingest::ingest_bytes;
-use logolig::services::vectorize::vectorize;
+use logolig_core::VtracerPreset;
+use logolig_core::services::decode_png::decode as decode_png;
+use logolig_core::services::decode_webp::decode as decode_webp;
+use logolig_core::services::ingest::ingest_bytes;
+use logolig_core::services::vectorize::vectorize;
 
 #[test]
 fn png_can_be_vectorized_to_svg_string() {

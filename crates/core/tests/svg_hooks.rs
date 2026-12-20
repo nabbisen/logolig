@@ -22,7 +22,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 use fixtures::{b64, fresh_tmp_dir, png_rgba, svg_with_image};
-use logolig::services::{ingest, rasterize_svg, svg};
+use logolig_core::services::{ingest, rasterize_svg, svg};
 
 const MAGENTA: [u8; 4] = [255, 0, 255, 255];
 
@@ -47,7 +47,7 @@ impl Drop for Canary {
     }
 }
 
-fn magenta_in(image: &logolig::Rgba8) -> usize {
+fn magenta_in(image: &logolig_core::Rgba8) -> usize {
     image
         .pixels
         .as_chunks::<4>()

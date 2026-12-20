@@ -1,6 +1,6 @@
 [package]
 name        = "logolig-i18n"
-description = "Translations for logolig. Translates `logolig::MessageKey` to localized strings."
+description = "Translations for logolig. Translates `logolig_core::MessageKey` to localized strings."
 readme      = "../../README.md"
 version.workspace       = true
 edition.workspace       = true
@@ -10,7 +10,7 @@ license.workspace       = true
 repository.workspace    = true
 
 [dependencies]
-logolig                 = { workspace = true }
+logolig-core            = { workspace = true }
 
 sys-locale              = { workspace = true }
 

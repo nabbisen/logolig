@@ -1,13 +1,13 @@
 //! Input limits and the format notice (RFC 014), the web manifest messages (RFC 012), the drop-zone wording (RFC 038).
 
-use logolig::{AppError, MessageKey};
+use logolig_core::{AppError, MessageKey};
 use logolig_i18n::{Locale, Translator};
 
 /// The user texts of the new errors state the limit and the next step, show the file name only (the
 /// error carries the name, never a directory), and leave no placeholder, in both languages.
 #[test]
 fn input_limit_errors_state_the_limit_and_the_next_step_in_both_languages() {
-    use logolig::services::ingest::{MAX_INPUT_BYTES, MAX_PIXELS, MAX_SIDE, MAX_SVG_BYTES};
+    use logolig_core::services::ingest::{MAX_INPUT_BYTES, MAX_PIXELS, MAX_SIDE, MAX_SVG_BYTES};
     for locale in [Locale::En, Locale::Ja] {
         let t = Translator::for_locale(locale);
         let file = t.translate_error(&AppError::input_too_large("big.png", MAX_INPUT_BYTES));

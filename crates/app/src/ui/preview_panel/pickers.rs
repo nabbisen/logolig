@@ -3,7 +3,7 @@
 use iced::widget::{column, container, text};
 use iced::{Element, Length};
 
-use logolig::{MessageKey, PreviewContext, ThemeMode};
+use logolig_core::{MessageKey, PreviewContext, ThemeMode};
 
 use crate::app::{AppState, Message, resolve_theme};
 use crate::ui::choice::radio_group;

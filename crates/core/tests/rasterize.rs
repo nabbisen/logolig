@@ -7,9 +7,9 @@
 
 mod fixtures;
 
-use logolig::AppError;
-use logolig::services::ingest::ingest_bytes;
-use logolig::services::rasterize_svg::rasterize;
+use logolig_core::AppError;
+use logolig_core::services::ingest::ingest_bytes;
+use logolig_core::services::rasterize_svg::rasterize;
 
 #[test]
 fn rasterize_svg_renders_at_each_target_size() {

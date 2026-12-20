@@ -5,7 +5,7 @@
 //! never saved and the field is never rewritten under the user's fingers: Enter shows the
 //! canonical form. An error is shown only once the field has been typed in or submitted.
 
-use logolig::WebManifestSettings;
+use logolig_core::WebManifestSettings;
 
 /// One of the four fields of the web manifest form.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

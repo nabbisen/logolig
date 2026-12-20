@@ -4,7 +4,7 @@ use std::io::Cursor;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use logolig::{
+use logolig_core::{
     AppError, ExportPlan, ResizeAlgorithm, SourceAsset, SourceKind, WebManifestSettings,
 };
 
@@ -55,16 +55,16 @@ fn an_svg_gives_what_the_library_gives() {
     assert!(outcome.ingested.is_none(), "an asset is not sent back");
     assert_eq!(
         outcome.analysis,
-        Some(logolig::services::svg::analyze(&asset.raw))
+        Some(logolig_core::services::svg::analyze(&asset.raw))
     );
 
-    let direct = logolig::services::preview::build_preview(&asset, ResizeAlgorithm::Lanczos3)
+    let direct = logolig_core::services::preview::build_preview(&asset, ResizeAlgorithm::Lanczos3)
         .expect("a preview");
     let previews = outcome.preview.expect("previews").expect("built");
     assert_eq!(previews.tab_16.pixels, direct.tab_16.pixels);
     assert_eq!(previews.icon_120.pixels, direct.icon_120.pixels);
 
-    let direct = logolig::services::exporter::run_in_memory(&asset, &ExportPlan::default())
+    let direct = logolig_core::services::exporter::run_in_memory(&asset, &ExportPlan::default())
         .expect("a conversion");
     let artifacts = outcome.conversion.expect("conversion").expect("done");
     assert_eq!(artifacts.len(), direct.len());

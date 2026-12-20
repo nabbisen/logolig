@@ -7,7 +7,7 @@
 use iced::Size;
 use iced::keyboard::{Key, key::Named};
 use iced::mouse::Cursor;
-use logolig::MessageKey;
+use logolig_core::MessageKey;
 use logolig_i18n::Locale;
 
 use super::support::{Case, Combo, Probe, click_events, key_press, probe_of};

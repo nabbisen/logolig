@@ -8,8 +8,8 @@
 
 use std::sync::Arc;
 
-use logolig::services::vectorize::vectorize;
-use logolig::{Rgba8, VtracerPreset};
+use logolig_core::services::vectorize::vectorize;
+use logolig_core::{Rgba8, VtracerPreset};
 use vtracer::{ColorImage, ColorMode, Config, Hierarchical};
 
 const INK: [u8; 4] = [30, 60, 120, 255];

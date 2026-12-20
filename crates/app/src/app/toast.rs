@@ -2,7 +2,7 @@
 
 use snora::{Toast, ToastIntent, ToastLifetime};
 
-use logolig::{AppError, MessageKey, services::transparency_audit::TransparencyReport};
+use logolig_core::{AppError, MessageKey, services::transparency_audit::TransparencyReport};
 
 use super::{AppState, Message};
 
@@ -183,7 +183,7 @@ pub(super) fn push_non_square_warning(state: &mut AppState) {
 /// RFC 015 phase 2a: one combined warning for an SVG whose parts are not shown. The body holds
 /// the applicable sentences (files not read, pictures not drawn, then text), one per line, so there is never more than
 /// one toast per loaded SVG. Transient and non-blocking.
-pub(super) fn push_svg_parts_warning(state: &mut AppState, report: logolig::SvgReport) {
+pub(super) fn push_svg_parts_warning(state: &mut AppState, report: logolig_core::SvgReport) {
     let title = state.translator.t(MessageKey::ToastSvgPartsTitle);
     let mut sentences: Vec<String> = Vec::with_capacity(3);
     if report.ignored_external_images > 0 {
@@ -202,7 +202,7 @@ pub(super) fn push_svg_parts_warning(state: &mut AppState, report: logolig::SvgR
 /// The content decides, and the notice says so. When the detected format is JPEG the notice **is**
 /// the JPEG advisory too (one toast: the notice, then the advisory's news in one more sentence),
 /// so a mislabelled JPEG is explained once and `preview_built` does not push the advisory again.
-pub(super) fn push_format_mismatch_notice(state: &mut AppState, note: logolig::FormatNote) {
+pub(super) fn push_format_mismatch_notice(state: &mut AppState, note: logolig_core::FormatNote) {
     let title = state.translator.t(MessageKey::ToastFormatMismatchTitle);
     let mut body = state.translator.t_args(
         MessageKey::ToastFormatMismatchBody,
@@ -211,7 +211,7 @@ pub(super) fn push_format_mismatch_notice(state: &mut AppState, note: logolig::F
             ("named", note.named.label()),
         ],
     );
-    if note.detected == logolig::SourceKind::Jpeg {
+    if note.detected == logolig_core::SourceKind::Jpeg {
         body.push(' ');
         body.push_str(&state.translator.t(MessageKey::ToastFormatMismatchJpegTail));
     }

@@ -1,7 +1,7 @@
 //! The "Interface size" setting (RFC 034, job J24): three steps named in words, a lenient read, and a
 //! settings file that older and newer versions both load.
 
-use logolig::{InterfaceSize, PersistedSettings};
+use logolig_core::{InterfaceSize, PersistedSettings};
 
 #[test]
 fn the_three_steps_map_to_their_factors() {
@@ -65,7 +65,7 @@ fn a_1_28_file_without_the_field_loads_as_normal() {
     let old = r#"{"export_plan": {}, "theme": "Dark", "locale": "ja"}"#;
     let s: PersistedSettings = serde_json::from_str(old).unwrap();
     assert_eq!(s.interface_size, InterfaceSize::Normal);
-    assert_eq!(s.theme, logolig::ThemeMode::Dark);
+    assert_eq!(s.theme, logolig_core::ThemeMode::Dark);
     assert_eq!(s.locale.as_deref(), Some("ja"));
 }
 
@@ -75,7 +75,7 @@ fn a_file_with_an_unknown_extra_key_loads() {
     let newer = r#"{"interface_size": "large", "zoom_shortcut": true, "theme": "Light"}"#;
     let s: PersistedSettings = serde_json::from_str(newer).unwrap();
     assert_eq!(s.interface_size, InterfaceSize::Large);
-    assert_eq!(s.theme, logolig::ThemeMode::Light);
+    assert_eq!(s.theme, logolig_core::ThemeMode::Light);
 }
 
 #[test]

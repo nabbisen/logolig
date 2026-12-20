@@ -4,9 +4,9 @@
 
 mod fixtures;
 
-use logolig::ExportPlan;
-use logolig::services::exporter::run_in_memory;
-use logolig::services::ingest::ingest_bytes;
+use logolig_core::ExportPlan;
+use logolig_core::services::exporter::run_in_memory;
+use logolig_core::services::ingest::ingest_bytes;
 
 // ---------------------------------------------------------------------------
 // v1.21.0: keep_transparency integration tests

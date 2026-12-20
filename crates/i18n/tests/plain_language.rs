@@ -12,7 +12,7 @@
 //! Layout is not tested here: the matrix of `ui_layout` (in the application crate's `src/tests/`) lays every one of these strings out at
 //! eight window sizes in both languages.
 
-use logolig::MessageKey;
+use logolig_core::MessageKey;
 use logolig_i18n::{Locale, Translator};
 
 /// Every string of the Customize page and its Advanced block, as confirmed:
@@ -452,7 +452,7 @@ fn the_svg_blurb_names_the_switch_it_depends_on_and_the_switch_is_on_at_first() 
         );
     }
     // "it is on at first" is true.
-    assert!(logolig::ExportPlan::default().vectorize_on_raster);
+    assert!(logolig_core::ExportPlan::default().vectorize_on_raster);
     assert!(
         en().t(MessageKey::SectionSvgConversionBlurb)
             .contains("on at first")

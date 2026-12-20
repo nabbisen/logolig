@@ -15,7 +15,7 @@
 
 use serde::Deserialize;
 
-use logolig::MessageKey;
+use logolig_core::MessageKey;
 
 use crate::locale::Locale;
 

@@ -2,15 +2,15 @@
 
 use super::*;
 
-use logolig::InterfaceSize;
+use logolig_core::InterfaceSize;
 
 /// The lines of the settings file's snapshot that differ between `before` and `after` (the
 /// pretty-printed debug form, one leaf per line): the ones only in `before`, the ones only in `after`.
 fn changed(
-    before: &logolig::PersistedSettings,
-    after: &logolig::PersistedSettings,
+    before: &logolig_core::PersistedSettings,
+    after: &logolig_core::PersistedSettings,
 ) -> (Vec<String>, Vec<String>) {
-    let lines = |s: &logolig::PersistedSettings| -> Vec<String> {
+    let lines = |s: &logolig_core::PersistedSettings| -> Vec<String> {
         format!("{s:#?}")
             .lines()
             .map(|l| l.trim().to_string())

@@ -1,6 +1,6 @@
 //! The plan across the pipe: every field comes back, and a field that is added must be carried.
 
-use logolig::{ExportPlan, ResizeAlgorithm, VtracerPreset, WebManifestSettings};
+use logolig_core::{ExportPlan, ResizeAlgorithm, VtracerPreset, WebManifestSettings};
 
 use crate::worker::plan_codec::{
     ALGORITHMS, PRESETS, put_algorithm, put_plan, take_algorithm, take_plan,

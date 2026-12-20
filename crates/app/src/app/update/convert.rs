@@ -3,7 +3,7 @@
 
 use iced::Task;
 
-use logolig::{AppError, PreviewContext, ThemeMode};
+use logolig_core::{AppError, PreviewContext, ThemeMode};
 
 use super::super::toast::{Complaint, push_error_toast};
 use super::super::{AppState, Message, Screen};

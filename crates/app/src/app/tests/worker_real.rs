@@ -8,7 +8,7 @@
 use super::support::{apply, run_task, state_with_svg_source};
 use super::*;
 use crate::worker::tests::support::{TempFile, real_worker, tiny_svg};
-use logolig::ResizeAlgorithm;
+use logolig_core::ResizeAlgorithm;
 
 fn real_state() -> AppState {
     let mut state = AppState::default();

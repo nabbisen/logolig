@@ -1,5 +1,5 @@
 [package]
-name        = "logolig"
+name        = "logolig-core"
 description = "Pure domain types and image processing services for logolig (no GUI)."
 readme      = "../../README.md"
 version.workspace       = true

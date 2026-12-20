@@ -14,7 +14,7 @@ use std::fmt;
 
 use app_json_settings::{ConfigError, ConfigManager};
 
-use logolig::{PersistedSettings, SettingsStore};
+use logolig_core::{PersistedSettings, SettingsStore};
 
 /// SettingsStore for the native (file-system) environment.
 pub struct NativeStore {

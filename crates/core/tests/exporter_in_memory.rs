@@ -6,10 +6,10 @@ mod fixtures;
 
 use fixtures::fresh_tmp_dir;
 
-use logolig::ExportPlan;
-use logolig::services::exporter::run;
-use logolig::services::exporter::run_in_memory;
-use logolig::services::ingest::ingest_bytes;
+use logolig_core::ExportPlan;
+use logolig_core::services::exporter::run;
+use logolig_core::services::exporter::run_in_memory;
+use logolig_core::services::ingest::ingest_bytes;
 
 // ---------------------------------------------------------------------------
 // v1.19.0: run_in_memory unit tests
@@ -185,8 +185,8 @@ fn run_in_memory_skips_optional_artifacts_when_disabled() {
 /// gradient and varying transparency so that a colour or alpha error in the encoder shows.
 #[test]
 fn ico_frames_decode_to_the_pixels_of_the_sources_resize() {
-    use logolig::domain::Rgba8;
-    use logolig::services::canvas;
+    use logolig_core::domain::Rgba8;
+    use logolig_core::services::canvas;
     use std::io::Cursor;
     use std::sync::Arc;
 

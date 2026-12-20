@@ -7,7 +7,7 @@
 
 use std::sync::Mutex;
 
-use logolig::AppError;
+use logolig_core::AppError;
 
 use super::wire::{Bad, MAX_TEXT, Put, Take};
 

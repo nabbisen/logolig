@@ -1,6 +1,6 @@
 //! Saving the settings.
 
-use logolig::{MessageKey, SettingsStore};
+use logolig_core::{MessageKey, SettingsStore};
 
 use super::AppState;
 use super::toast::push_warning_toast;
@@ -10,8 +10,8 @@ use super::toast::push_warning_toast;
 // ----------------------------------------------------------------------
 
 /// Assembles a `PersistedSettings` snapshot from the current `AppState`.
-pub(super) fn snapshot_persisted(state: &AppState) -> logolig::PersistedSettings {
-    logolig::PersistedSettings {
+pub(super) fn snapshot_persisted(state: &AppState) -> logolig_core::PersistedSettings {
+    logolig_core::PersistedSettings {
         export_plan: state.export_plan.clone(),
         theme: state.theme,
         // v1.5.0: save the user locale override as a BCP-47 tag.

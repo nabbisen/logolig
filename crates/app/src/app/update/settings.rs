@@ -3,7 +3,7 @@
 
 use iced::Task;
 
-use logolig::{ExportPlan, MessageKey, ResizeAlgorithm};
+use logolig_core::{ExportPlan, MessageKey, ResizeAlgorithm};
 use logolig_i18n::{Locale, Translator, detect_system_locale};
 
 use super::super::persist::persist_settings;
@@ -34,7 +34,7 @@ pub(super) fn locale_picked(state: &mut AppState, opt: Option<Locale>) -> Task<M
 /// (J24b): the layout can switch, and the tree then changes shape, which drops the focus.
 pub(super) fn interface_size_chosen(
     state: &mut AppState,
-    size: logolig::InterfaceSize,
+    size: logolig_core::InterfaceSize,
 ) -> Task<Message> {
     if state.interface_size == size {
         return Task::none();
@@ -87,7 +87,7 @@ pub(super) fn png_size_input_changed(state: &mut AppState, s: String) -> Task<Me
 /// Handler for `Message::PngSizeAddRequested`.
 pub(super) fn png_size_add_requested(state: &mut AppState) -> Task<Message> {
     let raw = state.png_size_input.trim().to_string();
-    match parse_size(&raw, logolig::PNG_SIZE_MIN, logolig::PNG_SIZE_MAX) {
+    match parse_size(&raw, logolig_core::PNG_SIZE_MIN, logolig_core::PNG_SIZE_MAX) {
         Ok(size) => {
             if state.export_plan.add_png_size(size) {
                 state.png_size_input.clear();

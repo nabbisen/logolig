@@ -3,7 +3,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use logolig::{
+use logolig_core::{
     AppError, FormatNote, InMemoryArtifact, Ingested, Rgba8, SourceAsset, SourceKind, SvgReport,
 };
 

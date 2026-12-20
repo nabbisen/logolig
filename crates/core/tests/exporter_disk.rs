@@ -9,9 +9,9 @@ mod fixtures;
 
 use fixtures::fresh_tmp_dir;
 
-use logolig::ExportPlan;
-use logolig::services::exporter::run;
-use logolig::services::ingest::ingest_bytes;
+use logolig_core::ExportPlan;
+use logolig_core::services::exporter::run;
+use logolig_core::services::ingest::ingest_bytes;
 
 #[test]
 fn exports_default_artifact_set_from_png_source() {

@@ -5,7 +5,7 @@ use std::path::PathBuf;
 
 use iced::Task;
 
-use logolig::{
+use logolig_core::{
     MessageKey, PreviewCache, PreviewProfile,
     services::transparency_audit::audit as audit_transparency,
 };
@@ -51,7 +51,7 @@ pub(super) fn dialog_unavailable(state: &mut AppState, kind: DialogKind) -> Task
 pub(super) fn ingest_completed(
     state: &mut AppState,
     job: u64,
-    ingested: logolig::Ingested,
+    ingested: logolig_core::Ingested,
 ) -> Task<Message> {
     // RFC 011: only the newest job may change anything; a stale result is dropped first.
     if job != state.job_id {
@@ -77,9 +77,9 @@ pub(super) fn ingest_completed(
 /// raised (RFC 014, RFC 010). Shared by the raster path above and the SVG path of the worker.
 pub(super) fn apply_ingested(
     state: &mut AppState,
-    ingested: logolig::Ingested,
-) -> std::sync::Arc<logolig::SourceAsset> {
-    let logolig::Ingested { asset, note } = ingested;
+    ingested: logolig_core::Ingested,
+) -> std::sync::Arc<logolig_core::SourceAsset> {
+    let logolig_core::Ingested { asset, note } = ingested;
     // A rebuild of the previews that is still running was made for the file that was the source
     // until now: stop it, so its answer cannot be taken for this file's (RFC 046, job S3).
     super::load::stop(&mut state.rebuild_stop);
@@ -152,7 +152,7 @@ pub(super) fn svg_analyzed(
     state: &mut AppState,
     job: u64,
     path: PathBuf,
-    report: logolig::SvgReport,
+    report: logolig_core::SvgReport,
 ) -> Task<Message> {
     // RFC 011: only the newest job may change anything; a stale result is dropped first.
     if job != state.job_id {
@@ -202,7 +202,7 @@ pub(super) fn preview_built(state: &mut AppState, job: u64, cache: PreviewCache)
                 let is_jpeg = state
                     .source_asset
                     .as_ref()
-                    .map(|a| a.kind == logolig::SourceKind::Jpeg)
+                    .map(|a| a.kind == logolig_core::SourceKind::Jpeg)
                     .unwrap_or(false);
                 if is_jpeg {
                     // RFC 014: a mislabelled JPEG was explained once, with this advisory in it.

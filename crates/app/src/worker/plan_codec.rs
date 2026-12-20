@@ -4,7 +4,7 @@
 //! (deprecated, no effect) is never named. A field added to the plan is **not** carried by itself:
 //! `tests/plan.rs` lists the fields by name and fails until the codec carries the new one.
 
-use logolig::{ExportPlan, ResizeAlgorithm, VtracerPreset, WebManifestSettings};
+use logolig_core::{ExportPlan, ResizeAlgorithm, VtracerPreset, WebManifestSettings};
 
 use super::wire::{Bad, MAX_SIZES, MAX_TEXT, Put, Take};
 

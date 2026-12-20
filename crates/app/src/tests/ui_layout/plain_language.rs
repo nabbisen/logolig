@@ -7,7 +7,7 @@
 //! * no placeholder is a literal (a literal is English in the Japanese interface, as `e.g. 256` was).
 
 use iced::Size;
-use logolig::{ExportPlan, MessageKey, ResizeAlgorithm, VtracerPreset};
+use logolig_core::{ExportPlan, MessageKey, ResizeAlgorithm, VtracerPreset};
 use logolig_i18n::{Locale, Translator};
 
 use super::support::{Case, Combo, Kind, probe_of};

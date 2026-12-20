@@ -16,7 +16,7 @@ use std::sync::{Arc, mpsc};
 use std::time::{Duration, Instant};
 
 use iced::futures::channel::oneshot;
-use logolig::AppError;
+use logolig_core::AppError;
 
 use super::answer::{Outcome, Reply};
 use super::limits::Limits;

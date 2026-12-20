@@ -3,7 +3,7 @@
 //! Primary API for the UI layer. Accepts a `MessageKey` and optional
 //! placeholder arguments; returns a translated `String`.
 
-use logolig::{AppError, MessageKey};
+use logolig_core::{AppError, MessageKey};
 
 use crate::dictionary::Dictionary;
 use crate::locale::Locale;
