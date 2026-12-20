@@ -64,6 +64,16 @@
   </provides>
 
   <releases>
+    <release version="1.34.0" date="2026-12-21">
+      <url type="details">https://github.com/nabbisen/logolig/blob/1.34.0/docs/release-notes/1.34.0.md</url>
+      <description>
+        <p>The program itself is unchanged. The project's crates on crates.io were renamed so that the name you type is the program: cargo install logolig installs Logolig.</p>
+        <ul>
+          <li>The Flathub update after a release is now prepared by a workflow, for the maintainers</li>
+          <li>The library crate is now called logolig-core; this matters only to people who use it in their own Rust code</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.33.0" date="2026-12-20">
       <url type="details">https://github.com/nabbisen/logolig/blob/1.33.0/docs/release-notes/1.33.0.md</url>
       <description>
