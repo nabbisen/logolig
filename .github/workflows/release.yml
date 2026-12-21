@@ -1,9 +1,10 @@
 name: Release
 
-# RFC 053, job B2: the checks and the evidence of a release, in one run, and a report. It runs
-#   - when a version tag is pushed (X.Y.Z, three numbers): a TAG RUN, the real thing up to the point where it stops;
+# RFC 053 (jobs B2 and C2): the checks, the evidence and the report of a release, and, after one approval click, the publication.
+# It runs
+#   - when a version tag is pushed (X.Y.Z, three numbers): a TAG RUN;
 #   - by hand (workflow_dispatch) with the version as input: a REHEARSAL. A dispatch is always a rehearsal, even when it
-#     is started from a tag: the checks that need a pushed tag are skipped and said to be skipped.
+#     is started from a tag: the checks that need a pushed tag are skipped, and the publish job never runs.
 # What it does:
 #   - job "version": computes the version once (the tag name, or the input) and refuses anything but X.Y.Z;
 #   - job "gate": scripts/release-check.sh tree, tag (tag run), package, and scripts/release-check-online.sh (all four
@@ -12,15 +13,23 @@ name: Release
 #   - job "windows": the Windows package workflow (windows-package.yml) as evidence: the build, the whole test suite and
 #     the unsigned package;
 #   - job "flathub-update" (tag run only): the Flathub update workflow (flathub-update.yml) as evidence: the patch and
-#     its report as an artifact, as before. It is evidence, not a gate (RFC 053 D4);
-#   - job "report": one table of the results, what would be published (the crates and their state on crates.io, the
-#     start of the release notes) and a closing line. It fails when the gate or the Windows job failed.
-# What it does NOT do: publish anything, create a release, write to GitHub, to crates.io or to Flathub, read a secret
-# (the only token is the run's own read-only GITHUB_TOKEN, given to the one step that asks GitHub's API), push or move a
-# tag. No job has a write permission and no job has an environment, so a run of this file cannot publish. The approval,
-# the draft release and the publication are RFC 053 job C: it adds one job after "report" and changes nothing above.
+#     its report as an artifact. It is evidence, not a gate (RFC 053 D4);
+#   - job "report": one table of the results, who pushed the tag, what would be published, and a closing line. It fails
+#     when the gate or the Windows job failed;
+#   - job "publish" (tag run only, never in a fork, only when gate, windows and report succeeded): waits for the owner's
+#     approval of the deployment "release", then, FAIL CLOSED at every step: checks that the approval exists and that the
+#     tag still names the checked commit (scripts/release-guard.sh), creates the DRAFT GitHub Release (the title is the
+#     bare version), gets a short-lived crates.io token by Trusted Publishing (no stored secret), publishes the crates in
+#     the order of scripts/release-crates.txt without ever publishing one twice (scripts/release-publish-crates.sh),
+#     verifies, and only then makes the Release public.
+# THE PUBLISH JOB IS THE ONLY JOB WITH ANY WRITE PERMISSION OR id-token, THE ONLY ONE WITH AN ENVIRONMENT, AND IT RUNS ONLY
+# ON A PUSHED TAG: scripts/release-workflow-test.sh (a step of ci.yml) fails if that stops being true. A rehearsal cannot
+# publish. No other job writes to GitHub, to crates.io or to Flathub; no secret is stored anywhere (the only tokens are the
+# run's own GITHUB_TOKEN, given to single steps, and the crates.io token that lives for the publish job).
 # Notes for the reader of a run:
 #   - on a tag push the checkout is the tag's commit, which is why `release-check.sh tag` finds the tag at HEAD;
+#   - a tag run executes the workflow and the scripts OF THE TAGGED COMMIT: the gate is not a barrier against whoever can
+#     push a tag. The approval click is: the report says who pushed the tag, and the owner declines what they did not push;
 #   - ci.yml and the Flatpak MetaInfo workflow are not started by a tag push (they run on pushes to main), which is why
 #     the online check asks about the run on the tag's commit and does not wait for one;
 #   - no cache of any kind is used: a tag run must not restore a cache a branch could have written.
@@ -189,7 +198,31 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0       # the tag object is read below
+          fetch-tags: true
           persist-credentials: false
+      # Tag run only: what the owner needs in front of them to answer "did I start this?" at the approval.
+      - name: For the approval (who pushed the tag, the tag, its commit)
+        if: ${{ github.event_name == 'push' && needs.version.outputs.version != '' }}
+        env:
+          ACTOR: ${{ github.triggering_actor }}
+          GH_TOKEN: ${{ github.token }}   # read-only; only this step has it
+        shell: bash
+        run: |
+          plain() { tr -c 'A-Za-z0-9 .:+_@-' '?' | cut -c1-120; }
+          tagger=$(git for-each-ref "refs/tags/$VERSION" --format='%(taggername)|%(taggerdate:iso8601)|%(objecttype)' | plain)
+          verified=$(bash scripts/release-check-online.sh tag-verified "$VERSION" 2>&1 | head -n 3 | tr '\n' ' ' | plain || true)
+          {
+            echo "### For the approval of the deployment \"release\""
+            echo
+            echo "Approve it only if you pushed this tag."
+            echo
+            echo "- tag pushed by: \`$(printf '%s' "$ACTOR" | plain)\`"
+            echo "- tag: \`$VERSION\`, commit \`$GITHUB_SHA\`"
+            echo "- tagger, date, object type (read from the tag): \`$tagger\`"
+            echo "- GitHub's verdict on the signature: \`$verified\`"
+            echo
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Report
         shell: bash
         run: |
@@ -228,11 +261,127 @@ jobs:
               echo
             } >> "$GITHUB_STEP_SUMMARY"
           fi
-          if [ "$GITHUB_EVENT_NAME" = push ]; then
-            line="tag run: evidence only; the publication job is not built yet"
-          else
+          if [ "$GITHUB_EVENT_NAME" != push ]; then
             line="rehearsal: nothing is published and cannot be"
+          elif [ "$bad" = 0 ]; then
+            line="tag run: the evidence is complete when this report is green; NOTHING is published until you approve the deployment \"release\" on this run's page (Review deployments). Decline it if you did not push this tag."
+          else
+            line="tag run: the evidence is NOT complete (the gate or the Windows job did not succeed), so the publish job will not run and nothing is published. Delete the tag, fix the cause, and tag the fixed commit."
           fi
           if [ "$bad" = 0 ]; then echo "**$line**" >> "$GITHUB_STEP_SUMMARY"; else echo "**FAILED: the gate or the Windows job did not succeed. $line**" >> "$GITHUB_STEP_SUMMARY"; fi
           echo "$line"
           exit "$bad"
+
+  # ===== The only job that can publish. Everything above this line only reads. =====================================================
+  # Starts only on a pushed tag, in the original repository, when the evidence is complete. It then WAITS for the owner's approval
+  # of the deployment "release" (a required reviewer is set on that environment, and the tag rule limits it to version tags). Each
+  # step fails the job at once; the guards fail closed, so a missing environment setup or a moved tag publishes nothing. A
+  # re-run after a failure in the middle finishes the work and never publishes a crate twice (scripts/release-publish-crates.sh).
+  publish:
+    needs: [version, gate, windows, flathub-update, report]
+    if: ${{ !cancelled() && github.event_name == 'push' && !github.event.repository.fork && needs.gate.result == 'success' && needs.windows.result == 'success' && needs.report.result == 'success' }}
+    runs-on: ubuntu-latest
+    environment: release
+    timeout-minutes: 60
+    permissions:
+      contents: write    # the draft Release, and making it public
+      id-token: write    # the identity that crates.io's Trusted Publishing checks
+      actions: read      # the approvals of this run, for the guard
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+      - name: Install toolchain
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          cargo --version
+
+      - name: "Guard 1: the approval happened (release-guard approval)"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -o pipefail
+          rc=0
+          bash scripts/release-guard.sh approval "$VERSION" 2>&1 | tee "$RUNNER_TEMP/guard-approval.txt" || rc=$?
+          { echo "### Publish: the approval"; echo '```'; cat "$RUNNER_TEMP/guard-approval.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
+      - name: "Guard 2: the tag still names the checked commit (release-guard tag)"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -o pipefail
+          rc=0
+          bash scripts/release-guard.sh tag "$VERSION" 2>&1 | tee "$RUNNER_TEMP/guard-tag.txt" || rc=$?
+          { echo "### Publish: the tag"; echo '```'; cat "$RUNNER_TEMP/guard-tag.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
+
+      - name: The draft GitHub Release (never created public)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          if out=$(gh release view "$VERSION" --json tagName,isDraft 2>&1); then
+            echo "the release $VERSION exists already (a re-run): $out"
+          elif grep -q 'release not found' <<<"$out"; then
+            gh release create "$VERSION" --draft --verify-tag --title "$VERSION" --notes-file "docs/release-notes/$VERSION.md"
+          else
+            echo "could not tell whether the release exists: $out"; exit 1
+          fi
+          echo "### Publish: the draft Release" >> "$GITHUB_STEP_SUMMARY"
+          gh release view "$VERSION" --json url,isDraft --jq '"- \(.url) (draft: \(.isDraft))"' >> "$GITHUB_STEP_SUMMARY"
+
+      # Pinned by the commit of the released tag v1.0.6 (checked: the tag is a lightweight tag on exactly this commit, GitHub shows
+      # the commit as verified, and it is in the history of the action's main branch). The default inputs only.
+      - name: Get a short-lived crates.io token (Trusted Publishing; nothing is stored)
+        id: crates-io-auth
+        uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
+
+      - name: Publish the crates (in order, never twice)
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.crates-io-auth.outputs.token }}
+          RELEASE_PUBLISH_CONFIRM: ${{ needs.version.outputs.version }}
+        shell: bash
+        run: |
+          set -o pipefail
+          rc=0
+          bash scripts/release-publish-crates.sh "$VERSION" 2>&1 | tee "$RUNNER_TEMP/publish.txt" || rc=$?
+          { echo "### Publish: the crates"; echo '```'; cat "$RUNNER_TEMP/publish.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
+
+      - name: Verify the crates, then make the Release public
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -o pipefail
+          out=$(bash scripts/release-check-online.sh crates-state "$VERSION" 2>&1) || { echo "$out"; echo "the crates.io state could not be read"; exit 1; }
+          echo "$out"
+          if grep -q 'not yet published' <<<"$out"; then echo "a crate is still missing on crates.io: the Release stays a draft"; exit 1; fi
+          gh release edit "$VERSION" --draft=false
+          state=$(gh release view "$VERSION" --json isDraft,name,tagName --jq '"\(.isDraft) \(.name) \(.tagName)"')
+          [ "$state" = "false $VERSION $VERSION" ] || { echo "the Release is not as expected after publishing (draft, title, tag): $state"; exit 1; }
+          body=$(gh release view "$VERSION" --json body --jq .body | tr -d '\r')
+          [ "$body" = "$(tr -d '\r' < "docs/release-notes/$VERSION.md")" ] || { echo "the Release's text is not the release notes file"; exit 1; }
+          echo "the Release $VERSION is public; its title is the bare version and its text is docs/release-notes/$VERSION.md"
+
+      - name: Summary
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          {
+            echo "### Published: $VERSION"
+            echo
+            grep -E '^  ' "$RUNNER_TEMP/publish.txt" || true
+            gh release view "$VERSION" --json url --jq '"- Release: \(.url)"'
+            echo
+            echo "**published**"
+          } >> "$GITHUB_STEP_SUMMARY"

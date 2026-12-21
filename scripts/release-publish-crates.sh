@@ -10,7 +10,7 @@
 #                                      Different -> the whole run stops, nothing is published, the files that differ are named.
 #     anything else (500, no answer, an answer that names another crate or version, a yanked version) -> unknown: the run stops.
 #     The plan is printed: one line per crate, `publish` or `skip (identical)`.
-#   Phase 2, only when phase 1 found no problem, and not with --dry-run: for each crate to publish, in order, `cargo publish --locked -p NAME`
+#   Phase 2, only when phase 1 found no problem, and not with --dry-run: for each crate to publish, in order, `cargo publish --locked --no-verify -p NAME`
 #     (cargo waits for the index itself); then poll crates.io until the crate is present with the same name and version (every 10 s, at
 #     most 10 minutes). The first failure stops the run. At the end every crate must be present; the result table is printed.
 #   --dry-run runs phase 1 and prints the plan. It NEVER calls `cargo publish` (the publish is one function, cargo_publish, which a test replaces).
@@ -67,9 +67,12 @@ die() { echo "FAIL $*" >&2; exit 1; }
 json() { python3 -I -c "$1" "${@:2}" 2>/dev/null; }
 
 # --- the one place that publishes -----------------------------------------------------------------------------------------------
-# cargo_publish NAME: `cargo publish --locked -p NAME` from the root. cargo reads CARGO_REGISTRY_TOKEN itself. No other flag: nothing
-# that changes what is published.
-cargo_publish() { ( cd "$ROOT" && cargo publish --locked -p "$1" ); }
+# cargo_publish NAME: `cargo publish --locked --no-verify -p NAME` from the root. cargo reads CARGO_REGISTRY_TOKEN itself.
+# --no-verify is REQUIRED: the verification build would run the build script of every dependency with the publish token in its
+# environment, so code from the whole dependency tree could read it. The gate's `package` check has already compiled the same commit
+# (with verification, against the overlay), so the verification here adds nothing but that exposure. --no-verify changes nothing about
+# WHAT is published. No other flag: nothing else that changes what is published.
+cargo_publish() { ( cd "$ROOT" && cargo publish --locked --no-verify -p "$1" ); }
 
 # --- the order file --------------------------------------------------------------------------------------------------------------
 CRATES=()

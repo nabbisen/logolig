@@ -35,3 +35,20 @@ http_get() {
     -H "User-Agent: $USER_AGENT" -o "$2" -w '%{http_code}' "$1" 2>/dev/null) || code=000
   case "$code" in [0-9][0-9][0-9]) echo "$code" ;; *) echo 000 ;; esac
 }
+
+# find_repo ROOT: sets REPO to $GITHUB_REPOSITORY, or, when that is unset, to owner/name from the origin URL of ROOT (https, git@ and
+# ssh forms on github.com). Returns 0 only when REPO is exactly owner/name (letters, digits . _ -, no `..`), so that it can be put in a
+# path; the caller prints its own message and exits 2 when it returns 1.
+REPO_RE='^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$'
+REPO=""
+find_repo() {
+  local url
+  REPO=${GITHUB_REPOSITORY:-}
+  if [ -z "$REPO" ]; then
+    url=$(git -C "$1" remote get-url origin 2>/dev/null || true)
+    REPO=$(sed -nE 's#^(https://github\.com/|git@github\.com:|ssh://git@github\.com/)([^/]+/[^/]+)$#\2#p' <<<"$url")
+    REPO=${REPO%.git}
+  fi
+  if ! grep -Eq "$REPO_RE" <<<"$REPO" || [ "$REPO" = "." ] || grep -q '\.\.' <<<"$REPO"; then return 1; fi
+  return 0
+}

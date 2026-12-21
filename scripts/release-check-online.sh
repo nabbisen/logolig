@@ -20,11 +20,13 @@
 # release-check.sh). JSON is read with `python3 -I` (standard library), as in release-check.sh. Needs bash 4.
 set -u
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+# The network (gh_api, http_get, USER_AGENT) and find_repo live in scripts/release-net.sh, shared with the other release scripts.
+# shellcheck source=scripts/release-net.sh
+. "$HERE/release-net.sh"
 ORDER_FILE=scripts/release-crates.txt
 METAINFO=packaging/linux/io.github.nabbisen.Logolig.metainfo.xml
 CI_WORKFLOWS=(ci.yml flatpak-upstream.yml)
 VERSION_RE='^[0-9]+\.[0-9]+\.[0-9]+$'
-REPO_RE='^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$'
 SHA_RE='^[0-9a-f]{40}$'
 
 usage() { sed -n '2,/^# What it does not do/p' "${BASH_SOURCE[0]}" | sed '$d' | sed 's/^# \{0,1\}//' >&2; exit 2; }
@@ -36,13 +38,7 @@ VERSION=$2
 grep -Eq "$VERSION_RE" <<<"$VERSION" || usage
 ROOT=$(cd "${3:-$HERE/..}" 2>/dev/null && pwd) || { echo "release-check-online: the root '${3:-}' is not a directory" >&2; exit 2; }
 
-REPO=${GITHUB_REPOSITORY:-}
-if [ -z "$REPO" ]; then
-  url=$(git -C "$ROOT" remote get-url origin 2>/dev/null || true)
-  REPO=$(sed -nE 's#^(https://github\.com/|git@github\.com:|ssh://git@github\.com/)([^/]+/[^/]+)$#\2#p' <<<"$url")
-  REPO=${REPO%.git}
-fi
-if ! grep -Eq "$REPO_RE" <<<"$REPO" || [ "$REPO" = "." ] || grep -q '\.\.' <<<"$REPO"; then
+if ! find_repo "$ROOT"; then
   echo "release-check-online: the repository '${REPO:-none}' is not owner/name (set GITHUB_REPOSITORY, or give a root whose origin is on GitHub)" >&2; exit 2
 fi
 
@@ -51,9 +47,6 @@ TOTAL=0
 ok()  { TOTAL=$((TOTAL + 1)); echo "ok   $1"; }
 bad() { TOTAL=$((TOTAL + 1)); FAILS=$((FAILS + 1)); echo "FAIL $1: $2"; }
 
-# --- the network: two functions in scripts/release-net.sh, shared with release-publish-crates.sh (gh_api, http_get) -------------------
-# shellcheck source=scripts/release-net.sh
-. "$HERE/release-net.sh"
 json() { python3 -I -c "$1" "${@:2}" 2>/dev/null; }   # json PROGRAM [ARGUMENT...] < input: a one-line answer, or nothing
 
 # --- the tag on GitHub ---------------------------------------------------------------------------------------------------------

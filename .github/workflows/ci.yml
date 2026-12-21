@@ -73,12 +73,15 @@ jobs:
       # RFC 053: the release facts (the order file agrees with the workspace; the checker's own cases). `tree`, `tag` and
       # `package` are for the release workflow: `tree` fails by design until the release commit exists. The online script
       # needs a tag and the network: only its test (stubs, no network) runs here; likewise the publisher script, which publishes
-      # (RFC 053 job C1): only its test, with a stub cargo and a stub curl, runs here. Also steps, not a job.
+      # (RFC 053 job C1): only its test, with a stub cargo and a stub curl, runs here. The guards of the publish job (C2) run
+      # on stubs too, and release-workflow-test.sh keeps release.yml the one file that can publish. Also steps, not a job.
       - name: Release check
         run: |
           bash scripts/release-check-test.sh
           bash scripts/release-check-online-test.sh
           bash scripts/release-publish-crates-test.sh
+          bash scripts/release-guard-test.sh
+          bash scripts/release-workflow-test.sh
           bash scripts/release-check.sh order
       # RFC 044: the Flathub update scripts refuse what they must (scratch git repositories and a stand-in generator;
       # no network, no Flatpak, no secret). Also a step, not a job.

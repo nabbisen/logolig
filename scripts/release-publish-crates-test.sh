@@ -42,8 +42,8 @@ case "$*" in
     [ -n "${CARGO_TARGET_DIR:-}" ] || { echo "cargo $*" >> "$STUB_UNEXPECTED"; exit 1; }
     [ ! -f "$STUB_FIX/package-fails" ] || { echo "error: failed to package (stub)" >&2; exit 101; }
     mkdir -p "$CARGO_TARGET_DIR/package"; cp "$STUB_FIX"/local/*.crate "$CARGO_TARGET_DIR/package/"; exit 0 ;;
-  "publish --locked -p "*)
-    name=$4
+  "publish --locked --no-verify -p "*)
+    name=$5
     echo "publish $name token=$tok" >> "$STUB_CARGOLOG"
     [ ! -f "$STUB_FIX/publish-fails-$name" ] || { echo "error: the token could not publish $name (stub)" >&2; exit 101; }
     if [ ! -f "$STUB_FIX/never-appears" ]; then
@@ -146,7 +146,7 @@ if [ ! -s "$CLOG" ] && ! grep -q '^curl' "$HTTPLOG"; then say "... and none of t
 # --- nothing published: all four, in order ---------------------------------------------------------------------------------------------
 newfix
 expect "none published: all four are published, in the order of the file" 0 "logolig-core logolig-i18n logolig logolig-app" "all 4 crates are on crates.io" "logolig-core $V: published now" "logolig-app $V: published now" -- $V "$ROOT"
-if grep -q '^publish .* token=set$' "$CLOG" && [ "$(grep -c '^publish ' "$CLOG")" = 4 ]; then say "... cargo publish gets the token (in its environment), four times"; else no "the publish calls: $(cat "$CLOG")"; fi
+if grep -q '^publish .* token=set$' "$CLOG" && [ "$(grep -c '^publish ' "$CLOG")" = 4 ]; then say "... cargo publish gets the token (in its environment), four times, with --locked --no-verify -p (the verification build would run build scripts with the token)"; else no "the publish calls: $(cat "$CLOG")"; fi
 if [ ! -e "$ROOT/target" ]; then say "... nothing was written into the tree (no target directory)"; else no "a target directory appeared in the tree"; fi
 
 # --- all present and identical ---------------------------------------------------------------------------------------------------------
