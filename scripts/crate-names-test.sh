@@ -71,7 +71,7 @@ fail "outside a history row the same words fail" "$t" "docs/src/architecture.md:
 
 # The exemptions: each one lets the old words through, and only its own path.
 for f in crates/app-retired/README.md docs/release-notes/1.34.0.md rfcs/accepted/051-x.md ROADMAP.md .git-exclude/notes.md \
-         scripts/flathub-update.sh scripts/flathub-update-test.sh Cargo.lock; do
+         scripts/flathub-update.sh scripts/flathub-update-test.sh scripts/release-check-test.sh Cargo.lock; do
   t=$(tree); mkdir -p "$t/crates/app-retired"; manifest logolig-app > "$t/crates/app-retired/Cargo.toml"; put "$t" "$f" 'name = "logolig-app"; logolig (core); logolig::x; cargo install logolig-app'
   pass "exempt: $f" "$t"
 done

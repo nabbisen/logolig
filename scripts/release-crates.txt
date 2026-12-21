@@ -1,0 +1,10 @@
+# The crates of a release, in the order they are published (RFC 051, RFC 053).
+# Read by scripts/release-check.sh (the `order` mode, a step of the fmt job of CI) and, later, by the release workflow's publish
+# step, which reads ONLY this file for the order: so it must be right. One crate name per line; # starts a comment.
+# Rules (checked): every publishable workspace package is listed exactly once; nothing else is listed; a crate comes after every
+# workspace crate it depends on (normal and build dependencies; dev-dependencies do not count); the word `last` may mark one crate,
+# and only the final line.
+logolig-core
+logolig-i18n
+logolig
+logolig-app last    # the retired stub (crates/app-retired) is published last on purpose: it only tells people the new name

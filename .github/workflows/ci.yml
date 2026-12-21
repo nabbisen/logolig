@@ -52,6 +52,12 @@ jobs:
         run: |
           bash scripts/crate-names.sh check
           bash scripts/crate-names-test.sh
+      # RFC 053: the release facts (the order file agrees with the workspace; the checker's own cases). `tree`, `tag` and
+      # `package` are for the release workflow: `tree` fails by design until the release commit exists. Also steps, not a job.
+      - name: Release check
+        run: |
+          bash scripts/release-check-test.sh
+          bash scripts/release-check.sh order
       # RFC 044: the Flathub update scripts refuse what they must (scratch git repositories and a stand-in generator;
       # no network, no Flatpak, no secret). Also a step, not a job.
       - name: Flathub update scripts
