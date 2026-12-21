@@ -1,20 +1,32 @@
 name: Flathub update
 
-# RFC 050: the Flathub update is prepared in CI on every release tag, so that the owner takes a finished patch.
+# RFC 050: the Flathub update is prepared in CI for every release tag, so that the owner takes a finished patch.
 # It runs the same script the owner would run (scripts/flathub-update.sh <tag> <clone> --build --patch <file>): it
 # verifies the tag, regenerates cargo-sources.json with the pinned generator, changes the tag and commit lines of the
 # manifest (and, for a tag that renamed the program's package, the old package name in its build line), builds the
 # Flatpak, lints it, and leaves flathub-update-<tag>.patch and report.txt as a workflow artifact.
 # What it does NOT do (RFC 023, RFC 050): hold a Flathub token, write to any Flathub repository, open a pull request,
 # or write a commit message or any text for Flathub. The Flathub repository is cloned anonymously and read-only.
-#   - on a push of a version tag: the workflow file and the scripts are those of the tag;
+#   - as the job "flathub-update" of the Release workflow (release.yml, RFC 053: workflow_call), which a version tag
+#     starts: the workflow file and the scripts are those of the tag. There is no tag trigger of its own, so that one tag
+#     starts one run, not two. The artifact flathub-update-<tag> is attached to that Release run;
 #   - by hand (workflow_dispatch) with the tag as input: the scripts are those of the branch the run is started on
 #     (main); the tag's Cargo.lock and MetaInfo are read from the tag by the script, as always.
+# Both kinds of start give the same two inputs; github.event_name inside a called workflow is the caller's, so nothing
+# here depends on it.
 
 on:
-  push:
-    tags:
-      - '[0-9]*.[0-9]*.[0-9]*'
+  workflow_call:
+    inputs:
+      tag:
+        description: 'The release tag, X.Y.Z (annotated, pushed), e.g. 1.33.0'
+        required: true
+        type: string
+      flathub_base:
+        description: 'Optional: a Flathub commit to start from instead of the current master. Empty: master.'
+        required: false
+        default: ''
+        type: string
   workflow_dispatch:
     inputs:
       tag:
@@ -37,8 +49,8 @@ jobs:
     timeout-minutes: 150
     env:
       # an input or a ref name is data: it goes through an environment variable and is checked below, never into a command line
-      TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
-      FLATHUB_BASE: ${{ github.event_name == 'workflow_dispatch' && inputs.flathub_base || '' }}
+      TAG: ${{ inputs.tag }}
+      FLATHUB_BASE: ${{ inputs.flathub_base }}
     steps:
       - name: The tag
         shell: bash

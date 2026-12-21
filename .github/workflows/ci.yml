@@ -52,6 +52,24 @@ jobs:
         run: |
           bash scripts/crate-names.sh check
           bash scripts/crate-names-test.sh
+      # RFC 053 job B2: every workflow file is linted by actionlint (it also runs shellcheck on the `run:` scripts when
+      # shellcheck is on the PATH, as it is on the hosted runner). Installed from the release tarball of a pinned version,
+      # checked against a SHA-256 kept here (published in the release's checksums file): no `latest`, no `curl | bash`, no
+      # third-party action. Also a step, not a job.
+      - name: Workflow lint (actionlint)
+        env:
+          ACTIONLINT_VERSION: "1.7.12"
+          ACTIONLINT_SHA256: "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
+        run: |
+          set -euo pipefail
+          tgz="$RUNNER_TEMP/actionlint.tar.gz"
+          curl -sSfL --proto '=https' --proto-redir '=https' --max-time 120 -o "$tgz" \
+            "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          echo "${ACTIONLINT_SHA256}  ${tgz}" | sha256sum --check --strict -
+          mkdir "$RUNNER_TEMP/actionlint"
+          tar -xzf "$tgz" -C "$RUNNER_TEMP/actionlint" actionlint
+          "$RUNNER_TEMP/actionlint/actionlint" -version
+          "$RUNNER_TEMP/actionlint/actionlint" -color .github/workflows/*.yml
       # RFC 053: the release facts (the order file agrees with the workspace; the checker's own cases). `tree`, `tag` and
       # `package` are for the release workflow: `tree` fails by design until the release commit exists. The online script
       # needs a tag and the network: only its test (stubs, no network) runs here. Also steps, not a job.

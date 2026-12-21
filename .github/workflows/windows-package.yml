@@ -4,7 +4,8 @@ name: Windows package
 # for the project (nothing requires it, a red run blocks no merge, tag or release): it is not a job of ci.yml (the job
 # names of ci.yml are a contract) and it runs only
 #   - by hand (workflow_dispatch),
-#   - on a push of a version tag (the number is the workspace version, three parts),
+#   - as the job "windows" of the Release workflow (release.yml, RFC 053: workflow_call), which a version tag starts;
+#     it has no tag trigger of its own, so that one tag starts one run, not two,
 #   - on a push to main that changes this file, whatever else it changes (so that it can be iterated on: a workflow
 #     that has only workflow_dispatch cannot be started before it is on main).
 # What it does: prints what the runner has, checks the manifest version rule, builds logolig.exe (release), fails unless
@@ -18,9 +19,8 @@ name: Windows package
 
 on:
   workflow_dispatch:
+  workflow_call:
   push:
-    tags:
-      - '[0-9]*.[0-9]*.[0-9]*'
     branches: [main]
     paths:
       - '.github/workflows/windows-package.yml'

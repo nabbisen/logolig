@@ -1,0 +1,238 @@
+name: Release
+
+# RFC 053, job B2: the checks and the evidence of a release, in one run, and a report. It runs
+#   - when a version tag is pushed (X.Y.Z, three numbers): a TAG RUN, the real thing up to the point where it stops;
+#   - by hand (workflow_dispatch) with the version as input: a REHEARSAL. A dispatch is always a rehearsal, even when it
+#     is started from a tag: the checks that need a pushed tag are skipped and said to be skipped.
+# What it does:
+#   - job "version": computes the version once (the tag name, or the input) and refuses anything but X.Y.Z;
+#   - job "gate": scripts/release-check.sh tree, tag (tag run), package, and scripts/release-check-online.sh (all four
+#     online checks in a tag run; only the crates.io state in a rehearsal), each as its own step with its own result in
+#     the job summary; a failing step does not hide the later ones;
+#   - job "windows": the Windows package workflow (windows-package.yml) as evidence: the build, the whole test suite and
+#     the unsigned package;
+#   - job "flathub-update" (tag run only): the Flathub update workflow (flathub-update.yml) as evidence: the patch and
+#     its report as an artifact, as before. It is evidence, not a gate (RFC 053 D4);
+#   - job "report": one table of the results, what would be published (the crates and their state on crates.io, the
+#     start of the release notes) and a closing line. It fails when the gate or the Windows job failed.
+# What it does NOT do: publish anything, create a release, write to GitHub, to crates.io or to Flathub, read a secret
+# (the only token is the run's own read-only GITHUB_TOKEN, given to the one step that asks GitHub's API), push or move a
+# tag. No job has a write permission and no job has an environment, so a run of this file cannot publish. The approval,
+# the draft release and the publication are RFC 053 job C: it adds one job after "report" and changes nothing above.
+# Notes for the reader of a run:
+#   - on a tag push the checkout is the tag's commit, which is why `release-check.sh tag` finds the tag at HEAD;
+#   - ci.yml and the Flatpak MetaInfo workflow are not started by a tag push (they run on pushes to main), which is why
+#     the online check asks about the run on the tag's commit and does not wait for one;
+#   - no cache of any kind is used: a tag run must not restore a cache a branch could have written.
+
+on:
+  push:
+    tags:
+      - '[0-9]*.[0-9]*.[0-9]*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'The release the candidate is for, X.Y.Z, e.g. 1.34.0 (a rehearsal: nothing is published and nothing can be)'
+        required: true
+        type: string
+
+# Least privilege: nothing in this file writes. Jobs that need more than this name it themselves (actions: read).
+permissions:
+  contents: read
+
+# One run per ref at a time; a running release run is never cancelled.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    env:
+      # a tag name and an input are data: they go through an environment variable and are checked, never into a command line
+      VERSION_IN: ${{ github.event_name == 'push' && github.ref_name || inputs.version }}
+    steps:
+      - name: The version
+        id: v
+        shell: bash
+        run: |
+          [[ "$VERSION_IN" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "the version '$VERSION_IN' must look like X.Y.Z"; exit 1; }
+          echo "version=$VERSION_IN" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = push ]; then kind="a tag run"; else kind="a REHEARSAL (workflow_dispatch)"; fi
+          { echo "### Release $VERSION_IN: $kind"; echo; echo "ref: \`$GITHUB_REF\`, commit: \`$GITHUB_SHA\`"; } >> "$GITHUB_STEP_SUMMARY"
+
+  gate:
+    needs: version
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      actions: read   # the online check reads the workflow runs of the release commit
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0       # the checks need the tag and the history
+          fetch-tags: true
+          persist-credentials: false
+      # Linux build prerequisites of the GUI stack (the `package` check compiles the program); as in ci.yml, job test.
+      - name: Install system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config libfontconfig1-dev libxkbcommon-dev libwayland-dev
+      - name: Install toolchain
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          cargo --version
+
+      - name: "Check 1: the release commit (tree)"
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          set -o pipefail
+          rc=0
+          bash scripts/release-check.sh tree "$VERSION" 2>&1 | tee "$RUNNER_TEMP/tree.txt" || rc=$?
+          { echo "#### tree: $([ "$rc" = 0 ] && echo ok || echo FAILED)"; echo '```'; tail -n 60 "$RUNNER_TEMP/tree.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
+
+      # Tag run only. The checkout of a tag push is the tag's own commit, so the check "the tag is at HEAD" holds there.
+      - name: "Check 2: the tag (tag)"
+        if: ${{ !cancelled() && github.event_name == 'push' }}
+        shell: bash
+        run: |
+          set -o pipefail
+          rc=0
+          bash scripts/release-check.sh tag "$VERSION" 2>&1 | tee "$RUNNER_TEMP/tag.txt" || rc=$?
+          { echo "#### tag: $([ "$rc" = 0 ] && echo ok || echo FAILED)"; echo '```'; tail -n 60 "$RUNNER_TEMP/tag.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
+      - name: "Check 2: the tag (skipped in a rehearsal)"
+        if: ${{ !cancelled() && github.event_name != 'push' }}
+        shell: bash
+        run: |
+          echo "tag, tag-verified, ci-green and screenshot-hash need a pushed tag: skipped in a rehearsal"
+          { echo "#### tag: skipped (a rehearsal has no tag)"; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: "Check 3: the package (package)"
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          set -o pipefail
+          rc=0
+          start=$(date +%s)
+          bash scripts/release-check.sh package "$VERSION" 2>&1 | tee "$RUNNER_TEMP/package.txt" || rc=$?
+          secs=$(( $(date +%s) - start ))
+          { echo "#### package: $([ "$rc" = 0 ] && echo ok || echo FAILED), $secs s on $(nproc) cores"; echo '```'; tail -n 40 "$RUNNER_TEMP/package.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          echo "the package check took $secs s"
+          exit "$rc"
+
+      - name: "Check 4: GitHub and crates.io (release-check-online all)"
+        if: ${{ !cancelled() && github.event_name == 'push' }}
+        env:
+          GH_TOKEN: ${{ github.token }}   # read-only (contents: read, actions: read); only this step has it
+        shell: bash
+        run: |
+          set -o pipefail
+          rc=0
+          bash scripts/release-check-online.sh all "$VERSION" 2>&1 | tee "$RUNNER_TEMP/online.txt" || rc=$?
+          { echo "#### online: $([ "$rc" = 0 ] && echo ok || echo FAILED)"; echo '```'; tail -n 60 "$RUNNER_TEMP/online.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
+      - name: "Check 4: crates.io only (a rehearsal)"
+        if: ${{ !cancelled() && github.event_name != 'push' }}
+        shell: bash
+        run: |
+          set -o pipefail
+          rc=0
+          bash scripts/release-check-online.sh crates-state "$VERSION" 2>&1 | tee "$RUNNER_TEMP/online.txt" || rc=$?
+          { echo "#### online (crates-state only; the other three need a tag): $([ "$rc" = 0 ] && echo ok || echo FAILED)"; echo '```'; tail -n 60 "$RUNNER_TEMP/online.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
+
+  # The Windows build, the whole test suite and the unsigned package: evidence, and a gate of the report (RFC 053 D4).
+  windows:
+    needs: version
+    permissions:
+      contents: read
+    uses: ./.github/workflows/windows-package.yml
+
+  # The Flathub patch and its report: evidence only (the report shows a failure in red but does not fail for it). The
+  # script needs the pushed tag, so a rehearsal skips it.
+  flathub-update:
+    needs: version
+    if: ${{ github.event_name == 'push' }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/flathub-update.yml
+    with:
+      tag: ${{ needs.version.outputs.version }}
+
+  report:
+    needs: [version, gate, windows, flathub-update]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      R_VERSION: ${{ needs.version.result }}
+      R_GATE: ${{ needs.gate.result }}
+      R_WINDOWS: ${{ needs.windows.result }}
+      R_FLATHUB: ${{ needs.flathub-update.result }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Report
+        shell: bash
+        run: |
+          bad=0
+          row() { printf '| %s | %s |\n' "$1" "$2"; }
+          {
+            echo "## Release ${VERSION:-(no valid version)}: report"
+            echo
+            if [ "$GITHUB_EVENT_NAME" = push ]; then echo "A tag run (\`$GITHUB_REF_NAME\`)."; else echo "A rehearsal (workflow_dispatch from \`$GITHUB_REF_NAME\`)."; fi
+            echo
+            echo '| job | result |'
+            echo '|---|---|'
+            row version "$R_VERSION"
+            row gate "$R_GATE"
+            row windows "$R_WINDOWS"
+            if [ "$R_FLATHUB" = skipped ] && [ "$GITHUB_EVENT_NAME" != push ]; then row flathub-update "skipped (a rehearsal has no tag)"
+            elif [ "$R_FLATHUB" = success ]; then row flathub-update success
+            else row flathub-update "**$R_FLATHUB** (evidence only: it does not fail the report, the run is red anyway)"; fi
+            echo
+          } >> "$GITHUB_STEP_SUMMARY"
+          [ "$R_GATE" = success ] || bad=1
+          [ "$R_WINDOWS" = success ] || bad=1
+          if [ -n "$VERSION" ]; then
+            {
+              echo "### What would be published"
+              echo
+              echo "The crates of \`scripts/release-crates.txt\`, in the order of publication, and what crates.io says about this version:"
+              echo '```'
+              bash scripts/release-check-online.sh crates-state "$VERSION" 2>&1 || true
+              echo '```'
+              echo
+              echo "The first 15 lines of \`docs/release-notes/$VERSION.md\`:"
+              echo '```'
+              if [ -f "docs/release-notes/$VERSION.md" ]; then sed -n 1,15p "docs/release-notes/$VERSION.md"; else echo "(there is no such file)"; fi
+              echo '```'
+              echo
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            line="tag run: evidence only; the publication job is not built yet"
+          else
+            line="rehearsal: nothing is published and cannot be"
+          fi
+          if [ "$bad" = 0 ]; then echo "**$line**" >> "$GITHUB_STEP_SUMMARY"; else echo "**FAILED: the gate or the Windows job did not succeed. $line**" >> "$GITHUB_STEP_SUMMARY"; fi
+          echo "$line"
+          exit "$bad"
