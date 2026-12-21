@@ -15,7 +15,7 @@
 # Not scanned, and why: crates/app-retired/ (the stub is named `logolig-app`), docs/release-notes/ (they tell the rename
 # and the old versions), rfcs/ and ROADMAP.md (the history and the architect's), .git-exclude/ (working files),
 # scripts/flathub-update.sh and its test (they name the old package on purpose), this script and its test (they
-# hold the patterns), scripts/release-check-test.sh (its fixtures hold the stub's name), Cargo.lock (names the stub), and the version-history rows of docs/src/architecture.md
+# hold the patterns), scripts/release-check-test.sh and scripts/release-check-online-test.sh (their fixtures hold the stub's name), Cargo.lock (names the stub), and the version-history rows of docs/src/architecture.md
 # (lines that begin `| **v`).
 # grep, find and sed only; nothing is written. Exit 0 when clean; 1 with the list of hits (file:line: text).
 set -u
@@ -60,7 +60,7 @@ expect app logolig
 while IFS= read -r f; do
   case "$f" in
     crates/app-retired/*|docs/release-notes/*|rfcs/*|ROADMAP.md|.git-exclude/*|Cargo.lock) continue ;;
-    scripts/flathub-update.sh|scripts/flathub-update-test.sh|scripts/crate-names.sh|scripts/crate-names-test.sh|scripts/release-check-test.sh) continue ;;
+    scripts/flathub-update.sh|scripts/flathub-update-test.sh|scripts/crate-names.sh|scripts/crate-names-test.sh|scripts/release-check-test.sh|scripts/release-check-online-test.sh) continue ;;
   esac
   scan "$f"
 done < <(cd "$ROOT" && find . \( -name .git -o -name target -o -name .git-exclude -o -name node_modules \) -prune -o -type f -print | sed 's|^\./||' | LC_ALL=C sort)
