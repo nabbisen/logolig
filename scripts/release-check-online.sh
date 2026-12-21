@@ -23,7 +23,6 @@ HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 ORDER_FILE=scripts/release-crates.txt
 METAINFO=packaging/linux/io.github.nabbisen.Logolig.metainfo.xml
 CI_WORKFLOWS=(ci.yml flatpak-upstream.yml)
-USER_AGENT='logolig-release-check (https://github.com/nabbisen/logolig)'
 VERSION_RE='^[0-9]+\.[0-9]+\.[0-9]+$'
 REPO_RE='^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$'
 SHA_RE='^[0-9a-f]{40}$'
@@ -52,34 +51,9 @@ TOTAL=0
 ok()  { TOTAL=$((TOTAL + 1)); echo "ok   $1"; }
 bad() { TOTAL=$((TOTAL + 1)); FAILS=$((FAILS + 1)); echo "FAIL $1: $2"; }
 
-# --- the network, in two places ------------------------------------------------------------------------------------------------
-# gh_api PATH: the answer's JSON in GH_OUT; on failure a short one-line reason in GH_ERR and a non-zero status. (Variables, not
-# stdout: a command substitution would lose GH_ERR.)
-GH_OUT=""
-GH_ERR=""
-gh_api() {
-  local out errf rc code
-  GH_OUT=""; GH_ERR=""
-  command -v gh >/dev/null 2>&1 || { GH_ERR="the gh command is not installed"; return 1; }
-  errf=$(mktemp) || { GH_ERR="no temporary file"; return 1; }
-  out=$(gh api "$1" 2>"$errf"); rc=$?
-  if [ "$rc" = 0 ]; then GH_OUT=$out; rm -f "$errf"; return 0; fi
-  # gh puts GitHub's JSON answer on stdout and its own words on stderr: only the status code is kept, never the body
-  code=$(printf '%s\n' "$out"; cat "$errf")
-  code=$(grep -oE 'HTTP [0-9]{3}|"status": *"[0-9]{3}"' <<<"$code" | grep -oE '[0-9]{3}' | head -n 1)
-  rm -f "$errf"
-  GH_ERR=${code:+HTTP $code}; GH_ERR=${GH_ERR:-the request failed}
-  return 1
-}
-# http_get URL OUTFILE: the body goes to OUTFILE, the HTTP status code (or 000) to stdout. Only https, also after a redirect; no -f,
-# because 404 and 500 must be told apart. No identity but the User-Agent.
-http_get() {
-  local code
-  command -v curl >/dev/null 2>&1 || { echo 000; return 0; }
-  code=$(curl -sSL --proto '=https' --proto-redir '=https' --max-time 30 --max-filesize 50000000 \
-    -H "User-Agent: $USER_AGENT" -o "$2" -w '%{http_code}' "$1" 2>/dev/null) || code=000
-  case "$code" in [0-9][0-9][0-9]) echo "$code" ;; *) echo 000 ;; esac
-}
+# --- the network: two functions in scripts/release-net.sh, shared with release-publish-crates.sh (gh_api, http_get) -------------------
+# shellcheck source=scripts/release-net.sh
+. "$HERE/release-net.sh"
 json() { python3 -I -c "$1" "${@:2}" 2>/dev/null; }   # json PROGRAM [ARGUMENT...] < input: a one-line answer, or nothing
 
 # --- the tag on GitHub ---------------------------------------------------------------------------------------------------------
