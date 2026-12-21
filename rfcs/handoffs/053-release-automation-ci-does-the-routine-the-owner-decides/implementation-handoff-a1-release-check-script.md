@@ -1,0 +1,43 @@
+# Developer Handoff — RFC 053, job A1: `release-check.sh`, the publication order, and their test
+
+Role and rules as always: commits on `main`, one job, gates chained with `&&` **and their exit status tested** (never `… | tail &&`, which hides a failure), `git log origin/main..` before every push, relative `cd`, wait for CI on every commit, **no tag, no release, no publication, no workflow that publishes, no secret**. **The architect works in the same working tree: stage specific files only (never `git add -A`), never touch files you did not change, `git pull --rebase --autostash` before pushing.** Governing RFC: [RFC 053](../../accepted/053-release-automation-ci-does-the-routine-the-owner-decides.md) (read *Design → the gate* and *Testing*). Style models: `scripts/metainfo-version.sh`, `scripts/crate-names.sh` and their tests (plain bash, `grep`/`sed`/`awk`, a mode word, a root argument, tests on fixture trees, red first).
+
+**Why this job exists.** The owner's principle: whatever needs no judgment is done by CI. Today the architect reads about a dozen facts by eye before every tag. This job turns them into one script that the release workflow (job B) will run, and that anyone can run before tagging. It is also the first step the owner will see working. Keep it small and boring.
+
+## The job
+
+### 1. `scripts/release-check.sh <mode> [X.Y.Z] [REPOSITORY_ROOT]`
+Same conventions as the other check scripts: default root = the repository the script is in; every failure printed as one line `FAIL <check>: <what is wrong and what to do>`, passes as `ok <check>`; the last line is the count; **exit 0 only when every check passed**; nothing is written; no network. Modes:
+
+- **`order`** (no version): `scripts/release-crates.txt` agrees with the workspace.
+  - File format: one crate name per line, `#` comments and blank lines ignored; an optional second word `last`.
+  - Rules, each its own check with its own message: (a) every workspace package that is publishable (`publish` is not `false`) is listed **exactly once**; (b) nothing is listed that is not a workspace package; (c) for each listed crate, every workspace crate it depends on (path or workspace dependency, normal and build; dev-dependencies do not count for the order) is listed **earlier**; (d) a crate marked `last` is the final line, and at most one crate is so marked.
+  - Source of the facts: `cargo metadata --no-deps --format-version 1 --locked` (read it with `sed`/`grep`/`awk`, or `python3 -I` if the test and CI already depend on it; **say which and why**; do not add `jq` as a requirement unless the CI runner has it).
+  - The file for this repository: `logolig-core`, `logolig-i18n`, `logolig`, `logolig-app last` (the retired stub comes last: RFC 051).
+- **`tree X.Y.Z`**: the files at this commit are a releasable X.Y.Z. Compose, do not duplicate: call `appx-version.sh check`, `metainfo-version.sh check`, `crate-names.sh check` (as they are) and report each as one check. Add:
+  1. the workspace version in `Cargo.toml` is exactly `X.Y.Z`, and every `crates/*/Cargo.toml` takes it (`version.workspace = true`; the existing guard may already say so: then call it);
+  2. `Cargo.lock` is current: `cargo metadata --locked --format-version 1` succeeds (it may need the registry index; CI has network; say so in the usage text);
+  3. the newest MetaInfo `<release>` is `X.Y.Z` (the existing script) **and its date is plausible**: not later than today (UTC) and **not older than 14 days**, so that a placeholder date left from the candidate stage fails; the test sets "today" through an environment variable `RELEASE_CHECK_TODAY=YYYY-MM-DD` (document it in the usage text; the real run does not set it);
+  4. every MetaInfo URL of the form `https://raw.githubusercontent.com/nabbisen/logolig/<ref>/…` has `<ref>` equal to `X.Y.Z` (the screenshot is read at the tag; `<ref>` of `main` or an older tag fails with a message that names the line);
+  5. `docs/release-notes/X.Y.Z.md` exists, is not empty, and its first heading line contains `X.Y.Z`;
+  6. the `order` checks above (so `tree` is complete by itself).
+- **`tag X.Y.Z`**: the tag as git sees it locally (the release job runs a full-history checkout with tags): (a) the tag exists and is an **annotated tag object** (`git cat-file -t X.Y.Z` is `tag`; a lightweight tag fails with "an annotated, signed tag is required: `git tag -s`"); (b) the tagged commit is **reachable from `origin/main`** (`git merge-base --is-ancestor`; if `origin/main` does not exist, fall back to `main`, and say which was used); (c) the tagged commit is the commit checked out (`HEAD`) when run without a root argument, so the checks of `tree` really ran on the tag's tree. **It does not check the signature**: GitHub's verification is read online in job B (RFC 053, D3); do not invent a local gpg check.
+- **`package X.Y.Z`**: `cargo package --workspace --locked` (heavy: it builds every crate from its packaged form; Cargo 1.90 and later verify inter-dependent unpublished workspace crates against a local overlay). Fails with the cargo output's tail. **Measure its time and disk on this repository and report them**; if the verification is too slow for a CI job (say, over 15 minutes), propose `--no-verify` with what is lost. Not part of `tree` and not part of the test script; it is run by hand once by you and reported.
+
+Usage text lists the modes, the one environment variable, and what each mode does not do. A wrong mode or a malformed version (`^[0-9]+\.[0-9]+\.[0-9]+$` only) prints the usage and exits 2.
+
+### 2. `scripts/release-crates.txt`
+As above, with a header comment saying what reads it (`release-check.sh`, later the publish job), that the order is dependencies first, and that the retired stub is last on purpose. The publish job will read **only this file** for the order, so it must be right.
+
+### 3. `scripts/release-check-test.sh`
+Fixture trees in a temp directory (copy the minimum: a workspace `Cargo.toml`, three or four tiny crates with path dependencies, a MetaInfo, a notes file, the order file, and a small git repository for `tag`): **every check has a case that fails for the right reason and the matching good case passes.** Include: a crate missing from the order file, an unknown crate listed, a dependency listed after its dependent, `last` not final, a dev-dependency cycle that must *not* fail (dev-dependencies do not count), a stale MetaInfo date (with `RELEASE_CHECK_TODAY`), a screenshot URL on `main`, a missing and an empty notes file, a lightweight tag, a tag not on `main`, a malformed version. **Red first:** run the new cases against a deliberately empty script and show them fail, then implement. The test ends with `ALL RELEASE-CHECK CASES BEHAVE` like its siblings. `shellcheck` clean (a temporary venv or `pipx`; remove it afterwards).
+
+### 4. CI
+In `ci.yml`, the existing `fmt` job gets two steps next to its siblings: `bash scripts/release-check-test.sh` and `bash scripts/release-check.sh order` (the order check holds at every commit; `tree` does not, because it fails by design until the release commit exists). **Do not add `tree`, `tag` or `package` to CI**; they belong to the release workflow (job B). The job names of `ci.yml` are a contract: add steps, never rename a job.
+
+## Not in this job
+`release.yml` or any workflow other than the two `ci.yml` steps; any online check (GitHub signature, CI conclusions, the screenshot hash by URL: job B); `release-prepare.sh` (A2); any edit of `docs/src/development.md` or the Releasing section (the architect rewrites it when job C lands); any version bump; any tag.
+
+## Gates and delivery
+`bash scripts/release-check-test.sh` (and shellcheck) `&& bash scripts/release-check.sh order && bash scripts/check-rfcs.sh && cargo fmt --all -- --check && cargo clippy --workspace --all-targets --all-features -- -D warnings && cargo test --workspace --all-features --locked --no-fail-fast`, each chained and its status tested; CI green on every commit of the job. Also run `bash scripts/release-check.sh tree 1.34.0` on the current `main` and report its output: **it must fail, and only for the facts that are really not done yet** (the screenshot URL still at 1.33.0, the MetaInfo date, and whatever else is true); a surprising failure or a surprising pass is a finding. Run `package 1.34.0` once and report time and disk.
+Report: `.git-exclude/review-request/rfc-053-a1/README.md` (report only its path): the cases red first, the output of `tree 1.34.0` on `main`, the `package` measurement, the choice of the parser and why, and what you could not test. A decision you need from the owner goes into that file under "For the owner: decision needed", never into chat.

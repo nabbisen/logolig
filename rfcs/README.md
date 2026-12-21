@@ -73,14 +73,13 @@ recommendation; the owner authorizes the plan.
 | [044](./accepted/044-flathub-update-from-a-tag.md) | Updating Flathub from a release tag: prepared and checked by scripts, committed by the owner | P2 |
 | [050](./accepted/050-flathub-update-prepared-in-ci.md) | The Flathub update is prepared, built and linted in CI on every tag; the owner takes a finished patch (no token, no text for Flathub) | P2 |
 | [051](./accepted/051-crate-names-match-what-users-type.md) | The crate names match what the user types: `logolig` is the program, `logolig-core` the library, `logolig-app` is retired (1.34.0, a deliberate SemVer exception; the owner's decision) | P2 |
-| [052](./accepted/052-flathub-update-pull-request-from-ci.md) | CI opens the Flathub update pull request from a fork after one approval click, as a configuration other apps can reuse (the owner's goal for 1.34.0; enabling is the owner's) | P1 |
+| [053](./accepted/053-release-automation-ci-does-the-routine-the-owner-decides.md) | Release automation: CI does the routine; the owner decides and approves once | P1 |
 ### Proposed (`proposed/`)
 
 | # | Title | Priority |
 | --- | --- | --- |
 | [004](./proposed/004-locale-zh-cn.md) | Simplified Chinese locale (deferred) | P3 |
 | [007](./proposed/007-wayland-drag-hover-feedback.md) | Wayland drag-hover feedback follow-up | P3 |
-| [053](./proposed/053-release-automation-ci-does-the-routine-the-owner-decides.md) | Release automation: CI does the routine; the owner decides and approves once (design, for review) | P1 |
 
 ### Archive (`archive/`)
 
@@ -90,6 +89,7 @@ recommendation; the owner authorizes the plan.
 | [002](./archive/002-user-specified-flatten-color.md) | User-specified flatten colour | Withdrawn: a new setting for a rare need ("less is more") |
 | [003](./archive/003-bmp-input-support.md) | BMP input support | Withdrawn: rare format, extra parser surface |
 | [048](./archive/048-svg-filter-memory-bound.md) | A bound on SVG filter memory from the parsed tree (withdrawn: the count alone is not sound; RFC 046 is the bound) | withdrawn |
+| [052](./archive/052-flathub-update-pull-request-from-ci.md) | CI opens the Flathub update pull request from a fork after one approval click | Superseded by RFC 053 (no Flathub app does this; the common pattern is Flathub-side) |
 
 ## Template
 
