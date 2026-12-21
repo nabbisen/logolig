@@ -4,6 +4,8 @@ Governing RFC: [RFC 053](../../accepted/053-release-automation-ci-does-the-routi
 
 - [`implementation-handoff-a1-release-check-script.md`](./implementation-handoff-a1-release-check-script.md) (A1): `scripts/release-check.sh` (the facts a release must satisfy, offline), `scripts/release-crates.txt` (the publication order, checked against `cargo metadata`), their test, and the part of it that runs in CI on every push.
 
-Next jobs, written after A1 is reviewed: A2 (`release-prepare.sh`, optional), B (`release.yml`: the gate with its online checks, the two reusable workflows, the rehearsal, `actionlint`), C0 (the Trusted Publishing spike, the owner's), C (the publish job and the idempotent publisher).
+- [`implementation-handoff-b1-online-checks.md`](./implementation-handoff-b1-online-checks.md) (B1): `scripts/release-check-online.sh` (GitHub's verified signature, CI green on the commit, the screenshot hash at the tag, the crates' state on crates.io) with its test on stubs, and the MetaInfo date against the tag's date. A1 is done (reviewed 2026-12-21).
+
+Next jobs, written after B1 is reviewed: B2 (`release.yml`: the gate, the two reusable workflows, the rehearsal, `actionlint` in CI), A2 (`release-prepare.sh`, optional, after the 1.34.0 critical path), C0 (the Trusted Publishing spike, the owner's), C (the publish job and the idempotent publisher).
 
 Review requests and evidence produced by the implementer are working material and are not stored here.
