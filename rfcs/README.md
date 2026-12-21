@@ -80,6 +80,7 @@ recommendation; the owner authorizes the plan.
 | --- | --- | --- |
 | [004](./proposed/004-locale-zh-cn.md) | Simplified Chinese locale (deferred) | P3 |
 | [007](./proposed/007-wayland-drag-hover-feedback.md) | Wayland drag-hover feedback follow-up | P3 |
+| [053](./proposed/053-release-automation-ci-does-the-routine-the-owner-decides.md) | Release automation: CI does the routine; the owner decides and approves once (design, for review) | P1 |
 
 ### Archive (`archive/`)
 
