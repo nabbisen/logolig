@@ -103,6 +103,9 @@ repo() {   # repo -> prints the work tree
   echo "$t"
 }
 
+# atag TREE [DATE]: an annotated tag $V with a fixed tagger date (default: the release day of the fixture, 2026-12-21 UTC)
+atag() { GIT_COMMITTER_DATE="${2:-2026-12-21T12:00:00Z}" git -C "$1" tag -a "$V" -m "$V"; }
+
 # --- usage -------------------------------------------------------------------------------------------------------------------
 usage "no mode is a usage error"
 usage "an unknown mode is a usage error" frobnicate
@@ -188,19 +191,36 @@ t=$(fixture); order_file "$t" $'logolig-core\nlogolig-i18n\nlogolig'
 fail "tree includes the order checks" "not listed in scripts/release-crates.txt: logolig-app" tree $V "$t"
 
 # --- tag ---------------------------------------------------------------------------------------------------------------------
-t=$(repo); git -C "$t" tag -a $V -m $V
+t=$(repo); atag "$t"
 pass "tag: an annotated tag on main, checked out" tag $V "$t"
 if grep -q 'tag-on-main (the commit is in origin/main)' "$OUT"; then echo "ok   ... and it says it used origin/main"; else echo "FAIL the output does not name origin/main:"; sed 's/^/       /' "$OUT"; BAD=$((BAD + 1)); fi
 t=$(repo); git -C "$t" tag $V
 fail "tag: a lightweight tag" "an annotated, signed tag is required (git tag -s $V)" tag $V "$t"
 t=$(repo)
 fail "tag: no such tag" "the tag $V does not exist here" tag $V "$t"
-t=$(repo); git -C "$t" checkout -q -b side; git -C "$t" commit -q --allow-empty -m side; git -C "$t" tag -a $V -m $V
+t=$(repo); git -C "$t" checkout -q -b side; git -C "$t" commit -q --allow-empty -m side; atag "$t"
 fail "tag: a tag on a commit that is not on main" "is not in origin/main" tag $V "$t"
-t=$(repo); git -C "$t" tag -a $V -m $V; git -C "$t" commit -q --allow-empty -m later
+t=$(repo); atag "$t"; git -C "$t" commit -q --allow-empty -m later
 fail "tag: the checked-out commit is not the tagged one" "is not the tagged commit" tag $V "$t"
+# the MetaInfo date against the tag's own date (UTC), one day of tolerance
+t=$(repo); atag "$t" 2026-12-20T23:30:00Z
+pass "tag: the MetaInfo date (2026-12-20) equals the tag's date" tag $V "$t"
+t=$(repo); atag "$t" 2026-12-21T01:00:00Z
+pass "tag: one day off (the tag is a day after the MetaInfo date) passes" tag $V "$t"
+t=$(repo); sed -i 's/date="2026-12-20"/date="2026-12-22"/' "$t/packaging/linux/io.github.nabbisen.Logolig.metainfo.xml"; atag "$t" 2026-12-21T12:00:00Z
+pass "tag: one day off the other way passes" tag $V "$t"
+t=$(repo); atag "$t" 2026-12-22T12:00:00Z
+fail "tag: two days off fails, naming both dates" "dated 2026-12-20, the tag 1.2.3 is dated 2026-12-22 (UTC): 2 days apart" tag $V "$t"
+t=$(repo); atag "$t" 2026-12-21T23:30:00-05:00     # 2026-12-22 04:30 UTC: the tagger's local day is the 21st, the UTC day the 22nd
+fail "tag: the date is read in UTC, not in the tagger's zone" "the tag 1.2.3 is dated 2026-12-22 (UTC)" tag $V "$t"
+t=$(repo); git -C "$t" tag $V
+fail "tag: a lightweight tag has no tag date (and the check does not crash)" "no tag date" tag $V "$t"
+t=$(repo); atag "$t"; sed -i 's/ date="2026-12-20"//' "$t/packaging/linux/io.github.nabbisen.Logolig.metainfo.xml"
+fail "tag: a MetaInfo entry with no date" "metainfo-date-tag: the newest <release> has no valid date" tag $V "$t"
+t=$(repo); atag "$t"; rm "$t/packaging/linux/io.github.nabbisen.Logolig.metainfo.xml"
+fail "tag: no MetaInfo" "metainfo-date-tag: packaging/linux/io.github.nabbisen.Logolig.metainfo.xml does not exist" tag $V "$t"
 # with no origin the check falls back to main, and says so
-t=$(fixture); git -C "$t" init -q; git -C "$t" add -A; git -C "$t" commit -q -m release; git -C "$t" tag -a $V -m $V
+t=$(fixture); git -C "$t" init -q; git -C "$t" add -A; git -C "$t" commit -q -m release; atag "$t"
 pass "tag: with no origin it falls back to main" tag $V "$t"
 if grep -q 'the commit is in main' "$OUT"; then echo "ok   ... and says main was used"; else echo "FAIL the fallback is not named:"; sed 's/^/       /' "$OUT"; BAD=$((BAD + 1)); fi
 t=$(fixture)

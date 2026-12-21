@@ -4,7 +4,8 @@
 #   order                   [ROOT]          scripts/release-crates.txt agrees with the workspace (no version, no network)
 #   tree    X.Y.Z [ROOT]    the files at this commit are a releasable X.Y.Z (includes `order`; `cargo metadata --locked` may need
 #                           the registry index, which CI has)
-#   tag     X.Y.Z [ROOT]    the tag as git sees it here: annotated, on origin/main (else main), and the commit checked out
+#   tag     X.Y.Z [ROOT]    the tag as git sees it here: annotated, on origin/main (else main), the commit checked out, and the
+#                           newest MetaInfo date within one day of the tag's own date (UTC)
 #   package X.Y.Z [ROOT]    `cargo package --workspace --locked` (heavy; WRITES target/package; run by hand or by the release job)
 # One line per check: `ok   <check>` or `FAIL <check>: <what is wrong and what to do>`; the last line is the count. Exit 0 only when
 # every check passed; 1 when one failed; 2 for a wrong call (unknown mode, a version that is not X.Y.Z, a malformed environment
@@ -155,11 +156,18 @@ check_tree() {
   check_order
 }
 
+# The date attribute of the first (newest) <release> of the MetaInfo, or nothing.
+metainfo_date() {
+  sed -z 's/<!--\([^-]\|-[^-]\)*-->//g' "$ROOT/$METAINFO" | tr '\n' ' ' | { grep -o '<release[[:space:]][^>]*>' || true; } | head -1 \
+    | sed -n 's/.*[[:space:]]date="\([^"]*\)".*/\1/p'
+}
+
+# `tree` can only say that the date is not in the future and not older than 14 days: a coarse net against a stale placeholder from the
+# candidate stage. The reliable fact exists once the tag does: `tag` compares the date with the tag's own date (metainfo-date-tag).
 check_metainfo() {
-  local mi="$ROOT/$METAINFO" tag date ds ts age line ref wrong=""
+  local mi="$ROOT/$METAINFO" date ds ts age line ref wrong=""
   if [ ! -f "$mi" ]; then bad metainfo-date "$METAINFO does not exist"; bad metainfo-urls "$METAINFO does not exist"; return; fi
-  tag=$(sed -z 's/<!--\([^-]\|-[^-]\)*-->//g' "$mi" | tr '\n' ' ' | { grep -o '<release[[:space:]][^>]*>' || true; } | head -1)
-  date=$(sed -n 's/.*[[:space:]]date="\([^"]*\)".*/\1/p' <<<"$tag")
+  date=$(metainfo_date)
   if ! grep -Eq '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' <<<"$date" || ! ds=$(date -u -d "$date" +%s 2>/dev/null); then
     bad metainfo-date "the newest <release> has no valid date=\"YYYY-MM-DD\" (found '${date:-nothing}')"
   else
@@ -203,6 +211,23 @@ check_tag() {
   head=$("${g[@]}" rev-parse HEAD 2>/dev/null || true)
   if [ "$head" = "$commit" ]; then ok tag-is-head
   else bad tag-is-head "the commit checked out (${head:0:12}) is not the tagged commit (${commit:0:12}): check out the tag, so that the checks of tree ran on its files"; fi
+  check_date_tag
+}
+
+# The newest MetaInfo date is the release day: within one day of the tag's own date, in UTC (one day because the owner's local day and
+# UTC can differ). A lightweight tag has no tagger date: tag-annotated says so, and this check says "no tag date" and does not crash.
+check_date_tag() {
+  local tdate mdate ts ms diff
+  tdate=$(TZ=UTC git -C "$ROOT" for-each-ref --format='%(taggerdate:format-local:%Y-%m-%d)' "refs/tags/$VERSION" 2>/dev/null)
+  if ! grep -Eq '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' <<<"$tdate"; then bad metainfo-date-tag "no tag date: the tag $VERSION is not an annotated tag (git tag -s $VERSION)"; return; fi
+  [ -f "$ROOT/$METAINFO" ] || { bad metainfo-date-tag "$METAINFO does not exist"; return; }
+  mdate=$(metainfo_date)
+  if ! grep -Eq '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' <<<"$mdate" || ! ms=$(date -u -d "$mdate" +%s 2>/dev/null); then
+    bad metainfo-date-tag "the newest <release> has no valid date=\"YYYY-MM-DD\" (found '${mdate:-nothing}')"; return
+  fi
+  ts=$(date -u -d "$tdate" +%s); diff=$(( (ts - ms) / 86400 )); [ "$diff" -ge 0 ] || diff=$(( -diff ))
+  if [ "$diff" -le 1 ]; then ok metainfo-date-tag
+  else bad metainfo-date-tag "the newest <release> is dated $mdate, the tag $VERSION is dated $tdate (UTC): $diff days apart; set the release day's date in the MetaInfo before tagging"; fi
 }
 
 # --- package -----------------------------------------------------------------------------------------------------------------
