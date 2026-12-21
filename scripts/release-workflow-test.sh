@@ -18,7 +18,9 @@
 #   (i) the triggers are a push of version tags and workflow_dispatch: no pull_request(_target), schedule, workflow_run or branches;
 #   (j) no cache action; (k) every job that runs on a runner has timeout-minutes;
 #   (m) nothing that publishes (`cargo publish`, release-publish-crates.sh, `gh release`) appears outside the publish job;
-#   (l) the two workflows that release.yml calls have no write permission, no id-token and no environment.
+#   (l) the two workflows that release.yml calls have no write permission, no id-token and no environment;
+#   (n) the one `gh release create` line has `--draft`, `--verify-tag` and `--target "$GITHUB_SHA"` (a quoted environment variable, no
+#       `${{ }}`): the check "may this token write workflows" then looks at the release commit, not at the latest push to main.
 # shellcheck disable=SC2016  # the mutations are Python text in single quotes: nothing is meant to expand
 set -u
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -195,6 +197,13 @@ for l in lines:
     for needle in ("cargo publish", "release-publish-crates.sh", "gh release create", "gh release edit", "gh release upload", "release-guard.sh"):
         if needle in body: fail("m", "line %d (job %s): `%s` outside the publish job" % (l["n"], l["job"], needle))
 
+# ---- (n) the draft Release is created with its target -----------------------------------------------------------------------------
+creates = [l for l in lines if not l["raw"].strip().startswith("#") and "gh release create" in l["raw"] and l["job"] == "publish"]
+if len(creates) != 1: fail("n", "`gh release create` occurs %d times in the publish job, wanted exactly 1" % len(creates))
+for l in creates:
+    for want in ("--draft", "--verify-tag", '--target "$GITHUB_SHA"'):
+        if want not in l["raw"].replace("--draft=false", ""): fail("n", "line %d: `gh release create` lacks `%s`" % (l["n"], want))
+
 # ---- (l) the called workflows ------------------------------------------------------------------------------------------------------
 if os.path.realpath(path) == os.path.realpath(os.environ.get("REAL_FILE", "")):
     d = os.path.dirname(path)
@@ -209,9 +218,10 @@ if os.path.realpath(path) == os.path.realpath(os.environ.get("REAL_FILE", "")):
 
 NAMES = {"a": "environment only in publish", "b": "write permissions and id-token only in publish", "c": "the token in one step only",
          "d": "actions pinned by commit", "e": "no ${{ }} in run texts", "f": "the publish job's condition", "g": "the order of the publish steps",
-         "h": "top-level permissions", "i": "triggers", "j": "no cache", "k": "timeouts", "l": "the called workflows", "m": "nothing publishes outside publish"}
+         "h": "top-level permissions", "i": "triggers", "j": "no cache", "k": "timeouts", "l": "the called workflows", "m": "nothing publishes outside publish",
+         "n": "the draft Release is created with --target"}
 bad = 0
-for k in "abcdefghijklm":
+for k in "abcdefghijklmn":
     if k == "l" and os.path.realpath(path) != os.path.realpath(os.environ.get("REAL_FILE", "")): continue
     if k in problems:
         bad += 1
@@ -281,6 +291,9 @@ mutate "a branch trigger" i 's.replace("  push:\n    tags:", "  push:\n    branc
 mutate "a cache" j 's.replace("      - name: Install toolchain\n        run: |\n          rustup toolchain install stable --profile minimal\n          rustup default stable\n          cargo --version\n\n      - name: \"Guard 1", "      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9\n        with:\n          path: target\n          key: x\n      - name: Install toolchain\n        run: |\n          rustup toolchain install stable --profile minimal\n          rustup default stable\n          cargo --version\n\n      - name: \"Guard 1", 1)'
 mutate "a job without a timeout" k 's.replace("    timeout-minutes: 5\n", "", 1)'
 mutate "cargo publish in the gate job" m 's.replace("          bash scripts/release-check.sh tree \"$VERSION\" 2>&1", "          cargo publish -p logolig 2>&1\n          bash scripts/release-check.sh tree \"$VERSION\" 2>&1", 1)'
+mutate "the Release target removed" n 's.replace(" --target \"$GITHUB_SHA\"", "", 1)'
+mutate "the Release target taken from event text" n 's.replace("--target \"$GITHUB_SHA\"", "--target \"${{ github.sha }}\"", 1)'
+mutate "the Release target unquoted" n 's.replace("--target \"$GITHUB_SHA\"", "--target $GITHUB_SHA", 1)'
 mutate "a gh release call in the report job" m 's.replace("          bad=0\n          row()", "          gh release create \"$VERSION\" --draft\n          bad=0\n          row()", 1)'
 
 # (l) needs the neighbours of the file: a copy of the folder with one called workflow made to write

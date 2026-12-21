@@ -331,7 +331,10 @@ jobs:
           if out=$(gh release view "$VERSION" --json tagName,isDraft 2>&1); then
             echo "the release $VERSION exists already (a re-run): $out"
           elif grep -q 'release not found' <<<"$out"; then
-            gh release create "$VERSION" --draft --verify-tag --title "$VERSION" --notes-file "docs/release-notes/$VERSION.md"
+            # The tag exists (--verify-tag), so GitHub creates nothing from --target. It makes the check "may this token write
+            # workflows?" look at the release commit; without it GitHub looks at the latest commit of the default branch, and an
+            # unrelated push to main that touches .github/workflows/ during the wait for the approval could answer 404.
+            gh release create "$VERSION" --draft --verify-tag --target "$GITHUB_SHA" --title "$VERSION" --notes-file "docs/release-notes/$VERSION.md"
           else
             echo "could not tell whether the release exists: $out"; exit 1
           fi
