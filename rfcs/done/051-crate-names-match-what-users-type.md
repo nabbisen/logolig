@@ -1,6 +1,6 @@
 # RFC 051: The crate names match what the user types (`logolig` is the program, `logolig-core` the library; `logolig-app` is retired) — 1.34.0, a deliberate exception
 
-**Status.** Accepted (architect, 2026-12-20; the owner's decisions the same day: the release is **1.34.0, not 2.0.0**; `logolig-app` is retired by **R1**, a last stub release). Not implemented. Starts after RFC 050 W1 is accepted (no concurrent jobs).
+**Status.** Implemented (1.34.0). Earlier: Accepted (architect, 2026-12-20; the owner's decisions the same day: the release is **1.34.0, not 2.0.0**; `logolig-app` is retired by **R1**, a last stub release). Not implemented. Starts after RFC 050 W1 is accepted (no concurrent jobs).
 **Priority.** P2. **Target.** 1.34.0.
 **Author.** Claude (architect)
 

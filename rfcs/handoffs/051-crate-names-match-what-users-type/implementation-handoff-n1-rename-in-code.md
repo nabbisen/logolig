@@ -1,6 +1,6 @@
 # Developer Handoff — RFC 051, job N1: the rename in code, workflows and scripts
 
-Role and rules as always (commits on `main`, gates chained with `&&` and their exit status tested before commit and push, `git log origin/main..` before every push, relative `cd`, wait for CI on each commit, **no version change, no tag, no release, no publication**). Governing RFC: [RFC 051](../../accepted/051-crate-names-match-what-users-type.md); read it fully first, including the SemVer-exception section and the owner's decisions. The owner's words to keep in mind: **minimal and optimized; do not make it more complicated than needed.** The owner reads the 1.34.0 notes; the documents are job N2, not this one.
+Role and rules as always (commits on `main`, gates chained with `&&` and their exit status tested before commit and push, `git log origin/main..` before every push, relative `cd`, wait for CI on each commit, **no version change, no tag, no release, no publication**). Governing RFC: [RFC 051](../../done/051-crate-names-match-what-users-type.md); read it fully first, including the SemVer-exception section and the owner's decisions. The owner's words to keep in mind: **minimal and optimized; do not make it more complicated than needed.** The owner reads the 1.34.0 notes; the documents are job N2, not this one.
 
 ## The change
 | Package now | Package after | Directory |

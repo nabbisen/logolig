@@ -1,6 +1,6 @@
 # Developer Handoff — RFC 051, job N3: the Flathub update script changes the build line itself
 
-Role and rules as always (commits on `main`, gates chained with `&&` and their exit status tested, `git log origin/main..` before every push, relative `cd`, wait for CI; **no tag, no release, no publication, no write to any Flathub repository**). Governing text: [RFC 051](../../accepted/051-crate-names-match-what-users-type.md), the "Flathub" paragraph (corrected today); review: `.git-exclude/reviewed/release-1.34.0-candidate-review-2026-12-21.md`.
+Role and rules as always (commits on `main`, gates chained with `&&` and their exit status tested, `git log origin/main..` before every push, relative `cd`, wait for CI; **no tag, no release, no publication, no write to any Flathub repository**). Governing text: [RFC 051](../../done/051-crate-names-match-what-users-type.md), the "Flathub" paragraph (corrected today); review: `.git-exclude/reviewed/release-1.34.0-candidate-review-2026-12-21.md`.
 
 ## The defect (the architect's design, N1 item 6)
 `scripts/flathub-update.sh` refuses, before writing anything, when the manifest builds `-p logolig-app` and the tag's workspace has no such package. That is the situation of **every** 1.34.0 update, so the workflow (and the script on the owner's machine) can never produce the patch for this release. The refusal should have been a replacement.

@@ -59,6 +59,8 @@ recommendation; the owner authorizes the plan.
 | [047](./done/047-snora-0-72-upgrade.md) | Upgrade snora 0.69 → 0.72 (the toast bookkeeping goes, expiry moves into snora; evidence first) | 1.33.0 |
 | [046](./done/046-svg-work-in-a-stoppable-process.md) | SVG work in a process that can be stopped (the one complete bound on its time and memory; 1.33.0) | 1.33.0 |
 | [049](./done/049-save-not-download-offline-wording.md) | "Save", not "Download": the wording and the icon of an offline application (and the Converting screen's file name; 1.33.0) | 1.33.0 |
+| [051](./done/051-crate-names-match-what-users-type.md) | The crate names match what the user types: `logolig` is the program, `logolig-core` the library, `logolig-app` is retired (a stub that says so) | 1.34.0 |
+| [053](./done/053-release-automation-ci-does-the-routine-the-owner-decides.md) | Release automation: CI does the routine; the signed tag is the owner's decision (no approval click); the four crates, the GitHub Release and the checks are one pipeline | 1.34.0 |
 
 ### Accepted (`accepted/`)
 
@@ -72,8 +74,6 @@ recommendation; the owner authorizes the plan.
 | [043](./accepted/043-readme-as-entry-page.md) | The README becomes the entry page; the rest moves to the documentation | P2 |
 | [044](./accepted/044-flathub-update-from-a-tag.md) | Updating Flathub from a release tag: prepared and checked by scripts, committed by the owner | P2 |
 | [050](./accepted/050-flathub-update-prepared-in-ci.md) | The Flathub update is prepared, built and linted in CI on every tag; the owner takes a finished patch (no token, no text for Flathub) | P2 |
-| [051](./accepted/051-crate-names-match-what-users-type.md) | The crate names match what the user types: `logolig` is the program, `logolig-core` the library, `logolig-app` is retired (1.34.0, a deliberate SemVer exception; the owner's decision) | P2 |
-| [053](./accepted/053-release-automation-ci-does-the-routine-the-owner-decides.md) | Release automation: CI does the routine; the owner decides and approves once | P1 |
 ### Proposed (`proposed/`)
 
 | # | Title | Priority |

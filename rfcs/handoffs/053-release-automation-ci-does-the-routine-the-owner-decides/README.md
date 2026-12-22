@@ -1,6 +1,6 @@
 # Handoffs for RFC 053
 
-Governing RFC: [RFC 053](../../accepted/053-release-automation-ci-does-the-routine-the-owner-decides.md). If a handoff conflicts with its RFC, the RFC wins (RFC 000).
+Governing RFC: [RFC 053](../../done/053-release-automation-ci-does-the-routine-the-owner-decides.md). If a handoff conflicts with its RFC, the RFC wins (RFC 000).
 
 - [`implementation-handoff-a1-release-check-script.md`](./implementation-handoff-a1-release-check-script.md) (A1): `scripts/release-check.sh` (the facts a release must satisfy, offline), `scripts/release-crates.txt` (the publication order, checked against `cargo metadata`), their test, and the part of it that runs in CI on every push.
 
@@ -11,6 +11,7 @@ Governing RFC: [RFC 053](../../accepted/053-release-automation-ci-does-the-routi
 - [`implementation-handoff-c2-publish-job.md`](./implementation-handoff-c2-publish-job.md) (C2): the one job that can publish: guards (the approval record and the tag), the draft Release, the crates.io token, C1's publisher, the Release; the invariants of the workflow as a test. Starts with the `--no-verify` change that C1's review requires.
 - [`implementation-handoff-c3-release-target.md`](./implementation-handoff-c3-release-target.md) (C3): `--target "$GITHUB_SHA"` on the draft Release (one line, one test assertion).
 - [`implementation-handoff-c4-no-approval-click.md`](./implementation-handoff-c4-no-approval-click.md) (C4): the owner dropped the approval click; the first guard checks that the owner started the run (no network), the approvals code goes, the report text changes.
+- [`implementation-handoff-d1-build-line-with-the-retired-stub.md`](./implementation-handoff-d1-build-line-with-the-retired-stub.md) (D1): found in the real 1.34.0 release: the Flathub patch job built the retired stub because step 3b saw a package named `logolig-app`; the rule becomes "the package is the program (it has the binary `logolig`)", tested with the real two layouts, and the patch for 1.34.0 is made by a dispatch on `main`.
 
 Next: C0 (the owner's read-only spike, steps in `.git-exclude/reviewed/rfc-053-owner-steps-2026-12-21.md`), C (written after C0 and the owner's answer on the throwaway tag test), A2 (`release-prepare.sh`, optional, after the 1.34.0 critical path), C0 (the Trusted Publishing spike, the owner's), C (the publish job and the idempotent publisher).
 
