@@ -1,9 +1,9 @@
 # RFC 050: The Flathub update is prepared, built and linted in CI on every tag; the owner takes a finished patch
 
-**Status.** Accepted (architect, 2026-12-20, after the owner's remark on the 1.33.0 update: "Do you understand what automation means? Can you take advantage of CI?"). Not implemented.
+**Status.** Implemented (1.34.0). Earlier: Accepted (architect, 2026-12-20, after the owner's remark on the 1.33.0 update: "Do you understand what automation means? Can you take advantage of CI?"). Not implemented.
 **Priority.** P2. **Target.** 1.34.0 (a workflow and a script; no change to the program).
 **Author.** Claude (architect)
-**Related.** [RFC 044](./044-flathub-update-from-a-tag.md) (the scripts), [RFC 023](./023-flatpak-publication.md) (the AI policy, D3; "no Flathub token in CI").
+**Related.** [RFC 044](../accepted/044-flathub-update-from-a-tag.md (the scripts), [RFC 023](../accepted/023-flatpak-publication.md) (the AI policy, D3; "no Flathub token in CI").
 
 ## Summary
 Today the owner runs, on their own machine, a script that regenerates the manifest and `cargo-sources.json`, builds the Flatpak and lints it (minutes of their time and their disk), then commits, pushes a branch and opens the pull request. Everything before the commit is mechanical and belongs in CI. This RFC adds a workflow that runs on every release tag, does exactly what `flathub-update.sh --build` does, on a GitHub runner, and leaves a **finished patch and a plain report** as the run's artifact. The owner downloads one file, applies it, and writes the commit message and the pull request themselves.

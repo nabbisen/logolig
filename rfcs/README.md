@@ -61,6 +61,7 @@ recommendation; the owner authorizes the plan.
 | [049](./done/049-save-not-download-offline-wording.md) | "Save", not "Download": the wording and the icon of an offline application (and the Converting screen's file name; 1.33.0) | 1.33.0 |
 | [051](./done/051-crate-names-match-what-users-type.md) | The crate names match what the user types: `logolig` is the program, `logolig-core` the library, `logolig-app` is retired (a stub that says so) | 1.34.0 |
 | [053](./done/053-release-automation-ci-does-the-routine-the-owner-decides.md) | Release automation: CI does the routine; the signed tag is the owner's decision (no approval click); the four crates, the GitHub Release and the checks are one pipeline | 1.34.0 |
+| [050](./done/050-flathub-update-prepared-in-ci.md) | The Flathub update is prepared, built and linted in CI on every tag and in every rehearsal; the owner takes a finished patch (no token, no text for Flathub) | 1.34.0 |
 
 ### Accepted (`accepted/`)
 
@@ -73,7 +74,6 @@ recommendation; the owner authorizes the plan.
 | [042](./accepted/042-dependency-refresh-and-advisories.md) | Dependency refresh: two `serde_json` advisories first, then the compatible updates, then the major versions one by one | P1 / P2 |
 | [043](./accepted/043-readme-as-entry-page.md) | The README becomes the entry page; the rest moves to the documentation | P2 |
 | [044](./accepted/044-flathub-update-from-a-tag.md) | Updating Flathub from a release tag: prepared and checked by scripts, committed by the owner | P2 |
-| [050](./accepted/050-flathub-update-prepared-in-ci.md) | The Flathub update is prepared, built and linted in CI on every tag; the owner takes a finished patch (no token, no text for Flathub) | P2 |
 ### Proposed (`proposed/`)
 
 | # | Title | Priority |
