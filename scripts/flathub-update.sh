@@ -15,9 +15,13 @@
 #   2. the checkout: a clean git work tree, on `master`, whose origin is the Flathub repository of this application;
 #   3. the manifest: exactly one `url:` line of the logolig git source, directly followed by exactly one `tag:` line
 #      and one `commit:` line (anchored; fewer or more is an error). Nothing is written before every check has passed;
-#   3b. the build line (RFC 051): if the manifest builds `-p logolig-app` (or `--package logolig-app`) and the tag's workspace has no
-#      package of that name (it is called `logolig` since 1.34.0), that token is to be replaced by `-p logolig` on every such line;
-#      a tag that still has the package `logolig-app` leaves the line alone. Decided here, written in step 5;
+#   3b. the build line (RFC 051, RFC 053 D1): if the manifest builds `-p logolig-app` (or `--package logolig-app`), that token is to be
+#      replaced by `-p logolig` on every such line, UNLESS the package `logolig-app` of the tag is the program: a `Cargo.toml` of
+#      the tag has `name = "logolig-app"` in `[package]` AND a `[[bin]]` with `name = "logolig"` (1.33.0 and before). The fact relied
+#      on: the old package built the binary `logolig` through an explicit `[[bin]]`; since 1.34.0 the package `logolig-app` is only a
+#      stub (crates/app-retired) that has no such binary and sits BESIDE the program, which is the package `logolig`, so the mere
+#      existence of a package of that name proves nothing. The manifests are read as TOML (python3, tomllib), so spacing and a name
+#      on the next line do not matter; a manifest that cannot be read is an error, never a guess. Decided here, written in step 5;
 #   4. the generator: flatpak-cargo-generator.py at the commit and sha256 pinned below, downloaded into a new
 #      temporary directory, its hash compared BEFORE it runs, run with a pinned virtual environment and `python -I`
 #      on the Cargo.lock OF THE TAG (`git show <tag>:Cargo.lock`, never the working tree's), from another directory;
@@ -144,19 +148,42 @@ OLD_TAG=$(sed -n "$((URL_LINE + 1))p" "$M" | sed -E 's/^[[:space:]]+tag:[[:space
 OLD_COMMIT=$(sed -n "$((URL_LINE + 2))p" "$M" | sed -E 's/^[[:space:]]+commit:[[:space:]]+([0-9a-f]+)[[:space:]]*$/\1/')
 
 # 3b. RFC 051: the package of the program was renamed from logolig-app to logolig. The Flathub manifest builds it with `-p logolig-app`.
-# For a tag whose workspace has no such package that token is replaced by `-p logolig`, together with the tag and commit lines (step 5);
-# the patch shows it and the report names it. A tag that still has the package logolig-app (an older release) leaves the line alone.
+# That token is replaced by `-p logolig`, together with the tag and commit lines (step 5), unless the package logolig-app of the tag IS
+# the program (see the header): the patch shows the change and the report names it. A package logolig-app that builds no `logolig`
+# binary is the retired stub of 1.34.0, which sits beside the program: building it would give no program at all (RFC 053 D1).
+# is_app_program TOML-TEXT: 0 = a package named logolig-app with a [[bin]] named logolig; 1 = not that; 2 = unreadable.
+is_app_program() {
+  python3 -I -c '
+import sys
+try:
+    import tomllib
+    d = tomllib.loads(sys.stdin.read())
+    pkg = d.get("package")
+    if isinstance(pkg, dict) and pkg.get("name") == "logolig-app" and any(isinstance(b, dict) and b.get("name") == "logolig" for b in (d.get("bin") or [])):
+        sys.exit(0)
+    sys.exit(1)
+except SystemExit:
+    raise
+except Exception:
+    sys.exit(2)
+' <<<"$1"
+}
 BUILD_RE='(-p|--package)([[:space:]=]+)logolig-app([[:space:]]|$)'
 BUILD_LINES=$(grep -nE -- "$BUILD_RE" "$M" | cut -d: -f1 || true)
 BUILD_TEXT=""   # one `build line: ...` line per changed line, for the summary and the report
 SED_BUILD=()
 if [ -n "$BUILD_LINES" ]; then
-  has_pkg=no
+  app_is_program=no
   while IFS= read -r f; do
-    toml=$(git -C "$ROOT" show "$TAG:$f" 2>/dev/null || true)   # captured: `grep -q` in a pipe would SIGPIPE `git show` under pipefail
-    if grep -Eq '^name[[:space:]]*=[[:space:]]*"logolig-app"' <<<"$toml"; then has_pkg=yes; break; fi
+    toml=$(git -C "$ROOT" show "$TAG:$f") || die "could not read $f at the tag $TAG"   # captured: `grep -q` in a pipe would SIGPIPE `git show` under pipefail
+    rc=0; is_app_program "$toml" || rc=$?
+    case $rc in
+      0) app_is_program=yes; break ;;
+      1) ;;
+      *) die "could not read $f at the tag $TAG as a Cargo manifest (python3 with tomllib, 3.11 or newer, is needed): nothing was changed" ;;
+    esac
   done < <(git -C "$ROOT" ls-tree -r --name-only "$TAG" | grep -E '(^|/)Cargo\.toml$')
-  if [ "$has_pkg" = no ]; then
+  if [ "$app_is_program" = no ]; then
     while IFS= read -r n; do
       old=$(sed -n "${n}p" "$M" | grep -oE '(-p|--package)[[:space:]=]+logolig-app' | head -1)
       BUILD_TEXT+="${BUILD_TEXT:+$'\n'}build line: $old -> ${old%logolig-app}logolig (manifest line $n)"

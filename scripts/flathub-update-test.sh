@@ -41,11 +41,18 @@ project() {   # project -> prints the work directory
   git init -q --bare "$p/origin.git"
   git clone -q "$p/origin.git" "$p/work" 2>/dev/null
   mkdir -p "$p/work/$METAINFO_DIR" "$p/work/scripts"
-  cp "$HERE/flathub-update.sh" "$HERE/flathub-check.sh" "$p/work/scripts/"
+  cp "${FLATHUB_UPDATE_SCRIPT:-$HERE/flathub-update.sh}" "$p/work/scripts/flathub-update.sh"; cp "$HERE/flathub-check.sh" "$p/work/scripts/"
   printf '<component>\n  <releases>\n    <release version="1.2.3" date="2026-01-02">\n    </release>\n    <release version="1.2.2" date="2026-01-01"/>\n  </releases>\n</component>\n' > "$p/work/$METAINFO"
   printf 'version = 4\n# the lock of 1.2.3\n' > "$p/work/Cargo.lock"
-  if [ -n "${PKG_APP:-}" ]; then   # the workspace of the tag has a package crates/app named $PKG_APP (RFC 051)
+  printf '[workspace]\nmembers = ["crates/*"]\nresolver = "3"\n' > "$p/work/Cargo.toml"   # the virtual root manifest: it comes first in the tag and has no [package]
+  if [ -n "${PKG_APP:-}" ]; then   # the workspace of the tag has a package crates/app named $PKG_APP (RFC 051); APP_EXTRA is text added to its manifest
     mkdir -p "$p/work/crates/app"; printf '[package]\nname = "%s"\nversion = "1.2.3"\n' "$PKG_APP" > "$p/work/crates/app/Cargo.toml"
+    [ -z "${APP_EXTRA:-}" ] || printf '%s\n' "$APP_EXTRA" >> "$p/work/crates/app/Cargo.toml"
+  fi
+  if [ -n "${STUB:-}" ]; then   # the retired stub of 1.34.0 (RFC 051 R1): a package logolig-app WITHOUT a binary named logolig, beside the program
+    mkdir -p "$p/work/crates/app-retired"
+    # shellcheck disable=SC2016  # the backticks are literal text of the description
+    printf '[package]\nname        = "logolig-app"\ndescription = "Renamed to `logolig`: run `cargo install logolig`."\nversion = "1.2.3"\n\n[lints]\nworkspace = true\n' > "$p/work/crates/app-retired/Cargo.toml"
   fi
   git -C "$p/work" add -A; git -C "$p/work" commit -q -m release
   git -C "$p/work" tag -a 1.2.3 -m 1.2.3
@@ -260,12 +267,15 @@ build STUB_MANIFEST_RC=1; fail $? "--patch with --build: a manifest lint failure
 nofile "$PT/report.txt" "--patch: ... and no report"
 EXTRA=()
 
-# --- 5d RFC 051: the Flathub manifest builds `-p logolig-app`; for a tag whose workspace has no such package the script changes that token itself ---
-# (it first refused, which would have made the update of the release that renames the package impossible: N3)
+# --- 5d RFC 051, RFC 053 D1: the Flathub manifest builds `-p logolig-app`; unless the package logolig-app of the tag IS the program (it has
+# [[bin]] name = "logolig"), the script changes that token itself. The real 1.34.0 layout has the retired stub logolig-app (no binary) beside the
+# program: a test of "a package of that name exists" kept the line and the Flatpak build compiled the stub (run 51045309949) ---
 MANI=io.github.nabbisen.Logolig.yml
-PN=$(PKG_APP=logolig project)
+BIN_LOGOLIG=$'[[bin]]\nname = "logolig"\npath = "src/main.rs"'
+PN=$(PKG_APP=logolig STUB=yes project)            # the 1.34.0 layout: the program `logolig`, the stub `logolig-app` beside it
+PN0=$(PKG_APP=logolig project)                    # the program renamed and no stub at all
 Cold=$(checkout_building logolig-app); rm -f "$MARK"; mkdir -p "$PT/n3"
-runs "$PN" 1.2.3 "$Cold" --patch "$PT/n3/u.patch"; ok $? "the old build line, for a tag whose package is called logolig, is not refused"
+runs "$PN" 1.2.3 "$Cold" --patch "$PT/n3/u.patch"; ok $? "the old build line, for the 1.34.0 layout (the stub logolig-app beside the program logolig), is rewritten and not refused"
 has "$OUT" "build line: -p logolig-app -> -p logolig (manifest line 8)" "... the summary names the build line and its manifest line"
 has "$PT/n3/report.txt" "build line: -p logolig-app -> -p logolig (manifest line 8)" "... the report names it too"
 if grep -qE -- '-p logolig([[:space:]]|$)' "$Cold/$MANI" && ! grep -q -- 'logolig-app' "$Cold/$MANI"; then echo "ok   ... the manifest builds -p logolig now"; else echo "FAIL the manifest after the run:"; sed 's/^/       /' "$Cold/$MANI"; BAD=$((BAD + 1)); fi
@@ -285,8 +295,11 @@ if [ -z "$(git -C "$Cgen" status --porcelain)" ]; then echo "ok   ... leaves the
 # the new line: nothing to change, nothing said
 Cnew=$(checkout_building logolig); rm -f "$PT/n3/report.txt"; runs "$PN" 1.2.3 "$Cnew" --patch "$PT/n3/new.patch"; ok $? "the manifest that already builds -p logolig proceeds"
 if ! grep -q 'build line:' "$OUT" && ! grep -q 'build line:' "$PT/n3/report.txt"; then echo "ok   ... and no 'build line:' line is printed or reported"; else echo "FAIL a build line is reported for nothing:"; sed 's/^/       /' "$OUT"; BAD=$((BAD + 1)); fi
-# the old world: the tag still has the package logolig-app: the line stays
-PO=$(PKG_APP=logolig-app project); Cold2=$(checkout_building logolig-app); rm -f "$PT/n3/report.txt"; runs "$PO" 1.2.3 "$Cold2" --patch "$PT/n3/old.patch"; ok $? "the old line proceeds for a tag that still has the package logolig-app (the old world)"
+# the program renamed and no stub in the tag: the same rewrite
+Cns=$(checkout_building logolig-app); rm -f "$PT/n3/report.txt"; runs "$PN0" 1.2.3 "$Cns" --patch "$PT/n3/ns.patch"; ok $? "no stub at all: the program is the package logolig"
+has "$OUT" "build line: -p logolig-app -> -p logolig (manifest line 8)" "... the line is rewritten"
+# the old world (1.33.0): the package logolig-app IS the program, it has [[bin]] name = "logolig": the line stays
+PO=$(PKG_APP=logolig-app APP_EXTRA="$BIN_LOGOLIG" project); Cold2=$(checkout_building logolig-app); rm -f "$PT/n3/report.txt"; runs "$PO" 1.2.3 "$Cold2" --patch "$PT/n3/old.patch"; ok $? "the old line proceeds for a tag whose package logolig-app is the program (the 1.33.0 layout)"
 if grep -q -- '-p logolig-app$' "$Cold2/$MANI" && ! grep -q 'build line:' "$OUT" && ! grep -q 'build line:' "$PT/n3/report.txt"; then echo "ok   ... the line is left alone and nothing is said about it"; else echo "FAIL the old world was changed:"; sed 's/^/       /' "$OUT"; BAD=$((BAD + 1)); fi
 # no -p line at all
 Cplain=$(checkout); rm -f "$PT/n3/report.txt"; runs "$PN" 1.2.3 "$Cplain" --patch "$PT/n3/plain.patch"; ok $? "a manifest without any -p line is not affected"
@@ -301,6 +314,23 @@ Ctwo=$(checkout_building logolig-app); sed -i 's|^      - cargo --offline build 
 rm -f "$PT/n3/report.txt"; runs "$PN" 1.2.3 "$Ctwo" --patch "$PT/n3/two.patch"; ok $? "two lines with the old package"
 has "$OUT" "(manifest line 8)" "... the first is named"; has "$OUT" "(manifest line 9)" "... and the second"
 if ! grep -q 'logolig-app' "$Ctwo/$MANI"; then echo "ok   ... both are changed"; else echo "FAIL a line was left"; BAD=$((BAD + 1)); fi
+# what counts as "the package is the program": the [[bin]] in the SAME manifest as the name logolig-app, however it is written
+for spec in 'name first, no spaces|[[bin]]\nname="logolig"\npath = "src/main.rs"' 'name after other keys|[[bin]]\npath = "src/main.rs"\nrequired-features = []\nname = "logolig"' 'single quotes and a comment between|[[bin]]\n# the program\nname   =   '"'"'logolig'"'"'' 'spaces inside the header brackets|[[ bin ]]\nname = "logolig"' 'a comment after the name|[[bin]]\nname = "logolig" # the binary'; do
+  lbl=${spec%%|*}; txt=$(printf '%b' "${spec#*|}")
+  Pv=$(PKG_APP=logolig-app APP_EXTRA="$txt" project); Cv=$(checkout_building logolig-app); runs "$Pv" 1.2.3 "$Cv"; ok $? "the program with a [[bin]] ($lbl): proceeds"
+  if grep -q -- '-p logolig-app$' "$Cv/$MANI" && ! grep -q 'build line:' "$OUT"; then echo "ok   ... the line stays and nothing is said"; else echo "FAIL ($lbl): the line was changed"; sed 's/^/       /' "$OUT"; BAD=$((BAD + 1)); fi
+done
+# a package logolig-app that is NOT the program: another binary name, no binary, the binary in another manifest, a different package name
+for spec in 'a [[bin]] with another name|logolig-app|[[bin]]\nname = "other"|' 'a bin named logolig-app|logolig-app|[[bin]]\nname = "logolig-app"|' 'a bin of logolig in a package called logolig|logolig|[[bin]]\nname = "logolig"|' 'the binary only in another manifest|logolig-app||yes'; do
+  IFS='|' read -r lbl pk extra other <<<"$spec"; txt=$(printf '%b' "$extra")
+  Pv=$(PKG_APP=$pk APP_EXTRA="$txt" project)
+  if [ -n "$other" ]; then mkdir -p "$Pv/crates/other"; printf '[package]\nname = "x"\nversion = "1.2.3"\n\n[[bin]]\nname = "logolig"\n' > "$Pv/crates/other/Cargo.toml"; git -C "$Pv" add -A; git -C "$Pv" commit -q -m other; git -C "$Pv" tag -f -a 1.2.3 -m 1.2.3 >/dev/null; git -C "$Pv" push -q -f origin HEAD:master 1.2.3 2>/dev/null; fi
+  Cv=$(checkout_building logolig-app); runs "$Pv" 1.2.3 "$Cv"; ok $? "not the program ($lbl): proceeds"
+  if grep -qE -- '-p logolig$' "$Cv/$MANI" && ! grep -q 'logolig-app' "$Cv/$MANI" && grep -q 'build line:' "$OUT"; then echo "ok   ... the line is rewritten and named"; else echo "FAIL ($lbl): the line was kept"; sed 's/^/       /' "$OUT"; BAD=$((BAD + 1)); fi
+done
+# a manifest of the tag that cannot be read stops the run and writes nothing
+Pbad=$(PKG_APP=logolig-app APP_EXTRA=$'[[bin]\nname = ' project); Cbad=$(checkout_building logolig-app); rm -f "$MARK"; runs "$Pbad" 1.2.3 "$Cbad"; fail $? "a Cargo.toml of the tag that is not TOML" "as a Cargo manifest"
+nothing_written "$Cbad" "... a manifest that cannot be read"
 Cother=$(checkout_building logolig-app-tools); runs "$PN" 1.2.3 "$Cother"; ok $? "another package whose name only begins with logolig-app"
 if grep -q -- '-p logolig-app-tools$' "$Cother/$MANI" && ! grep -q 'build line:' "$OUT"; then echo "ok   ... is not touched"; else echo "FAIL logolig-app-tools was changed"; BAD=$((BAD + 1)); fi
 rm -f "$MARK"
