@@ -21,6 +21,12 @@
 #   (l) the two workflows that release.yml calls have no write permission, no id-token and no environment;
 #   (o) no `approv` word (any case) in any `run:` text of the publish job: there is no approval click any more, and nothing may
 #       quietly come back to wait for one or to read approvals;
+#   (p) the Flathub jobs (RFC 053 D2): `flathub-update` runs on a push only and never has `candidate`; `flathub-rehearsal` runs on
+#       workflow_dispatch only, with `candidate: ${{ github.sha }}`; nothing else sets `candidate`; the report needs both;
+#   (q) in flathub-update.yml: the artifact `flathub-update-*` and the tag-mode script call are only in steps whose `if` says
+#       `env.CANDIDATE == ''`, the artifact `flathub-rehearsal-*` and `--candidate` only in steps whose `if` says `env.CANDIDATE != ''`,
+#       both kinds exist, and the candidate is checked as a 40-hex hash: a rehearsal never names a `flathub-update-*` artifact and a
+#       tag run never runs the candidate mode;
 #   (n) the one `gh release create` line has `--draft`, `--verify-tag` and `--target "$GITHUB_SHA"` (a quoted environment variable, no
 #       `${{ }}`): the check "may this token write workflows" then looks at the release commit, not at the latest push to main.
 # shellcheck disable=SC2016  # the mutations are Python text in single quotes: nothing is meant to expand
@@ -212,6 +218,65 @@ for l in lines:
     body = l["raw"] if l["in_run"] else (l.get("run_inline") or "")
     if re.search(r"approv", body, re.I): fail("o", "line %d: a run text of the publish job says `approv...`: %s" % (l["n"], body.strip()[:80]))
 
+# ---- (p) the Flathub jobs of release.yml -----------------------------------------------------------------------------------------
+def job_keylines(j): return [l for l in keylines() if l["job"] == j and l["step"] == -1]
+fu = job_keylines("flathub-update"); fr = job_keylines("flathub-rehearsal")
+def ifs(ls): return [l["text"] for l in ls if re.match(r"^    if:", l["text"])]
+if not fu: fail("p", "the job flathub-update is missing")
+else:
+    i = ifs(fu)
+    if len(i) != 1 or "github.event_name == 'push'" not in i[0] or "workflow_dispatch" in i[0]: fail("p", "the job flathub-update does not run on a push only: %r" % i)
+    if any("candidate" in l["text"] for l in fu): fail("p", "the job flathub-update (a tag run) sets `candidate`: a tag run must always use the tag mode")
+    if not any(re.match(r"^    uses:\s*\./\.github/workflows/flathub-update\.yml\s*$", l["text"]) for l in fu): fail("p", "the job flathub-update does not call flathub-update.yml")
+if not fr: fail("p", "the job flathub-rehearsal is missing")
+else:
+    i = ifs(fr)
+    if len(i) != 1 or "github.event_name == 'workflow_dispatch'" not in i[0] or "'push'" in i[0]: fail("p", "the job flathub-rehearsal does not run on workflow_dispatch only: %r" % i)
+    if not any(re.match(r"^      candidate:\s*\$\{\{ github\.sha \}\}\s*$", l["text"]) for l in fr): fail("p", "the job flathub-rehearsal does not pass `candidate: ${{ github.sha }}`")
+    if not any(re.match(r"^      contents:\s*read\s*$", l["text"]) for l in fr): fail("p", "the job flathub-rehearsal lacks `contents: read`")
+    if not any(re.match(r"^    uses:\s*\./\.github/workflows/flathub-update\.yml\s*$", l["text"]) for l in fr): fail("p", "the job flathub-rehearsal does not call flathub-update.yml")
+for l in keylines():
+    if re.match(r"^\s+candidate:", l["text"]) and l["job"] != "flathub-rehearsal": fail("p", "line %d: `candidate:` outside the job flathub-rehearsal (job: %s)" % (l["n"], l["job"]))
+    if "flathub-update.yml" in l["text"] and l["job"] not in ("flathub-update", "flathub-rehearsal"): fail("p", "line %d: flathub-update.yml is called by the job %s" % (l["n"], l["job"]))
+rep_needs = " ".join(l["text"] for l in job_keylines("report") if re.match(r"^    needs:", l["text"]))
+for need in ("flathub-update", "flathub-rehearsal"):
+    if need not in rep_needs: fail("p", "the report job does not need %s" % need)
+rf = [l["text"] for l in keylines() if l["job"] == "report" and "R_FLATHUB" in l["text"]]
+if len(rf) != 1 or "needs.flathub-update.result" not in rf[0] or "needs.flathub-rehearsal.result" not in rf[0]: fail("p", "the report's R_FLATHUB does not read both Flathub jobs")
+
+# ---- (q) flathub-update.yml: which mode and which artifact, by the one input -------------------------------------------------------
+if os.path.realpath(path) == os.path.realpath(os.environ.get("REAL_FILE", "")):
+    try: fl = open(os.path.join(os.path.dirname(path), "flathub-update.yml"), encoding="utf-8").read().split("\n")
+    except OSError: fl = None; fail("q", "flathub-update.yml cannot be read")
+    if fl is not None:
+        blocks = []; cur = None
+        for r in fl:
+            if re.match(r"^      - ", r): cur = []; blocks.append(cur)
+            if cur is not None and not r.strip().startswith("#"): cur.append(r)
+        def cond(b):
+            m = [re.sub(r"\s+#.*$", "", x) for x in b if re.match(r"^        if:", x)]
+            return m[0] if len(m) == 1 else None
+        tagcall = r'flathub-update\.sh "\$TAG"'
+        n_tag = n_reh = n_art_tag = n_art_reh = 0
+        for b in blocks:
+            t = "\n".join(b); c = cond(b)
+            if "flathub-update-${{" in t:
+                n_art_tag += 1
+                if c is None or "env.CANDIDATE == ''" not in c or "env.CANDIDATE !=" in c: fail("q", "a step names the artifact flathub-update-* without `if: env.CANDIDATE == ''`: %s" % t.splitlines()[0].strip())
+            if "flathub-rehearsal-${{" in t:
+                n_art_reh += 1
+                if c is None or "env.CANDIDATE != ''" not in c or "env.CANDIDATE ==" in c: fail("q", "a step names flathub-rehearsal-* without `if: env.CANDIDATE != ''`: %s" % t.splitlines()[0].strip())
+            if re.search(tagcall, t):
+                n_tag += 1
+                if c is None or "env.CANDIDATE == ''" not in c or "--candidate" in t: fail("q", "the tag-mode script call is not only under `if: env.CANDIDATE == ''`")
+            if "--candidate" in t:
+                n_reh += 1
+                if c is None or "env.CANDIDATE != ''" not in c or re.search(tagcall, t): fail("q", "the candidate-mode script call is not only under `if: env.CANDIDATE != ''`")
+        if min(n_tag, n_reh, n_art_tag, n_art_reh) < 1: fail("q", "a kind of step is missing: tag call %d, candidate call %d, update artifact %d, rehearsal artifact %d" % (n_tag, n_reh, n_art_tag, n_art_reh))
+        whole = "\n".join(fl)
+        if "[0-9a-f]{40}" not in whole: fail("q", "the candidate is not checked as a 40-hex hash")
+        if not re.search(r"^      CANDIDATE:\s*\$\{\{ inputs\.candidate \}\}\s*$", whole, re.M): fail("q", "CANDIDATE is not taken from inputs.candidate through env")
+
 # ---- (l) the called workflows ------------------------------------------------------------------------------------------------------
 if os.path.realpath(path) == os.path.realpath(os.environ.get("REAL_FILE", "")):
     d = os.path.dirname(path)
@@ -227,10 +292,11 @@ if os.path.realpath(path) == os.path.realpath(os.environ.get("REAL_FILE", "")):
 NAMES = {"a": "environment only in publish", "b": "write permissions and id-token only in publish", "c": "the token in one step only",
          "d": "actions pinned by commit", "e": "no ${{ }} in run texts", "f": "the publish job's condition", "g": "the order of the publish steps",
          "h": "top-level permissions", "i": "triggers", "j": "no cache", "k": "timeouts", "l": "the called workflows", "m": "nothing publishes outside publish",
+         "p": "the Flathub jobs: tag mode on a push, candidate mode on a dispatch", "q": "flathub-update.yml: mode and artifact follow the one input",
          "n": "the draft Release is created with --target", "o": "no approval wording in the publish job's run texts"}
 bad = 0
-for k in "abcdefghijklmno":
-    if k == "l" and os.path.realpath(path) != os.path.realpath(os.environ.get("REAL_FILE", "")): continue
+for k in "abcdefghijklmnopq":
+    if k in "lq" and os.path.realpath(path) != os.path.realpath(os.environ.get("REAL_FILE", "")): continue
     if k in problems:
         bad += 1
         print("FAIL (%s) %s" % (k, NAMES[k]))
@@ -273,7 +339,7 @@ PY
 mutate "an environment on the gate job" a 's.replace("  gate:\n    needs: version\n", "  gate:\n    needs: version\n    environment: release\n", 1)'
 mutate "no environment on the publish job" a 's.replace("    environment: release\n", "", 1)'
 mutate "a second environment name" a 's.replace("    environment: release\n", "    environment: staging\n", 1)'
-mutate "contents: write on the report job" b 's.replace("  report:\n    needs: [version, gate, windows, flathub-update]\n    if: ${{ !cancelled() }}\n    runs-on: ubuntu-latest\n    timeout-minutes: 15\n    permissions:\n      contents: read\n", "  report:\n    needs: [version, gate, windows, flathub-update]\n    if: ${{ !cancelled() }}\n    runs-on: ubuntu-latest\n    timeout-minutes: 15\n    permissions:\n      contents: write\n", 1)'
+mutate "contents: write on the report job" b 's.replace("  report:\n    needs: [version, gate, windows, flathub-update, flathub-rehearsal]\n    if: ${{ !cancelled() }}\n    runs-on: ubuntu-latest\n    timeout-minutes: 15\n    permissions:\n      contents: read\n", "  report:\n    needs: [version, gate, windows, flathub-update, flathub-rehearsal]\n    if: ${{ !cancelled() }}\n    runs-on: ubuntu-latest\n    timeout-minutes: 15\n    permissions:\n      contents: write\n", 1)'
 mutate "id-token on the gate job" b 's.replace("      actions: read   # the online check", "      id-token: write\n      actions: read   # the online check", 1)'
 mutate "write-all on a job" b 's.replace("  windows:\n    needs: version\n    permissions:\n      contents: read\n", "  windows:\n    needs: version\n    permissions: write-all\n", 1)'
 mutate "the publish job gains actions: read" b 's.replace("      id-token: write    # the identity", "      actions: read\n      id-token: write    # the identity", 1)'
@@ -306,7 +372,37 @@ mutate "cargo publish in the gate job" m 's.replace("          bash scripts/rele
 mutate "the Release target removed" n 's.replace(" --target \"$GITHUB_SHA\"", "", 1)'
 mutate "the Release target taken from event text" n 's.replace("--target \"$GITHUB_SHA\"", "--target \"${{ github.sha }}\"", 1)'
 mutate "the Release target unquoted" n 's.replace("--target \"$GITHUB_SHA\"", "--target $GITHUB_SHA", 1)'
+mutate "the tag run's Flathub job sets candidate" p 's.replace("    uses: ./.github/workflows/flathub-update.yml\n    with:\n      tag: ${{ needs.version.outputs.version }}\n\n  # The same job", "    uses: ./.github/workflows/flathub-update.yml\n    with:\n      tag: ${{ needs.version.outputs.version }}\n      candidate: ${{ github.sha }}\n\n  # The same job", 1)'
+mutate "the Flathub rehearsal job without its candidate" p 's.replace("      candidate: ${{ github.sha }}\n", "", 1)'
+mutate "the Flathub rehearsal job takes the candidate from the ref" p 's.replace("candidate: ${{ github.sha }}", "candidate: ${{ github.ref_name }}", 1)'
+mutate "the Flathub rehearsal job runs on a push too" p 's.replace("if: ${{ github.event_name == '"'"'workflow_dispatch'"'"' && needs.version.outputs.version != '"'"''"'"' }}", "if: ${{ needs.version.outputs.version != '"'"''"'"' }}", 1)'
+mutate "the tag run's Flathub job runs on a dispatch too" p 's.replace("  flathub-update:\n    needs: version\n    if: ${{ github.event_name == '"'"'push'"'"' }}\n", "  flathub-update:\n    needs: version\n", 1)'
+mutate "the report does not need the rehearsal job" p 's.replace("needs: [version, gate, windows, flathub-update, flathub-rehearsal]", "needs: [version, gate, windows, flathub-update]", 1)'
+mutate "the report reads only the tag job" p 's.replace("${{ github.event_name == '"'"'push'"'"' && needs.flathub-update.result || needs.flathub-rehearsal.result }}", "${{ needs.flathub-update.result }}", 1)'
 mutate "a gh release call in the report job" m 's.replace("          bad=0\n          row()", "          gh release create \"$VERSION\" --draft\n          bad=0\n          row()", 1)'
+
+# (q) needs the neighbours too: a copy of the folder with flathub-update.yml mutated
+mutate_flathub() {   # mutate_flathub NAME PYTHON-EXPR-on-s : the check must fail (q)
+  local name=$1 expr=$2 d="$WORK/wfq"
+  rm -rf "$d"; mkdir "$d"; cp "$(dirname "$FILE")"/release.yml "$(dirname "$FILE")"/windows-package.yml "$(dirname "$FILE")"/flathub-update.yml "$d/"
+  python3 -I - "$d/flathub-update.yml" "$expr" <<'PYQ' || { echo "FAIL $name: the mutation did not apply"; BAD=$((BAD + 1)); return; }
+import sys
+s = open(sys.argv[1]).read(); t = eval(sys.argv[2], {"s": s})
+if t == s: sys.exit(1)
+open(sys.argv[1], "w").write(t)
+PYQ
+  if REAL_FILE="$d/release.yml" python3 -I "$WORK/check.py" "$d/release.yml" > "$WORK/q.txt" 2>&1; then echo "FAIL $name: every assertion passed"; BAD=$((BAD + 1))
+  elif grep -q '^FAIL (q)' "$WORK/q.txt"; then echo "ok   $name -> fails (q)"
+  else echo "FAIL $name: (q) did not fail"; sed 's/^/       /' "$WORK/q.txt"; BAD=$((BAD + 1)); fi
+}
+mutate_flathub "the tag-mode step has no condition" 's.replace("        if: ${{ env.CANDIDATE == '"'"''"'"' }}\n        shell: bash\n        run: |\n          mkdir", "        shell: bash\n        run: |\n          mkdir", 1)'
+mutate_flathub "the candidate-mode step runs for a tag too" 's.replace("        if: ${{ env.CANDIDATE != '"'"''"'"' }}\n        shell: bash\n        run: |\n          mkdir", "        shell: bash\n        run: |\n          mkdir", 1)'
+mutate_flathub "the update artifact is uploaded for a rehearsal too" 's.replace("if: ${{ success() && env.CANDIDATE == '"'"''"'"' }}", "if: ${{ success() }}", 1)'
+mutate_flathub "the rehearsal artifact is uploaded for a tag too" 's.replace("if: ${{ success() && env.CANDIDATE != '"'"''"'"' }}", "if: ${{ success() }}", 1)'
+mutate_flathub "the rehearsal is named like an update" 's.replace("name: flathub-rehearsal-${{ env.TAG }}\n", "name: flathub-update-${{ env.TAG }}\n", 1)'
+mutate_flathub "the candidate is not checked as a hash" 's.replace("^([0-9a-f]{40})?$", "^.*$", 1)'
+mutate_flathub "the candidate comes from elsewhere than the input" 's.replace("CANDIDATE: ${{ inputs.candidate }}", "CANDIDATE: ${{ github.sha }}", 1)'
+mutate_flathub "the tag step calls the candidate mode" 's.replace("bash scripts/flathub-update.sh \"$TAG\" \"$RUNNER_TEMP/flathub\"", "bash scripts/flathub-update.sh --candidate \"$TAG\" \"$CANDIDATE\" \"$RUNNER_TEMP/flathub\"", 1)'
 
 # (l) needs the neighbours of the file: a copy of the folder with one called workflow made to write
 mkdir "$WORK/wf"; cp "$(dirname "$FILE")"/release.yml "$(dirname "$FILE")"/windows-package.yml "$(dirname "$FILE")"/flathub-update.yml "$WORK/wf/"

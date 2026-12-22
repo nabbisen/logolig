@@ -13,8 +13,10 @@ name: Release
 #     the job summary; a failing step does not hide the later ones;
 #   - job "windows": the Windows package workflow (windows-package.yml) as evidence: the build, the whole test suite and
 #     the unsigned package;
-#   - job "flathub-update" (tag run only): the Flathub update workflow (flathub-update.yml) as evidence: the patch and
-#     its report as an artifact. It is evidence, not a gate (RFC 053 D4);
+#   - job "flathub-update" (tag run) and job "flathub-rehearsal" (rehearsal): the Flathub update workflow (flathub-update.yml) as
+#     evidence: the patch and its report as an artifact. The tag run uses the tag mode of scripts/flathub-update.sh; the
+#     rehearsal uses its candidate mode on the commit of the run, so that the tag run only adds the owner's decision (RFC 053
+#     D2); a rehearsal's artifact is flathub-rehearsal-<version> and is never for taking. Evidence, not a gate (RFC 053 D4);
 #   - job "report": one table of the results, who pushed the tag, what would be published, and a closing line. It fails
 #     when the gate or the Windows job failed;
 #   - job "publish" (tag run only, never in a fork, only when gate, windows and report succeeded): starts by itself, then,
@@ -173,8 +175,8 @@ jobs:
       contents: read
     uses: ./.github/workflows/windows-package.yml
 
-  # The Flathub patch and its report: evidence only (the report shows a failure in red but does not fail for it). The
-  # script needs the pushed tag, so a rehearsal skips it.
+  # The Flathub patch and its report: evidence only (the report shows a failure in red but does not fail for it). A TAG RUN uses
+  # the tag mode of the script and never sets `candidate` (RFC 053 D2: a tag run must always use the tag mode).
   flathub-update:
     needs: version
     if: ${{ github.event_name == 'push' }}
@@ -184,8 +186,21 @@ jobs:
     with:
       tag: ${{ needs.version.outputs.version }}
 
+  # The same job in a REHEARSAL (RFC 053 D2): the candidate mode of the script reads the commit of this run as it would read the
+  # tag, and skips only the checks about a tag. What it makes is a REHEARSAL: the artifact is flathub-rehearsal-<version>, never
+  # flathub-update-<version>, and it is never for taking. Evidence only, like the job above.
+  flathub-rehearsal:
+    needs: version
+    if: ${{ github.event_name == 'workflow_dispatch' && needs.version.outputs.version != '' }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/flathub-update.yml
+    with:
+      tag: ${{ needs.version.outputs.version }}
+      candidate: ${{ github.sha }}
+
   report:
-    needs: [version, gate, windows, flathub-update]
+    needs: [version, gate, windows, flathub-update, flathub-rehearsal]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -196,7 +211,7 @@ jobs:
       R_VERSION: ${{ needs.version.result }}
       R_GATE: ${{ needs.gate.result }}
       R_WINDOWS: ${{ needs.windows.result }}
-      R_FLATHUB: ${{ needs.flathub-update.result }}
+      R_FLATHUB: ${{ github.event_name == 'push' && needs.flathub-update.result || needs.flathub-rehearsal.result }}   # a result is never an empty string, so && || is safe
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -238,9 +253,9 @@ jobs:
             row version "$R_VERSION"
             row gate "$R_GATE"
             row windows "$R_WINDOWS"
-            if [ "$R_FLATHUB" = skipped ] && [ "$GITHUB_EVENT_NAME" != push ]; then row flathub-update "skipped (a rehearsal has no tag)"
-            elif [ "$R_FLATHUB" = success ]; then row flathub-update success
-            else row flathub-update "**$R_FLATHUB** (evidence only: it does not fail the report, the run is red anyway)"; fi
+            if [ "$GITHUB_EVENT_NAME" = push ]; then flathub_row="flathub-update"; else flathub_row="flathub-update (the candidate commit; a rehearsal, never for taking)"; fi
+            if [ "$R_FLATHUB" = success ]; then row "$flathub_row" success
+            else row "$flathub_row" "**$R_FLATHUB** (evidence only: it does not fail the report, the run is red anyway)"; fi
             echo
           } >> "$GITHUB_STEP_SUMMARY"
           [ "$R_GATE" = success ] || bad=1

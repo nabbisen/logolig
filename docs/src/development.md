@@ -103,8 +103,9 @@ linked, because they move between folders.
    date and the screenshot URL at the tag, and `docs/release-notes/X.Y.Z.md`. CI and `Flatpak upstream files` are green on it.
    `scripts/release-check.sh tree X.Y.Z` lists every fact and says what is missing; it passes on the finished commit.
 2. **A rehearsal** (required before the first release with a changed pipeline, because the run after the tag has no pause; otherwise optional): Actions, *Release*, *Run
-   workflow*, with the version. It runs the gate, the Windows build and the crates.io state, prints what would be published,
-   and cannot publish anything.
+   workflow*, with the version. It runs the gate, the Windows build, the Flathub build (the Flathub patch and Flatpak build for the
+   commit that would be tagged, so the tag only adds your decision; its artifact `flathub-rehearsal-X.Y.Z` is never for taking) and
+   the crates.io state, prints what would be published, and cannot publish anything.
 3. **The owner authorizes the release, then the tag:** a signed, annotated tag `X.Y.Z` (no `v`) on that commit, on `main`,
    pushed to `origin`. The push starts the *Release* run: the gate (`scripts/release-check.sh` and
    `scripts/release-check-online.sh`: versions, notes, dates, GitHub's verification of the signature, CI on the commit,

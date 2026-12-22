@@ -190,7 +190,10 @@ runs "$P" 1.2.3 "$C2"; fail $? "a second run on the changed checkout" "is not cl
 STUBS=$WORK/stubs; mkdir -p "$STUBS"
 cat > "$STUBS/flatpak-builder" <<'SH'
 #!/bin/sh
-echo "stub flatpak-builder: $*" > "$STUB_LOG"; exit "${STUB_BUILD_RC:-0}"
+echo "stub flatpak-builder: $*" > "$STUB_LOG"
+for last in "$@"; do :; done   # the manifest is the last argument: a copy is kept for the test to read (it is a scratch copy in the candidate mode)
+[ -z "${STUB_MANIFEST_COPY:-}" ] || cp "$last" "$STUB_MANIFEST_COPY"
+exit "${STUB_BUILD_RC:-0}"
 SH
 cat > "$STUBS/flatpak-builder-lint" <<'SH'
 #!/bin/sh
@@ -333,6 +336,80 @@ Pbad=$(PKG_APP=logolig-app APP_EXTRA=$'[[bin]\nname = ' project); Cbad=$(checkou
 nothing_written "$Cbad" "... a manifest that cannot be read"
 Cother=$(checkout_building logolig-app-tools); runs "$PN" 1.2.3 "$Cother"; ok $? "another package whose name only begins with logolig-app"
 if grep -q -- '-p logolig-app-tools$' "$Cother/$MANI" && ! grep -q 'build line:' "$OUT"; then echo "ok   ... is not touched"; else echo "FAIL logolig-app-tools was changed"; BAD=$((BAD + 1)); fi
+rm -f "$MARK"
+
+# --- 5e RFC 053 D2: the candidate mode (the rehearsal): a commit read as a tag is read; only the checks about a tag are skipped ------------
+PC=$(PKG_APP=logolig STUB=yes project)              # the real 1.34.0 layout; the tag 1.2.3 is on the commit CC
+CC=$(git -C "$PC" rev-parse '1.2.3^{commit}')
+mkdir -p "$PT/d2/t" "$PT/d2/c"
+Ct=$(checkout_building logolig-app); rm -f "$MARK"; runs "$PC" 1.2.3 "$Ct" --patch "$PT/d2/t/flathub-update-1.2.3.patch"; ok $? "candidate: the tag mode, for the comparison"
+Cc=$(checkout_building logolig-app); rm -f "$MARK"; runs "$PC" --candidate 1.2.3 "$CC" "$Cc" --patch "$PT/d2/c/flathub-rehearsal-1.2.3.patch"; ok $? "candidate: the commit of the real 1.34.0 layout is accepted"
+if [ -e "$MARK" ]; then echo "ok   ... the generator ran"; else echo "FAIL the generator did not run for the candidate"; BAD=$((BAD + 1)); fi
+has "$OUT" "build line: -p logolig-app -> -p logolig (manifest line 8)" "... the same build-line rewrite as the tag mode (the stub is not mistaken for the program)"
+if cmp -s "$PT/d2/t/flathub-update-1.2.3.patch" "$PT/d2/c/flathub-rehearsal-1.2.3.patch"; then echo "ok   ... the patch is byte for byte the tag mode's (manifest and cargo-sources.json)"; else echo "FAIL the candidate patch differs from the tag patch"; diff "$PT/d2/t/flathub-update-1.2.3.patch" "$PT/d2/c/flathub-rehearsal-1.2.3.patch" | head -20 | sed 's/^/       /'; BAD=$((BAD + 1)); fi
+if [ "$(head -n 1 "$PT/d2/c/report.txt")" = "REHEARSAL: this patch is for a candidate commit, not for a tag; do not take it" ]; then echo "ok   ... report.txt starts with the REHEARSAL line"; else echo "FAIL the first line of the candidate report:"; head -3 "$PT/d2/c/report.txt" | sed 's/^/       /'; BAD=$((BAD + 1)); fi
+has "$PT/d2/c/report.txt" "tag signature: none (a candidate commit has no tag)" "... and says there was no tag to check"
+if ! grep -q REHEARSAL "$PT/d2/t/report.txt"; then echo "ok   ... the tag mode's report has no REHEARSAL line"; else echo "FAIL the tag report is marked as a rehearsal"; BAD=$((BAD + 1)); fi
+has "$OUT" "REHEARSAL: nothing was staged or committed, and nothing here is for taking" "... the printed summary says it is not for taking"
+if ! grep -q 'Read the diff' "$OUT"; then echo "ok   ... and does not invite the owner to commit it"; else echo "FAIL the candidate output invites a commit"; BAD=$((BAD + 1)); fi
+# an UNTAGGED commit: the point of the mode. The release entry of 1.2.4 is in the MetaInfo of the commit; there is no tag 1.2.4 anywhere.
+sed -i 's|    <release version="1.2.3" date="2026-01-02">|    <release version="1.2.4" date="2026-01-03"/>\n&|' "$PC/$METAINFO"; git -C "$PC" commit -q -am "release 1.2.4 (untagged)"; printf '# an uncommitted change of the working tree\n' >> "$PC/Cargo.lock"
+CN=$(git -C "$PC" rev-parse HEAD); Cu=$(checkout_building logolig-app); mkdir "$PT/d2/u"
+runs "$PC" --candidate 1.2.4 "$CN" "$Cu" --patch "$PT/d2/u/flathub-rehearsal-1.2.4.patch"; ok $? "candidate: a commit that has no tag at all"
+if grep -q 'tag: 1.2.4' "$Cu/$MANI" && grep -q "commit: $CN" "$Cu/$MANI"; then echo "ok   ... the manifest has the version and the candidate commit"; else echo "FAIL the manifest of the untagged candidate:"; sed 's/^/       /' "$Cu/$MANI"; BAD=$((BAD + 1)); fi
+Cx=$(checkout); rm -f "$MARK"; runs "$PC" 1.2.4 "$Cx"; fail $? "the tag mode still refuses that version (no tag): a tag run cannot fall back to a commit" "the tag 1.2.4 does not exist"
+nothing_written "$Cx" "... and writes nothing"
+# the same reading as a tag: the commit's own files, not the working tree's
+if grep -q "$(git -C "$PC" show "$CN:Cargo.lock" | sha256sum | cut -d' ' -f1)" "$Cu/cargo-sources.json" && ! grep -q "$(sha256sum < "$PC/Cargo.lock" | cut -d' ' -f1)" "$Cu/cargo-sources.json"; then echo "ok   ... the generator was given the Cargo.lock of the commit, not the working tree's"; else echo "FAIL the candidate used the wrong Cargo.lock"; BAD=$((BAD + 1)); fi
+# step 3b reads the manifests of the candidate commit, not of HEAD: the commit has the 1.33.0 layout, a LATER commit renames the program
+PH=$(PKG_APP=logolig-app APP_EXTRA="$BIN_LOGOLIG" project); CH=$(git -C "$PH" rev-parse '1.2.3^{commit}')
+git -C "$PH" mv crates/app crates/program; printf '[package]\nname = "logolig"\nversion = "1.2.3"\n' > "$PH/crates/program/Cargo.toml"; git -C "$PH" commit -q -am "later: the program is renamed and moved"
+Ch=$(checkout_building logolig-app); runs "$PH" --candidate 1.2.3 "$CH" "$Ch"; ok $? "candidate: an older commit with a later HEAD"
+if grep -q -- '-p logolig-app$' "$Ch/$MANI" && ! grep -q 'build line:' "$OUT"; then echo "ok   ... the build line is decided by the manifests of the commit (the program is logolig-app there), not by HEAD"; else echo "FAIL the build line followed HEAD:"; sed 's/^/       /' "$OUT"; BAD=$((BAD + 1)); fi
+# what it must refuse
+Cr=$(checkout); rm -f "$MARK"; runs "$PC" --candidate 9.9.9 "$CC" "$Cr"; fail $? "candidate: a version whose MetaInfo release is missing" "has no <release version=\"9.9.9\""
+runs "$PC" --candidate 1.2.3 1.2.3 "$Cr"; fail $? "candidate: a tag given instead of a commit" "full 40-hex commit hash"
+runs "$PC" --candidate 1.2.3 master "$Cr"; fail $? "candidate: a branch name" "full 40-hex commit hash"
+runs "$PC" --candidate 1.2.3 "${CC:0:12}" "$Cr"; fail $? "candidate: a short hash" "full 40-hex commit hash"
+runs "$PC" --candidate 1.2.3 "${CC^^}" "$Cr"; fail $? "candidate: an upper-case hash" "full 40-hex commit hash"
+runs "$PC" --candidate 1.2.3 'abc;touch /tmp/pwned-d2' "$Cr"; fail $? "candidate: a hostile value" "full 40-hex commit hash"
+runs "$PC" --candidate 1.2.3 0000000000000000000000000000000000000000 "$Cr"; fail $? "candidate: a hash that is no commit of this repository" "is not a commit of this repository"
+TREE=$(git -C "$PC" rev-parse 'HEAD^{tree}'); runs "$PC" --candidate 1.2.3 "$TREE" "$Cr"; fail $? "candidate: the hash of a tree" "is not a commit of this repository"
+runs "$PC" --candidate v1.2 "$CC" "$Cr"; fail $? "candidate: a version that is not X.Y.Z" "must look like X.Y.Z"
+runs "$PC" --candidate 1.2.3 "$CC"; fail $? "candidate: a missing checkout argument is a usage error" "usage:"
+runs "$PC" "$CC" "$Cr"; fail $? "tag mode: a commit given instead of a tag" "must look like X.Y.Z"
+runs "$PC" 1.2.3 "$Cr" --candidate; fail $? "tag mode: --candidate is not an option of the tag mode" "usage:"
+if [ ! -e /tmp/pwned-d2 ]; then echo "ok   ... nothing hostile was executed"; else echo "FAIL /tmp/pwned-d2 exists"; BAD=$((BAD + 1)); fi
+nothing_written "$Cr" "candidate: the refused runs leave the checkout alone"
+mkdir -p "$PT/d2/n"
+runs "$PC" --candidate 1.2.3 "$CC" "$Cr" --patch "$PT/d2/n/x.patch"; fail $? "candidate: a patch not named flathub-rehearsal-*" "must be named flathub-rehearsal-"
+runs "$PC" 1.2.3 "$Cr" --patch "$PT/d2/n/flathub-rehearsal-1.2.3.patch"; fail $? "tag mode: a patch named like a rehearsal" "must not be named like a rehearsal"
+nofile "$PT/d2/n/x.patch" "... no patch was written"
+# the checks of a candidate are the same as a tag's for everything but the tag
+C2=$(checkout); echo x >> "$C2/cargo-sources.json"; runs "$PC" --candidate 1.2.3 "$CC" "$C2"; fail $? "candidate: a modified checkout" "is not clean"
+C2=$(checkout); edit_manifest "$C2" '/^ *tag: /d'; runs "$PC" --candidate 1.2.3 "$CC" "$C2"; fail $? "candidate: a manifest with zero tag: lines" "has 0 lines 'tag: X.Y.Z'"
+rm -f "$MARK"; C2=$(checkout_building logolig-app); TESTDIR=$GEN_BAD runs "$PC" --candidate 1.2.3 "$CC" "$C2"; fail $? "candidate: a generator whose hash does not match" "does not match the pinned one"
+nothing_written "$C2" "... nothing written, nothing run"
+Cb=$(checkout); runs "$PC" --candidate 1.2.3 "$CC" "$Cb"; ok $? "candidate: the manifest has the usual Flathub shape and no build line: unaffected"
+# --build: flatpak-builder gets a copy without the tag: line; the lint, the patch and the checkout keep it
+cbuild() {   # cbuild MODE-ARGS... : the script with --build, the stubs and a copy of the manifest the builder was given
+  local c=$1 pf=$2; shift 2
+  ( cd "$PC" && env XDG_CACHE_HOME="$CACHE" STUB_LOG="$WORK/stub.log" STUB_MANIFEST_COPY="$WORK/built-manifest.yml" PATH="$STUBS:$PATH" LOGOLIG_TEST_MARKER="$MARK" LOGOLIG_FLATHUB_TEST="$GEN" bash scripts/flathub-update.sh "$@" "$c" --build --patch "$pf" ) > "$OUT" 2>&1
+}
+rm -f "$WORK/built-manifest.yml"; Cb1=$(checkout_building logolig-app); mkdir "$PT/d2/b1"
+cbuild "$Cb1" "$PT/d2/b1/flathub-rehearsal-1.2.3.patch" --candidate 1.2.3 "$CC"; ok $? "candidate --build: the build and both lints pass with the stubs"
+if ! grep -q '^ *tag:' "$WORK/built-manifest.yml" && grep -q "^ *commit: $CC" "$WORK/built-manifest.yml" && grep -q -- '-p logolig$' "$WORK/built-manifest.yml"; then echo "ok   ... the manifest the builder got has no tag: line, has the candidate commit, builds -p logolig"; else echo "FAIL the manifest given to the builder:"; sed 's/^/       /' "$WORK/built-manifest.yml"; BAD=$((BAD + 1)); fi
+if grep -q "^ *tag: 1.2.3" "$Cb1/$MANI" && grep -q '+        tag: 1.2.3' "$PT/d2/b1/flathub-rehearsal-1.2.3.patch"; then echo "ok   ... the real checkout and the patch keep the tag: line (the patch equals the tag mode's)"; else echo "FAIL the checkout or the patch lost the tag: line"; BAD=$((BAD + 1)); fi
+if grep -qF "lint: manifest $Cb1/$MANI" "$WORK/stub.log"; then echo "ok   ... the manifest lint reads the real checkout's manifest"; else echo "FAIL the manifest lint did not read the real manifest:"; cat "$WORK/stub.log"; BAD=$((BAD + 1)); fi
+has "$PT/d2/b1/report.txt" "build and lint: ok" "... the report says the build and lint passed"
+has "$PT/d2/b1/report.txt" "build: from a copy of the manifest without its tag: line" "... and says how the build was done"
+if [ -z "$(ls -A "$CACHE")" ]; then echo "ok   ... nothing is left in the cache directory"; else echo "FAIL left in the cache directory: $(ls -A "$CACHE")"; BAD=$((BAD + 1)); fi
+rm -f "$WORK/built-manifest.yml"; Cb2=$(checkout_building logolig-app); mkdir "$PT/d2/b2"
+cbuild "$Cb2" "$PT/d2/b2/flathub-update-1.2.3.patch" 1.2.3; ok $? "tag --build: the same stubs"
+if grep -q "^ *tag: 1.2.3" "$WORK/built-manifest.yml"; then echo "ok   ... the tag mode builds the manifest with its tag: line, untouched"; else echo "FAIL the tag mode's builder manifest has no tag: line"; BAD=$((BAD + 1)); fi
+if ! grep -q "candidate-copy" "$WORK/stub.log"; then echo "ok   ... and not a candidate copy"; else echo "FAIL the tag mode built a candidate copy"; BAD=$((BAD + 1)); fi
+Cb3=$(checkout_building logolig-app); mkdir "$PT/d2/b3"; ( cd "$PC" && env XDG_CACHE_HOME="$CACHE" STUB_LOG="$WORK/stub.log" STUB_BUILD_RC=1 PATH="$STUBS:$PATH" LOGOLIG_TEST_MARKER="$MARK" LOGOLIG_FLATHUB_TEST="$GEN" bash scripts/flathub-update.sh --candidate 1.2.3 "$CC" "$Cb3" --build --patch "$PT/d2/b3/flathub-rehearsal-1.2.3.patch" ) > "$OUT" 2>&1
+fail $? "candidate --build: a failed build fails the run" "the build failed"; nofile "$PT/d2/b3/flathub-rehearsal-1.2.3.patch" "... and leaves no patch"
 rm -f "$MARK"
 
 # --- 6 the scripts never do what they must not -------------------------------------------------------------------------

@@ -2,11 +2,22 @@
 # flathub-update.sh: prepare the Flathub update for a release tag (RFC 044). The owner commits; this script does not.
 #
 # Usage (run it from anywhere; it works on THIS repository, the one the script is in):
-#   scripts/flathub-update.sh <tag> <flathub-checkout> [--build]
+#   scripts/flathub-update.sh <tag> <flathub-checkout> [--build] [--patch <file>]                       the TAG MODE (the real update)
+#   scripts/flathub-update.sh --candidate <X.Y.Z> <commit> <flathub-checkout> [--build] [--patch <file>]   the CANDIDATE MODE (a rehearsal)
 #     <tag>              the release tag, X.Y.Z (no "v"), annotated, pushed to origin
 #     <flathub-checkout> a clean git clone of https://github.com/flathub/io.github.nabbisen.Logolig on `master`
 #     --build            afterwards: flatpak-builder (forced clean; its repository is under $XDG_CACHE_HOME or ~/.cache, so that the
 #                        lint in the Flatpak Builder's sandbox, which does not see /tmp, can read it; removed at the end) and flatpak-builder-lint
+#     --candidate        (RFC 053 D2) the release rehearsal: the version X.Y.Z of a release that is not tagged yet, and the full 40-hex hash
+#                        of the commit that would be tagged. Everything is read from that commit exactly as the tag mode reads it from the
+#                        tag (Cargo.lock, the MetaInfo release entry, every Cargo.toml for step 3b, the manifest edits, the generator, the
+#                        build, the lint); only the checks ABOUT A TAG are skipped (exists, annotated, on origin, `tag -v`). It is chosen
+#                        by this argument alone, there is no environment variable and no fallback: a tag run uses the tag mode, and a
+#                        tag or a branch name given to --candidate, or a commit given to the tag mode, is an error. What it makes is
+#                        never for taking: with --patch the file name must start with `flathub-rehearsal-`, and report.txt starts with
+#                        the line `REHEARSAL: ...`. With --build, flatpak-builder gets a COPY of the checkout whose `tag:` line is removed
+#                        (the tag does not exist yet, so it could not be fetched; the `commit:` line alone names the source); the
+#                        patch and the lint of the manifest use the real checkout, which keeps its `tag:` line.
 #
 # What it does, in this order, stopping at the first failure with a plain message:
 #   1. the tag: looks like X.Y.Z; exists here; is an annotated tag; is on origin with the same commit; the MetaInfo
@@ -62,12 +73,23 @@ FLATHUB_ORIGIN_RE='^(https://github\.com/|git@github\.com:|ssh://git@github\.com
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 die() { echo "flathub-update: $1" >&2; exit 1; }
-usage() { echo "usage: $0 <tag> <flathub-checkout> [--build] [--patch <file>]" >&2; exit 2; }
+usage() { echo "usage: $0 <tag> <flathub-checkout> [--build] [--patch <file>]   or   $0 --candidate <X.Y.Z> <commit> <flathub-checkout> [--build] [--patch <file>]" >&2; exit 2; }
 
-[ $# -ge 2 ] || usage
-TAG=$1
-CHECKOUT=$2
-shift 2
+MODE=tag
+CANDIDATE_COMMIT=""
+if [ "${1:-}" = --candidate ]; then
+  MODE=candidate
+  [ $# -ge 4 ] || usage
+  TAG=$2
+  CANDIDATE_COMMIT=$3
+  CHECKOUT=$4
+  shift 4
+else
+  [ $# -ge 2 ] || usage
+  TAG=$1
+  CHECKOUT=$2
+  shift 2
+fi
 BUILD=no
 PATCH=""
 while [ $# -gt 0 ]; do
@@ -89,33 +111,54 @@ if [ -n "$PATCH" ]; then
   [ -d "$(dirname "$PATCH")" ] || die "the directory of the patch file does not exist: $(dirname "$PATCH")"
   PATCH="$(cd "$(dirname "$PATCH")" && pwd)/$(basename "$PATCH")"
   REPORT="$(dirname "$PATCH")/report.txt"
+  case "$MODE:$(basename "$PATCH")" in
+    candidate:flathub-rehearsal-*) ;;
+    candidate:*) die "the patch of a candidate must be named flathub-rehearsal-*: it is never for taking, and its name must say so" ;;
+    tag:*rehearsal*) die "the patch of a tag must not be named like a rehearsal: use the tag mode only for a real tag" ;;
+  esac
   [ ! -e "$PATCH" ] || die "the patch file $PATCH already exists (it is not overwritten)"
   [ ! -e "$REPORT" ] || die "the report file $REPORT already exists (it is not overwritten)"
 fi
 
-# 1. The tag ---------------------------------------------------------------------------------------------------------
+# 1. The tag (the tag mode) or the candidate commit (the candidate mode) ------------------------------------------------
 grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' <<<"$TAG" || die "the tag '$TAG' must look like X.Y.Z (three numbers, no 'v')"
-git -C "$ROOT" rev-parse --verify --quiet "refs/tags/$TAG" >/dev/null || die "the tag $TAG does not exist in this repository"
-[ "$(git -C "$ROOT" cat-file -t "refs/tags/$TAG")" = tag ] || die "the tag $TAG is not an annotated tag (it is a lightweight tag); releases use annotated, signed tags"
-TAG_COMMIT=$(git -C "$ROOT" rev-parse "refs/tags/$TAG^{commit}")
-REMOTE_LINES=$(git -C "$ROOT" ls-remote --tags origin "refs/tags/$TAG" "refs/tags/$TAG^{}") || die "could not read the tags of origin (git ls-remote origin failed)"
-REMOTE_COMMIT=$(awk -v ref="refs/tags/$TAG^{}" '$2 == ref { print $1 }' <<<"$REMOTE_LINES")
-[ -n "$REMOTE_LINES" ] || die "the tag $TAG is not on origin: push the tag to origin first"
-[ -n "$REMOTE_COMMIT" ] || die "the tag $TAG on origin is not an annotated tag"
-[ "$REMOTE_COMMIT" = "$TAG_COMMIT" ] || die "the tag $TAG points to $TAG_COMMIT here and to $REMOTE_COMMIT on origin"
-RELEASE_RE="<release[[:space:]]+[^>]*version=\"${TAG//./\\.}\""
-META=$(git -C "$ROOT" show "$TAG:$METAINFO" 2>/dev/null || true)   # captured: `grep -q` in a pipe would SIGPIPE `git show` under pipefail
-grep -Eq "$RELEASE_RE" <<<"$META" || die "the MetaInfo at the tag ($METAINFO) has no <release version=\"$TAG\": the release procedure puts it there before the tag"
-git -C "$ROOT" cat-file -e "$TAG:Cargo.lock" 2>/dev/null || die "the tag $TAG has no Cargo.lock"
-echo "tag $TAG -> $TAG_COMMIT (annotated, on origin, MetaInfo has the release)"
 SIG_STATE="not verified here"
-if VERIFY=$(git -C "$ROOT" tag -v "$TAG" 2>&1); then
-  echo "signature: verified"
-  SIG_STATE=verified
-elif grep -q 'BAD signature' <<<"$VERIFY"; then
-  die "the signature of the tag $TAG is BAD: $(grep 'BAD signature' <<<"$VERIFY" | head -1)"
+if [ "$MODE" = tag ]; then
+  REV=$TAG
+  git -C "$ROOT" rev-parse --verify --quiet "refs/tags/$TAG" >/dev/null || die "the tag $TAG does not exist in this repository"
+  [ "$(git -C "$ROOT" cat-file -t "refs/tags/$TAG")" = tag ] || die "the tag $TAG is not an annotated tag (it is a lightweight tag); releases use annotated, signed tags"
+  TAG_COMMIT=$(git -C "$ROOT" rev-parse "refs/tags/$TAG^{commit}")
+  REMOTE_LINES=$(git -C "$ROOT" ls-remote --tags origin "refs/tags/$TAG" "refs/tags/$TAG^{}") || die "could not read the tags of origin (git ls-remote origin failed)"
+  REMOTE_COMMIT=$(awk -v ref="refs/tags/$TAG^{}" '$2 == ref { print $1 }' <<<"$REMOTE_LINES")
+  [ -n "$REMOTE_LINES" ] || die "the tag $TAG is not on origin: push the tag to origin first"
+  [ -n "$REMOTE_COMMIT" ] || die "the tag $TAG on origin is not an annotated tag"
+  [ "$REMOTE_COMMIT" = "$TAG_COMMIT" ] || die "the tag $TAG points to $TAG_COMMIT here and to $REMOTE_COMMIT on origin"
 else
-  echo "WARNING: the signature of the tag $TAG could not be verified here ($(tail -1 <<<"$VERIFY")); a key missing from the keyring looks like this" >&2
+  # Only the checks ABOUT A TAG are skipped. The commit must be a full hash of a commit of this repository: a tag name, a branch name
+  # or a short hash is refused, so that a tag can never reach this mode by "the tag is missing, use the commit".
+  REV=$CANDIDATE_COMMIT
+  grep -Eq '^[0-9a-f]{40}$' <<<"$CANDIDATE_COMMIT" || die "the candidate must be a full 40-hex commit hash (a tag or a branch name is refused: a tag run uses the tag mode)"
+  [ "$(git -C "$ROOT" cat-file -t "$CANDIDATE_COMMIT" 2>/dev/null || true)" = commit ] || die "the candidate $CANDIDATE_COMMIT is not a commit of this repository"
+  TAG_COMMIT=$CANDIDATE_COMMIT
+fi
+if [ "$MODE" = tag ]; then AT="the tag"; HAS="the tag $TAG"; else AT="the candidate commit"; HAS="the candidate commit"; fi
+RELEASE_RE="<release[[:space:]]+[^>]*version=\"${TAG//./\\.}\""
+META=$(git -C "$ROOT" show "$REV:$METAINFO" 2>/dev/null || true)   # captured: `grep -q` in a pipe would SIGPIPE `git show` under pipefail
+grep -Eq "$RELEASE_RE" <<<"$META" || die "the MetaInfo at $AT ($METAINFO) has no <release version=\"$TAG\": the release procedure puts it there before the tag"
+git -C "$ROOT" cat-file -e "$REV:Cargo.lock" 2>/dev/null || die "$HAS has no Cargo.lock"
+if [ "$MODE" = tag ]; then
+  echo "tag $TAG -> $TAG_COMMIT (annotated, on origin, MetaInfo has the release)"
+  if VERIFY=$(git -C "$ROOT" tag -v "$TAG" 2>&1); then
+    echo "signature: verified"
+    SIG_STATE=verified
+  elif grep -q 'BAD signature' <<<"$VERIFY"; then
+    die "the signature of the tag $TAG is BAD: $(grep 'BAD signature' <<<"$VERIFY" | head -1)"
+  else
+    echo "WARNING: the signature of the tag $TAG could not be verified here ($(tail -1 <<<"$VERIFY")); a key missing from the keyring looks like this" >&2
+  fi
+else
+  SIG_STATE="none (a candidate commit has no tag)"
+  echo "REHEARSAL: candidate $TAG -> commit $TAG_COMMIT (MetaInfo has the release); there is no tag to check, nothing here is for taking"
 fi
 
 # 2. The checkout ----------------------------------------------------------------------------------------------------
@@ -175,14 +218,14 @@ SED_BUILD=()
 if [ -n "$BUILD_LINES" ]; then
   app_is_program=no
   while IFS= read -r f; do
-    toml=$(git -C "$ROOT" show "$TAG:$f") || die "could not read $f at the tag $TAG"   # captured: `grep -q` in a pipe would SIGPIPE `git show` under pipefail
+    toml=$(git -C "$ROOT" show "$REV:$f") || die "could not read $f at $AT"   # captured: `grep -q` in a pipe would SIGPIPE `git show` under pipefail
     rc=0; is_app_program "$toml" || rc=$?
     case $rc in
       0) app_is_program=yes; break ;;
       1) ;;
-      *) die "could not read $f at the tag $TAG as a Cargo manifest (python3 with tomllib, 3.11 or newer, is needed): nothing was changed" ;;
+      *) die "could not read $f at $AT as a Cargo manifest (python3 with tomllib, 3.11 or newer, is needed): nothing was changed" ;;
     esac
-  done < <(git -C "$ROOT" ls-tree -r --name-only "$TAG" | grep -E '(^|/)Cargo\.toml$')
+  done < <(git -C "$ROOT" ls-tree -r --name-only "$REV" | grep -E '(^|/)Cargo\.toml$')
   if [ "$app_is_program" = no ]; then
     while IFS= read -r n; do
       old=$(sed -n "${n}p" "$M" | grep -oE '(-p|--package)[[:space:]=]+logolig-app' | head -1)
@@ -216,7 +259,7 @@ if [ -z "${LOGOLIG_FLATHUB_TEST:-}" ]; then
     || die "could not install the generator's pinned Python dependencies"
   PY="$SCRATCH/venv/bin/python"
 fi
-git -C "$ROOT" show "$TAG:Cargo.lock" > "$SCRATCH/work/Cargo.lock"
+git -C "$ROOT" show "$REV:Cargo.lock" > "$SCRATCH/work/Cargo.lock"
 # From the work directory, so that nothing is run from inside the downloaded directory; its git cache is in the scratch.
 ( cd "$SCRATCH/work" && XDG_CACHE_HOME="$SCRATCH/cache" "$PY" -I "$SCRATCH/gen/flatpak-cargo-generator.py" Cargo.lock -o cargo-sources.json ) \
   || die "the generator failed (its output is above); nothing was changed in the checkout"
@@ -236,11 +279,13 @@ finish() {
   git -C "$CHECKOUT" diff --no-color --no-ext-diff > "$PATCH" || die "could not write the patch $PATCH"
   [ -s "$PATCH" ] || { rm -f "$PATCH"; die "the update changes nothing in the checkout (the Flathub repository may already hold the tag $TAG): no patch was written"; }
   {
+    [ "$MODE" != candidate ] || echo "REHEARSAL: this patch is for a candidate commit, not for a tag; do not take it"
     echo "Flathub update prepared by scripts/flathub-update.sh (RFC 050); facts only, no text for Flathub"
     echo "tag: $OLD_TAG -> $TAG"
     echo "commit: $OLD_COMMIT -> $NEW_COMMIT"
     [ -z "$BUILD_TEXT" ] || echo "$BUILD_TEXT"
     echo "tag signature: $SIG_STATE"
+    [ "$MODE" != candidate ] || echo "build: from a copy of the manifest without its tag: line (the tag does not exist yet); the commit: line names the source"
     echo "flathub base: $(git -C "$CHECKOUT" rev-parse HEAD)"
     if [ -n "${LOGOLIG_FLATHUB_TEST:-}" ]; then echo "generator: a stand-in (test)"; else echo "generator: flatpak-builder-tools $GEN_COMMIT, sha256 $have_sha"; fi
     echo "$SOURCES sha256: $(sha256sum "$CHECKOUT/$SOURCES" | cut -d' ' -f1)"
@@ -259,7 +304,11 @@ echo "commit: $OLD_COMMIT -> $NEW_COMMIT"
 echo
 git -C "$CHECKOUT" diff --stat
 echo
-echo "Nothing was staged or committed. Read the diff (git -C '$CHECKOUT' diff $MANIFEST), then commit and push or open the pull request yourself."
+if [ "$MODE" = candidate ]; then
+  echo "REHEARSAL: nothing was staged or committed, and nothing here is for taking: it is for a candidate commit, not for a tag."
+else
+  echo "Nothing was staged or committed. Read the diff (git -C '$CHECKOUT' diff $MANIFEST), then commit and push or open the pull request yourself."
+fi
 
 # --build: flatpak-builder in the scratch directory, then the lint --------------------------------------------------
 if [ "$BUILD" != yes ]; then finish "not run"; exit 0; fi
@@ -272,8 +321,19 @@ command -v flatpak-builder >/dev/null || die "flatpak-builder is not installed: 
 mkdir -p "${XDG_CACHE_HOME:-${HOME:?}/.cache}" || die "could not make the cache directory for the repository"
 REPO_DIR=$(mktemp -d "${XDG_CACHE_HOME:-$HOME/.cache}/flathub-update.XXXXXX") || die "could not make a repository directory under the cache directory"
 REPO="$REPO_DIR/repo"
+BUILD_M=$M
+if [ "$MODE" = candidate ]; then
+  # The tag of a candidate does not exist yet, so flatpak-builder could not fetch it: it builds a COPY of the checkout (the files the
+  # manifest names sit next to it) whose `tag:` line is removed, so the `commit:` line alone names the source. The real checkout, the
+  # patch and the manifest lint keep the `tag:` line.
+  mkdir "$SCRATCH/candidate-copy"
+  ( cd "$CHECKOUT" && tar --exclude=.git -cf - . ) | ( cd "$SCRATCH/candidate-copy" && tar -xf - ) || die "could not copy the checkout for the candidate build"
+  BUILD_M="$SCRATCH/candidate-copy/$MANIFEST"
+  sed -i "$((URL_LINE + 1))d" "$BUILD_M"
+  [ "$(grep -Ec -- "$TAG_RE" "$BUILD_M" || true)" = 0 ] && [ "$(grep -Ec -- "$COMMIT_RE" "$BUILD_M" || true)" = 1 ] || die "the candidate copy of the manifest is not as expected (no tag: line, one commit: line)"
+fi
 ( cd "$SCRATCH" && flatpak-builder --user --install-deps-from=flathub --force-clean --state-dir="$SCRATCH/state" \
-    --repo="$REPO" "$SCRATCH/build" "$M" ) || die "the build failed (its output is above)"
+    --repo="$REPO" "$SCRATCH/build" "$BUILD_M" ) || die "the build failed (its output is above)"
 echo "== lint =="
 if command -v flatpak-builder-lint >/dev/null; then
   LINT=(flatpak-builder-lint)

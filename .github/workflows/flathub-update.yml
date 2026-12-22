@@ -12,8 +12,13 @@ name: Flathub update
 #     starts one run, not two. The artifact flathub-update-<tag> is attached to that Release run;
 #   - by hand (workflow_dispatch) with the tag as input: the scripts are those of the branch the run is started on
 #     (main); the tag's Cargo.lock and MetaInfo are read from the tag by the script, as always.
-# Both kinds of start give the same two inputs; github.event_name inside a called workflow is the caller's, so nothing
-# here depends on it.
+#   - as the job "flathub-rehearsal" of the Release workflow, in a REHEARSAL (RFC 053 D2): the input `candidate` is the full hash
+#     of the commit that would be tagged, and `tag` is the version of the release to come. The script is called in its candidate
+#     mode (scripts/flathub-update.sh --candidate): it reads that commit as it reads a tag and skips only the checks about a
+#     tag. What it makes is NEVER for taking: the artifact is flathub-rehearsal-<version> (never flathub-update-<...>), the patch
+#     is flathub-rehearsal-<version>.patch and report.txt starts with a REHEARSAL line. A tag run never sets `candidate`, and
+#     which script mode runs depends on that input only (an empty one is the tag mode: no fallback either way).
+# Both kinds of start give the same inputs; github.event_name inside a called workflow is the caller's, so nothing here depends on it.
 
 on:
   workflow_call:
@@ -27,6 +32,11 @@ on:
         required: false
         default: ''
         type: string
+      candidate:
+        description: 'A rehearsal: the full commit hash (40 hex) that would be tagged; then `tag` is only the version to come. Empty: a real tag.'
+        required: false
+        default: ''
+        type: string
   workflow_dispatch:
     inputs:
       tag:
@@ -35,6 +45,11 @@ on:
         type: string
       flathub_base:
         description: 'Optional: a Flathub commit or branch to start from instead of the current master (to prepare an update again after it was merged, or to compare with an older state). Empty: master.'
+        required: false
+        default: ''
+        type: string
+      candidate:
+        description: 'A rehearsal: the full commit hash (40 hex) that would be tagged; then `tag` is only the version to come. Empty: a real tag.'
         required: false
         default: ''
         type: string
@@ -51,12 +66,15 @@ jobs:
       # an input or a ref name is data: it goes through an environment variable and is checked below, never into a command line
       TAG: ${{ inputs.tag }}
       FLATHUB_BASE: ${{ inputs.flathub_base }}
+      CANDIDATE: ${{ inputs.candidate }}
     steps:
       - name: The tag
         shell: bash
         run: |
           [[ "$TAG" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "the tag '$TAG' must look like X.Y.Z"; exit 1; }
-          echo "tag $TAG (event $GITHUB_EVENT_NAME, ref $GITHUB_REF)"
+          [[ "$CANDIDATE" =~ ^([0-9a-f]{40})?$ ]] || { echo "the candidate must be empty (a tag) or a full 40-hex commit hash"; exit 1; }
+          if [ -n "$CANDIDATE" ]; then echo "REHEARSAL: version $TAG, candidate commit $CANDIDATE (event $GITHUB_EVENT_NAME, ref $GITHUB_REF): nothing made here is for taking"
+          else echo "tag $TAG (event $GITHUB_EVENT_NAME, ref $GITHUB_REF)"; fi
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -96,13 +114,26 @@ jobs:
           fi
           echo "Flathub base: $(git -C "$RUNNER_TEMP/flathub" rev-parse HEAD) $(git -C "$RUNNER_TEMP/flathub" log -1 --format=%s)"
 
-      - name: Prepare the update (the script; build and lint included)
+      - name: Prepare the update (the script, tag mode; build and lint included)
+        if: ${{ env.CANDIDATE == '' }}
         shell: bash
         run: |
           mkdir "$RUNNER_TEMP/out"
           start=$(date +%s)
           rc=0
           bash scripts/flathub-update.sh "$TAG" "$RUNNER_TEMP/flathub" --build --patch "$RUNNER_TEMP/out/flathub-update-$TAG.patch" 2>&1 | tee "$RUNNER_TEMP/build.log" || rc=$?
+          echo "the script took $(( $(date +%s) - start )) s and ended with status $rc"
+          df -h /
+          exit "$rc"
+
+      - name: Prepare the REHEARSAL (the script, candidate mode; build and lint included)
+        if: ${{ env.CANDIDATE != '' }}
+        shell: bash
+        run: |
+          mkdir "$RUNNER_TEMP/out"
+          start=$(date +%s)
+          rc=0
+          bash scripts/flathub-update.sh --candidate "$TAG" "$CANDIDATE" "$RUNNER_TEMP/flathub" --build --patch "$RUNNER_TEMP/out/flathub-rehearsal-$TAG.patch" 2>&1 | tee "$RUNNER_TEMP/build.log" || rc=$?
           echo "the script took $(( $(date +%s) - start )) s and ended with status $rc"
           df -h /
           exit "$rc"
@@ -114,11 +145,18 @@ jobs:
           out="$RUNNER_TEMP/out"
           grep -q '^build and lint: ok$' "$out/report.txt" || { echo "the report does not say 'build and lint: ok'"; cat "$out/report.txt"; exit 1; }
           { echo; echo "tail of the build log:"; tail -n 40 "$RUNNER_TEMP/build.log"; } >> "$out/report.txt"
-          { echo '### Flathub update for '"$TAG"; echo; echo '```'; cat "$out/report.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "$CANDIDATE" ]; then
+            first=$(head -n 1 "$out/report.txt")
+            [[ "$first" == "REHEARSAL: "* ]] || { echo "the report of a rehearsal does not start with the REHEARSAL line"; cat "$out/report.txt"; exit 1; }
+            { echo '### Flathub REHEARSAL for '"$TAG"' (a candidate commit: this patch is NOT for taking)'; echo; echo '```'; cat "$out/report.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          else
+            ! grep -q '^REHEARSAL' "$out/report.txt" || { echo "the report of a tag run says REHEARSAL"; cat "$out/report.txt"; exit 1; }
+            { echo '### Flathub update for '"$TAG"; echo; echo '```'; cat "$out/report.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          fi
           ls -l "$out"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: success()
+        if: ${{ success() && env.CANDIDATE == '' }}
         with:
           name: flathub-update-${{ env.TAG }}
           path: |
@@ -128,9 +166,27 @@ jobs:
           retention-days: 30
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: failure()
+        if: ${{ success() && env.CANDIDATE != '' }}
+        with:
+          name: flathub-rehearsal-${{ env.TAG }}
+          path: |
+            ${{ runner.temp }}/out/flathub-rehearsal-${{ env.TAG }}.patch
+            ${{ runner.temp }}/out/report.txt
+          if-no-files-found: error
+          retention-days: 14
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ failure() && env.CANDIDATE == '' }}
         with:
           name: flathub-update-${{ env.TAG }}-log
+          path: ${{ runner.temp }}/build.log
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ failure() && env.CANDIDATE != '' }}
+        with:
+          name: flathub-rehearsal-${{ env.TAG }}-log
           path: ${{ runner.temp }}/build.log
           if-no-files-found: ignore
           retention-days: 14
