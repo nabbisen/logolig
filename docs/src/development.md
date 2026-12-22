@@ -93,8 +93,8 @@ order of work is in [`ROADMAP.md`](/ROADMAP.md); release notes are in `docs/rele
 
 ## Releasing
 
-A release is mostly done by CI (RFC 053). Four things stay with people, because they are decisions: the release notes, the
-signed tag, one approval click before anything is published, and the merge on Flathub. The checklist and the
+A release is mostly done by CI (RFC 053). Three things stay with people, because they are decisions: the release notes, the
+signed tag (the decision to release), and the merge on Flathub. The checklist and the
 authorizations are in [`ROADMAP.md`](/ROADMAP.md) §5 and §6 (every release is authorized separately); RFCs are named, not
 linked, because they move between folders.
 
@@ -102,30 +102,32 @@ linked, because they move between folders.
    `Cargo.lock`, the Microsoft Store manifest version, a MetaInfo `<release>` entry for the version with the release day's
    date and the screenshot URL at the tag, and `docs/release-notes/X.Y.Z.md`. CI and `Flatpak upstream files` are green on it.
    `scripts/release-check.sh tree X.Y.Z` lists every fact and says what is missing; it passes on the finished commit.
-2. **A rehearsal** (required for the first release with a changed pipeline, otherwise optional): Actions, *Release*, *Run
+2. **A rehearsal** (required before the first release with a changed pipeline, because the run after the tag has no pause; otherwise optional): Actions, *Release*, *Run
    workflow*, with the version. It runs the gate, the Windows build and the crates.io state, prints what would be published,
    and cannot publish anything.
 3. **The owner authorizes the release, then the tag:** a signed, annotated tag `X.Y.Z` (no `v`) on that commit, on `main`,
    pushed to `origin`. The push starts the *Release* run: the gate (`scripts/release-check.sh` and
    `scripts/release-check-online.sh`: versions, notes, dates, GitHub's verification of the signature, CI on the commit,
    `cargo package`), the Windows package and tests, the Flathub patch (evidence), and a report.
-4. **The approval:** the report says who pushed the tag, its commit and its signature, and which crates would be
-   published. If you pushed it, approve the deployment `release` on the run's page (*Review deployments*); if you did not,
-   decline. Nothing is published before the click. The publish job then re-checks the approval and that the tag still names
-   the checked commit, creates the GitHub Release as a draft (titled with the bare version, text from the release notes),
-   gets a short-lived crates.io token (Trusted Publishing; no token is stored anywhere), publishes `logolig-core`,
-   `logolig-i18n`, `logolig` and last the retired `logolig-app` stub, in that order (`scripts/release-crates.txt`), and makes
-   the Release public only after the four crates are on crates.io. A crate already published with identical content is
-   skipped, so a failed run can be started again; different content stops the run.
+4. **Publication, by itself:** the report says who pushed the tag, its commit and its signature, and which crates would be
+   published. There is no approval click: when the gate, Windows and the report are green, the publish job starts by itself.
+   **To stop a tag pushed by mistake, cancel the run on its page while the Windows job is still running** (15 to 25 minutes);
+   after the publish job has begun nothing can be undone. The publish job checks that you started the run and that the tag
+   still names the checked commit and is still verified by GitHub, creates the GitHub Release as a draft (titled with the bare
+   version, text from the release notes), gets a short-lived crates.io token (Trusted Publishing; no token is stored anywhere),
+   publishes `logolig-core`, `logolig-i18n`, `logolig` and last the retired `logolig-app` stub, in that order
+   (`scripts/release-crates.txt`), and makes the Release public only after the four crates are on crates.io. A crate already
+   published with identical content is skipped, so a failed run can be started again; different content stops the run.
 5. **The Flathub update** (the owner: the manifest is the owner's, RFC 023): the *Flathub update* job of the run leaves the
    finished patch and its report as the artifact `flathub-update-X.Y.Z` (`packaging/README.md` has the owner's commands).
    Read it, apply it in your clone of `https://github.com/flathub/io.github.nabbisen.Logolig`, commit and open the pull request
    by hand, in your own words (Flathub's policy on AI-written content, RFC 023). Flathub then builds it.
 6. **See the version appear:** `scripts/flathub-check.sh X.Y.Z --wait` asks Flathub every 5 minutes, for at most 3 hours.
 
-**One-time setup** (the owner): the GitHub environment `release` (required reviewer: the owner; deployments only for tags
-`[0-9]*.[0-9]*.[0-9]*`) and, on crates.io, a trusted publisher per crate (repository `nabbisen/logolig`, workflow
-`release.yml`, environment `release`). Without the environment the publish job publishes nothing.
+**One-time setup** (the owner): the GitHub environment `release` (deployments only for tags; no reviewer) and, on crates.io, a
+trusted publisher per crate (repository `nabbisen/logolig`, workflow `release.yml`, environment `release`). A crate that does not
+exist yet cannot have one: publish its first version by hand before pushing the tag (the publisher adopts it when it is identical
+to the tag's package), then add its trusted publisher.
 
 **By hand, if the pipeline cannot be used:** push the tag; create the GitHub Release from the notes; run
 `cargo publish --locked -p NAME` for `logolig-core`, `logolig-i18n`, `logolig` and last the retired `logolig-app` stub, in
