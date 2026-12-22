@@ -1,42 +1,48 @@
 #!/usr/bin/env bash
-# release-guard.sh: the two guards that stand in front of the irreversible step of a release (RFC 053, job C2). Read-only; each one
-# FAILS CLOSED: anything it cannot show is a failure, so a missing setup publishes nothing.
-# Usage: scripts/release-guard.sh <approval|tag> X.Y.Z [REPOSITORY_ROOT]   (the root defaults to the repository this script is in)
-#   approval   the click happened: GET repos/OWNER/NAME/actions/runs/$GITHUB_RUN_ID/approvals has at least one entry whose state is
-#              `approved`, whose environments include `release`, and whose user.login is a plain login. The approver's login (and the
-#              time and the comment, when the answer has them) are printed, the comment cleaned to plain characters and cut at 200.
-#              An empty list, a rejection, an approval for another environment, an answer of another shape, an API error and a missing
-#              or malformed GITHUB_RUN_ID all fail. This holds even when the environment has no protection: then nobody approves, there
-#              is no entry, and nothing is published.
-#   tag        the tag still names the commit that was checked: refs/tags/X.Y.Z exists on GitHub and, peeled, names $GITHUB_SHA (the click
-#              may come days after the gate: the tag could have been moved or deleted), and GitHub still verifies the tag's signature
-#              (scripts/release-check-online.sh tag-verified is called, not copied).
-# Needs in the environment (set by GitHub Actions): GITHUB_REPOSITORY (or a root whose origin is on GitHub), GITHUB_RUN_ID (approval),
-# GITHUB_SHA (tag), and the token that `gh` uses (GH_TOKEN), which this script never prints. Output as release-check.sh: `ok   <check>` /
-# `FAIL <check>: <what is wrong and what to do>`, the last line is the count; exit 0 only when every check passed, 1 when one failed,
-# 2 for a wrong call.
-# READ-ONLY: only GET requests, through gh_api of scripts/release-net.sh (found on PATH, so a test puts a stub first). Every value taken
-# from an answer is checked against a strict pattern before it is used or printed; nothing is evaluated. JSON is read with `python3 -I`.
-# The shape of the approvals answer is GitHub's documented one (an array of {state, comment, user, environments}); it has not been seen
-# from a real run, so the parser is strict and the failure messages are plain.
+# release-guard.sh: the two guards that stand in front of the irreversible step of a release (RFC 053, jobs C2 and C4). Each one
+# FAILS CLOSED: anything it cannot show is a failure, so a wrong setup, a wrong person or a moved tag publishes nothing.
+# Usage: scripts/release-guard.sh <actor|tag> X.Y.Z [REPOSITORY_ROOT]   (the root is used by `tag` only; it defaults to the repository
+#   this script is in)
+#   actor   the signed tag is the decision, so the run must be the owner's own push of it (RFC 053, amendment "no approval click").
+#           No network, no `gh`: only the runner's own variables. Every line below must hold, each is its own check:
+#             event          GITHUB_EVENT_NAME is `push` (not a dispatch, not a pull request);
+#             ref            GITHUB_REF_TYPE is `tag` and GITHUB_REF_NAME is exactly X.Y.Z;
+#             logins         GITHUB_ACTOR, GITHUB_TRIGGERING_ACTOR and GITHUB_REPOSITORY_OWNER are all set and are plain logins
+#                            (letters, digits and `-` only; a value with anything else is never printed);
+#             actor          GITHUB_ACTOR (who pushed the tag) is the repository owner;
+#             triggering-actor  GITHUB_TRIGGERING_ACTOR (who started this run, which differs after a re-run by another person) is the
+#                            repository owner.
+#           The owner's login is the only value printed.
+#   tag     the tag still names the commit that was checked: refs/tags/X.Y.Z exists on GitHub and, peeled, names $GITHUB_SHA (the tag
+#           could have been moved or deleted after the gate), and GitHub still verifies the tag's signature
+#           (scripts/release-check-online.sh tag-verified is called, not copied).
+# Needs in the environment (set by GitHub Actions): actor: the variables named above; tag: GITHUB_REPOSITORY (or a root whose origin is
+# on GitHub), GITHUB_SHA, and the token that `gh` uses (GH_TOKEN), which this script never prints. Output as release-check.sh:
+# `ok   <check>` / `FAIL <check>: <what is wrong and what to do>`, the last line is the count; exit 0 only when every check passed, 1
+# when one failed, 2 for a wrong call.
+# Implementation notes: `tag` is READ-ONLY (only GET requests, through gh_api of scripts/release-net.sh, found on PATH so a test puts a
+# stub first). Every value taken from the environment or from an answer is checked against a strict pattern before it is used or
+# printed; nothing is evaluated. JSON is read with `python3 -I`.
 set -u
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 # shellcheck source=scripts/release-net.sh
 . "$HERE/release-net.sh"
 VERSION_RE='^[0-9]+\.[0-9]+\.[0-9]+$'
 SHA_RE='^[0-9a-f]{40}$'
-ENVIRONMENT=release
+LOGIN_RE='^[A-Za-z0-9-]+$'
 
-usage() { sed -n '2,/^# The shape of the approvals/p' "${BASH_SOURCE[0]}" | sed '$d' | sed 's/^# \{0,1\}//' >&2; exit 2; }
+usage() { sed -n '2,/^# Implementation notes/p' "${BASH_SOURCE[0]}" | sed '$d' | sed 's/^# \{0,1\}//' >&2; exit 2; }
 
 MODE=${1:-}
-case "$MODE" in approval|tag) ;; *) usage ;; esac
+case "$MODE" in actor|tag) ;; *) usage ;; esac
 [ $# -ge 2 ] && [ $# -le 3 ] || usage
 VERSION=$2
-grep -Eq "$VERSION_RE" <<<"$VERSION" || usage
-ROOT=$(cd "${3:-$HERE/..}" 2>/dev/null && pwd) || { echo "release-guard: the root '${3:-}' is not a directory" >&2; exit 2; }
-if ! find_repo "$ROOT"; then
-  echo "release-guard: the repository '${REPO:-none}' is not owner/name (set GITHUB_REPOSITORY, or give a root whose origin is on GitHub)" >&2; exit 2
+[[ $VERSION =~ $VERSION_RE ]] || usage   # not grep: grep matches line by line, so a value with a second line would pass
+if [ "$MODE" = tag ]; then
+  ROOT=$(cd "${3:-$HERE/..}" 2>/dev/null && pwd) || { echo "release-guard: the root '${3:-}' is not a directory" >&2; exit 2; }
+  if ! find_repo "$ROOT"; then
+    echo "release-guard: the repository '${REPO:-none}' is not owner/name (set GITHUB_REPOSITORY, or give a root whose origin is on GitHub)" >&2; exit 2
+  fi
 fi
 
 FAILS=0
@@ -45,63 +51,22 @@ ok()  { TOTAL=$((TOTAL + 1)); echo "ok   $1"; }
 bad() { TOTAL=$((TOTAL + 1)); FAILS=$((FAILS + 1)); echo "FAIL $1: $2"; }
 json() { python3 -I -c "$1" "${@:2}" 2>/dev/null; }
 
-# --- the approval ------------------------------------------------------------------------------------------------------------------
-check_approval() {
-  local run=${GITHUB_RUN_ID:-} verdict kind rest login when comment
-  if ! grep -Eq '^[0-9]+$' <<<"$run"; then bad approval "GITHUB_RUN_ID is missing or not a number, so the run's approvals cannot be asked for: nothing is published"; return; fi
-  if ! gh_api "repos/$REPO/actions/runs/$run/approvals"; then
-    bad approval "the approvals of this run could not be read ($GH_ERR): nothing is published. Check that the job has actions: read"; return
+# --- who started this run ----------------------------------------------------------------------------------------------------------
+check_actor() {
+  local who=${GITHUB_ACTOR-} trig=${GITHUB_TRIGGERING_ACTOR-} owner=${GITHUB_REPOSITORY_OWNER-}
+  if [ "${GITHUB_EVENT_NAME-}" = push ]; then ok "event: this run was started by a push"
+  else bad event "this run was not started by a push of a tag (a dispatch, a pull request or another event never publishes): nothing is published"; fi
+  if [ "${GITHUB_REF_TYPE-}" = tag ] && [ "${GITHUB_REF_NAME-}" = "$VERSION" ]; then ok "ref: the run is for the tag $VERSION"
+  else bad ref "the run is not for the tag $VERSION (another tag, a branch or no ref): nothing is published"; fi
+  if [[ $who =~ $LOGIN_RE && $trig =~ $LOGIN_RE && $owner =~ $LOGIN_RE ]]; then ok "logins: the actor, the triggering actor and the repository owner are plain logins"
+  else
+    bad logins "GITHUB_ACTOR, GITHUB_TRIGGERING_ACTOR or GITHUB_REPOSITORY_OWNER is missing, empty or not a plain GitHub login: nothing is published"
+    return
   fi
-  verdict=$(json '
-import json, re, sys
-try:
-    entries = json.load(sys.stdin)
-except Exception:
-    print("shape"); sys.exit()
-if not isinstance(entries, list):
-    print("shape"); sys.exit()
-if not entries:
-    print("empty"); sys.exit()
-def clean(s, n):
-    return "".join(c if (c.isascii() and (c.isalnum() or c in " .,:;!?()/_-")) else "?" for c in str(s))[:n]
-other = rejected = badlogin = unreadable = False
-for e in entries:
-    if not isinstance(e, dict):
-        unreadable = True; continue
-    envs = [x.get("name") for x in e.get("environments") or [] if isinstance(x, dict)]
-    state = e.get("state")
-    user = e.get("user")
-    login = user.get("login") if isinstance(user, dict) else None
-    if state == "rejected":
-        rejected = True; continue
-    if state != "approved":
-        unreadable = True; continue
-    if "release" not in envs:
-        other = True; continue
-    if not isinstance(login, str) or not re.fullmatch(r"[A-Za-z0-9-]+", login):
-        badlogin = True; continue
-    when = "-"
-    for k in ("updated_at", "created_at"):
-        v = e.get(k)
-        if isinstance(v, str) and re.fullmatch(r"[0-9T:Z.+-]{10,40}", v):
-            when = v; break
-    print("ok", login, when, clean(e.get("comment") or "", 200).replace("\n", " "))
-    sys.exit()
-print("none", "other" if other else "", "rejected" if rejected else "", "badlogin" if badlogin else "", "unreadable" if unreadable else "")
-' <<<"$GH_OUT")
-  kind=${verdict%% *}; rest=${verdict#* }
-  case "$kind" in
-    ok)
-      login=${rest%% *}; rest=${rest#* }; when=${rest%% *}; comment=${rest#* }; [ "$comment" != "$when" ] || comment=""
-      ok "approval: the deployment to '$ENVIRONMENT' was approved by $login (time $when; comment: \"$comment\")" ;;
-    empty) bad approval "nobody has approved a deployment on this run (an empty list). Approve the deployment '$ENVIRONMENT' on the run's page (Review deployments); if there is nothing to approve, the environment '$ENVIRONMENT' is missing or has no required reviewer: nothing is published" ;;
-    none)
-      if grep -q rejected <<<"$rest"; then bad approval "the deployment was rejected: nothing is published"
-      elif grep -q other <<<"$rest"; then bad approval "an approval exists, but not for the environment '$ENVIRONMENT': nothing is published"
-      elif grep -q badlogin <<<"$rest"; then bad approval "an approval exists, but the approver's login is not a plain GitHub login: nothing is published"
-      else bad approval "the approvals answer has entries that are not readable: nothing is published"; fi ;;
-    *) bad approval "the approvals answer is not in the expected shape (a list of entries): nothing is published" ;;
-  esac
+  if [ "$who" = "$owner" ]; then ok "actor: the tag was pushed by the owner $owner"
+  else bad actor "the tag was not pushed by the repository owner: only the owner's own push publishes. Nothing is published"; fi
+  if [ "$trig" = "$owner" ]; then ok "triggering-actor: this run was started by the owner $owner"
+  else bad triggering-actor "this run was started by someone other than the repository owner (a re-run by another person?): nothing is published"; fi
 }
 
 # --- the tag still names the checked commit ----------------------------------------------------------------------------------------
@@ -120,7 +85,7 @@ check_tag() {
     if ! grep -Eq "$SHA_RE" <<<"${peeled:-}" || [ "${ttype:-}" != commit ]; then bad tag-commit "the tag $VERSION does not name a commit in the expected way: nothing is published"; return; fi
   fi
   if [ "$peeled" = "$sha" ]; then ok "tag-commit: the tag $VERSION still names the commit of this run"
-  else bad tag-commit "the tag $VERSION on GitHub no longer names the commit this run checked (it was moved after the gate). Nothing is published: decline this run's deployment, check the tag, and tag again if it was a mistake"; fi
+  else bad tag-commit "the tag $VERSION on GitHub no longer names the commit this run checked (it was moved after the gate). Nothing is published: check the tag, and tag again if it was a mistake"; fi
   # the signature: the B1 check, called and not copied
   rc=0; out=$(bash "$HERE/release-check-online.sh" tag-verified "$VERSION" "$ROOT" 2>&1) || rc=$?
   if [ "$rc" = 0 ]; then ok "tag-verified: GitHub still verifies the signature of the tag $VERSION"
@@ -130,6 +95,6 @@ check_tag() {
   fi
 }
 
-case "$MODE" in approval) check_approval ;; tag) check_tag ;; esac
+case "$MODE" in actor) check_actor ;; tag) check_tag ;; esac
 echo "release-guard $MODE $VERSION: $TOTAL checks, $FAILS failed"
 [ "$FAILS" = 0 ]

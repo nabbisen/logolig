@@ -1,6 +1,7 @@
 name: Release
 
-# RFC 053 (jobs B2 and C2): the checks, the evidence and the report of a release, and, after one approval click, the publication.
+# RFC 053 (jobs B2, C2 and C4): the checks, the evidence and the report of a release, and, when the owner has pushed a signed tag
+# and the evidence is complete, the publication. There is no approval click: the signed tag is the decision.
 # It runs
 #   - when a version tag is pushed (X.Y.Z, three numbers): a TAG RUN;
 #   - by hand (workflow_dispatch) with the version as input: a REHEARSAL. A dispatch is always a rehearsal, even when it
@@ -16,20 +17,21 @@ name: Release
 #     its report as an artifact. It is evidence, not a gate (RFC 053 D4);
 #   - job "report": one table of the results, who pushed the tag, what would be published, and a closing line. It fails
 #     when the gate or the Windows job failed;
-#   - job "publish" (tag run only, never in a fork, only when gate, windows and report succeeded): waits for the owner's
-#     approval of the deployment "release", then, FAIL CLOSED at every step: checks that the approval exists and that the
-#     tag still names the checked commit (scripts/release-guard.sh), creates the DRAFT GitHub Release (the title is the
-#     bare version), gets a short-lived crates.io token by Trusted Publishing (no stored secret), publishes the crates in
+#   - job "publish" (tag run only, never in a fork, only when gate, windows and report succeeded): starts by itself, then,
+#     FAIL CLOSED at every step: checks that the run was started by the owner's own push of this tag and that the tag
+#     still names the checked commit (scripts/release-guard.sh actor, tag), creates the DRAFT GitHub Release (the title is
+#     the bare version), gets a short-lived crates.io token by Trusted Publishing (no stored secret), publishes the crates in
 #     the order of scripts/release-crates.txt without ever publishing one twice (scripts/release-publish-crates.sh),
 #     verifies, and only then makes the Release public.
 # THE PUBLISH JOB IS THE ONLY JOB WITH ANY WRITE PERMISSION OR id-token, THE ONLY ONE WITH AN ENVIRONMENT, AND IT RUNS ONLY
-# ON A PUSHED TAG: scripts/release-workflow-test.sh (a step of ci.yml) fails if that stops being true. A rehearsal cannot
+# ON A TAG PUSHED BY THE OWNER (the guard `actor` fails closed for anyone else): scripts/release-workflow-test.sh (a step of ci.yml) fails if that stops being true. A rehearsal cannot
 # publish. No other job writes to GitHub, to crates.io or to Flathub; no secret is stored anywhere (the only tokens are the
 # run's own GITHUB_TOKEN, given to single steps, and the crates.io token that lives for the publish job).
 # Notes for the reader of a run:
 #   - on a tag push the checkout is the tag's commit, which is why `release-check.sh tag` finds the tag at HEAD;
 #   - a tag run executes the workflow and the scripts OF THE TAGGED COMMIT: the gate is not a barrier against whoever can
-#     push a tag. The approval click is: the report says who pushed the tag, and the owner declines what they did not push;
+#     push a tag. There is no approval click to catch that: the guard `actor` refuses a run that is not the owner's own push of
+#     the tag, the report says who pushed it, and a tag pushed by mistake is stopped by cancelling the run before the publish job begins;
 #   - ci.yml and the Flatpak MetaInfo workflow are not started by a tag push (they run on pushes to main), which is why
 #     the online check asks about the run on the tag's commit and does not wait for one;
 #   - no cache of any kind is used: a tag run must not restore a cache a branch could have written.
@@ -201,8 +203,8 @@ jobs:
           fetch-depth: 0       # the tag object is read below
           fetch-tags: true
           persist-credentials: false
-      # Tag run only: what the owner needs in front of them to answer "did I start this?" at the approval.
-      - name: For the approval (who pushed the tag, the tag, its commit)
+      # Tag run only: what the owner needs in front of them to check "is this the tag I pushed?".
+      - name: For the owner who watches (who pushed the tag, the tag, its commit)
         if: ${{ github.event_name == 'push' && needs.version.outputs.version != '' }}
         env:
           ACTOR: ${{ github.triggering_actor }}
@@ -213,9 +215,7 @@ jobs:
           tagger=$(git for-each-ref "refs/tags/$VERSION" --format='%(taggername)|%(taggerdate:iso8601)|%(objecttype)' | plain)
           verified=$(bash scripts/release-check-online.sh tag-verified "$VERSION" 2>&1 | head -n 3 | tr '\n' ' ' | plain || true)
           {
-            echo "### For the approval of the deployment \"release\""
-            echo
-            echo "Approve it only if you pushed this tag."
+            echo "### For the owner who watches"
             echo
             echo "- tag pushed by: \`$(printf '%s' "$ACTOR" | plain)\`"
             echo "- tag: \`$VERSION\`, commit \`$GITHUB_SHA\`"
@@ -264,18 +264,18 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" != push ]; then
             line="rehearsal: nothing is published and cannot be"
           elif [ "$bad" = 0 ]; then
-            line="tag run: the evidence is complete when this report is green; NOTHING is published until you approve the deployment \"release\" on this run's page (Review deployments). Decline it if you did not push this tag."
+            line="tag run: when this report is green, the publish job starts by itself (there is no approval click). To stop a tag pushed by mistake, cancel this run on its page while the Windows job is still running; after the publish job has begun nothing can be undone."
           else
-            line="tag run: the evidence is NOT complete (the gate or the Windows job did not succeed), so the publish job will not run and nothing is published. Delete the tag, fix the cause, and tag the fixed commit."
+            line="tag run: the evidence is NOT complete: the publish job will not run and nothing is published (the gate or the Windows job did not succeed). Delete the tag, fix the cause, and tag the fixed commit."
           fi
           if [ "$bad" = 0 ]; then echo "**$line**" >> "$GITHUB_STEP_SUMMARY"; else echo "**FAILED: the gate or the Windows job did not succeed. $line**" >> "$GITHUB_STEP_SUMMARY"; fi
           echo "$line"
           exit "$bad"
 
   # ===== The only job that can publish. Everything above this line only reads. =====================================================
-  # Starts only on a pushed tag, in the original repository, when the evidence is complete. It then WAITS for the owner's approval
-  # of the deployment "release" (a required reviewer is set on that environment, and the tag rule limits it to version tags). Each
-  # step fails the job at once; the guards fail closed, so a missing environment setup or a moved tag publishes nothing. A
+  # Starts only on a pushed tag, in the original repository, when the evidence is complete, and starts by itself (the environment
+  # "release" has no required reviewer; its tag rule limits it to version tags). Each step fails the job at once; the guards fail
+  # closed, so a run that the owner did not start by pushing the tag, or a moved tag, publishes nothing. A
   # re-run after a failure in the middle finishes the work and never publishes a crate twice (scripts/release-publish-crates.sh).
   publish:
     needs: [version, gate, windows, flathub-update, report]
@@ -286,7 +286,6 @@ jobs:
     permissions:
       contents: write    # the draft Release, and making it public
       id-token: write    # the identity that crates.io's Trusted Publishing checks
-      actions: read      # the approvals of this run, for the guard
     env:
       VERSION: ${{ needs.version.outputs.version }}
       GH_REPO: ${{ github.repository }}
@@ -302,15 +301,13 @@ jobs:
           rustup default stable
           cargo --version
 
-      - name: "Guard 1: the approval happened (release-guard approval)"
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: "Guard 1: the owner pushed this tag (release-guard actor)"
         shell: bash
         run: |
           set -o pipefail
           rc=0
-          bash scripts/release-guard.sh approval "$VERSION" 2>&1 | tee "$RUNNER_TEMP/guard-approval.txt" || rc=$?
-          { echo "### Publish: the approval"; echo '```'; cat "$RUNNER_TEMP/guard-approval.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          bash scripts/release-guard.sh actor "$VERSION" 2>&1 | tee "$RUNNER_TEMP/guard-actor.txt" || rc=$?
+          { echo "### Publish: who started this run"; echo '```'; cat "$RUNNER_TEMP/guard-actor.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           exit "$rc"
       - name: "Guard 2: the tag still names the checked commit (release-guard tag)"
         env:
@@ -333,7 +330,7 @@ jobs:
           elif grep -q 'release not found' <<<"$out"; then
             # The tag exists (--verify-tag), so GitHub creates nothing from --target. It makes the check "may this token write
             # workflows?" look at the release commit; without it GitHub looks at the latest commit of the default branch, and an
-            # unrelated push to main that touches .github/workflows/ during the wait for the approval could answer 404.
+            # unrelated push to main that touches .github/workflows/ between the push of the tag and this step could answer 404.
             gh release create "$VERSION" --draft --verify-tag --target "$GITHUB_SHA" --title "$VERSION" --notes-file "docs/release-notes/$VERSION.md"
           else
             echo "could not tell whether the release exists: $out"; exit 1

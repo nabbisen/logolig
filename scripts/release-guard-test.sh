@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# release-guard-test.sh: shows that scripts/release-guard.sh passes the good case and fails closed on every other (RFC 053, job C2),
+# release-guard-test.sh: shows that scripts/release-guard.sh passes the good case and fails closed on every other (RFC 053, jobs C2, C4),
 # without touching the network. `gh` is a stub in a temporary directory placed FIRST on PATH; it answers from fixture files by API path,
-# records every call, and notes any request it was not given an answer for (the test fails on it). No real approvals answer was ever
-# seen: the fixtures follow GitHub's documented shape.
+# records every call, and notes any request it was not given an answer for (the test fails on it). The mode `actor` makes no call at
+# all (the test shows that); its cases run with a clean environment (`env -i`), so a variable that is not given is really missing.
 # RELEASE_GUARD_SCRIPT (a path) replaces the script under test: it is how the cases were shown red against an empty script.
 # Exit 0 only when every case behaves.
 set -u
@@ -12,7 +12,6 @@ WORK=$(mktemp -d); trap 'rm -rf "$WORK"' EXIT
 BAD=0
 V=1.2.3
 REPO=nabbisen/logolig
-RUNID=4242
 TAGSHA=1111111111111111111111111111111111111111
 COMMIT=2222222222222222222222222222222222222222
 OTHER=3333333333333333333333333333333333333333
@@ -41,18 +40,16 @@ FIX=""
 key() { echo "${1//[^A-Za-z0-9._-]/_}"; }
 put() { printf '%s' "$2" > "$FIX/$(key "$1")"; }
 gone() { rm -f "$FIX/$(key "$1")"; : > "$FIX/$(key "$1").404"; }
-newfix() {   # the good world: the tag names the run's commit and is verified; one approval for release
+newfix() {   # the good world: the tag names the run's commit and is verified
   FIX=$(mktemp -d "$WORK/fix.XXXXXX"); export STUB_FIX=$FIX
   put "repos/$REPO/git/ref/tags/$V" "{\"object\":{\"sha\":\"$TAGSHA\",\"type\":\"tag\"}}"
   put "repos/$REPO/git/tags/$TAGSHA" "{\"object\":{\"sha\":\"$COMMIT\",\"type\":\"commit\"},\"verification\":{\"verified\":true,\"reason\":\"valid\",\"signature\":\"SECRET-SIGNATURE\"}}"
-  approvals '[{"state":"approved","comment":"go","user":{"login":"nabbisen"},"environments":[{"name":"release"}]}]'
 }
-approvals() { put "repos/$REPO/actions/runs/$RUNID/approvals" "$1"; }
 
 OUT=$WORK/out.txt
 run() {   # run ARGS...: with the environment of a workflow run unless the case overrides it
   local rc=0
-  ( cd "$WORK" && env GITHUB_REPOSITORY="$REPO" GITHUB_RUN_ID="${RUN_ENV-$RUNID}" GITHUB_SHA="${SHA_ENV-$COMMIT}" GH_TOKEN=SECRET-TOKEN-xyz "$SCRIPT" "$@" ) > "$OUT" 2>&1 || rc=$?
+  ( cd "$WORK" && env GITHUB_REPOSITORY="$REPO" GITHUB_SHA="${SHA_ENV-$COMMIT}" GH_TOKEN=SECRET-TOKEN-xyz "$SCRIPT" "$@" ) > "$OUT" 2>&1 || rc=$?
   return $rc
 }
 no() { echo "FAIL $1"; sed 's/^/       /' "$OUT"; BAD=$((BAD + 1)); }
@@ -67,44 +64,69 @@ usage() { local name=$1; shift; local rc=0; run "$@" || rc=$?; if [ "$rc" = 2 ];
 newfix
 usage "no mode is a usage error"
 usage "an unknown mode is a usage error" frobnicate $V "$CLONE"
-usage "a missing version is a usage error" approval
-usage "a malformed version is a usage error" approval 1.2 "$CLONE"
+usage "a missing version is a usage error" actor
+usage "a malformed version is a usage error" actor 1.2 "$CLONE"
+usage "the old mode approval is gone" approval $V "$CLONE"
+usage "a version with a second line is a usage error" actor "$(printf '1.2.3\nx')"
 usage "a version with text after it is a usage error" tag '1.2.3;ls' "$CLONE"
 
-# --- approval --------------------------------------------------------------------------------------------------------------------
-newfix; pass "approval: approved for the environment release" approval $V "$CLONE"
-has "... the approver's login is printed" "approved by nabbisen"
-has "... and the comment" 'comment: "go"'
-newfix; approvals '[{"state":"approved","comment":"","user":{"login":"nabbisen"},"environments":[{"name":"staging"}]}]'
-fail "approval: approved for another environment" "not for the environment 'release'" approval $V "$CLONE"
-newfix; approvals '[{"state":"approved","user":{"login":"nabbisen"}}]'
-fail "approval: an approval entry with no environments" "not for the environment 'release'" approval $V "$CLONE"
-newfix; approvals '[{"state":"rejected","comment":"no","user":{"login":"nabbisen"},"environments":[{"name":"release"}]}]'
-fail "approval: rejected" "was rejected" approval $V "$CLONE"
-newfix; approvals '[]'
-fail "approval: an empty list (nobody approved, or the environment has no reviewer)" "nobody has approved" approval $V "$CLONE"
-newfix; approvals '[{"state":"rejected","user":{"login":"a"},"environments":[{"name":"release"}]},{"state":"approved","comment":"ok","user":{"login":"nabbisen"},"environments":[{"name":"release"}]}]'
-pass "approval: one rejected and one approved entry passes" approval $V "$CLONE"
-newfix; approvals 'this is not json'
-fail "approval: an answer that is not JSON" "not in the expected shape" approval $V "$CLONE"
-newfix; approvals '{"state":"approved"}'
-fail "approval: an object instead of a list" "not in the expected shape" approval $V "$CLONE"
-newfix; approvals '["approved"]'
-fail "approval: an entry that is not an object" "not readable" approval $V "$CLONE"
-newfix; approvals '[{"state":"pending","user":{"login":"nabbisen"},"environments":[{"name":"release"}]}]'
-fail "approval: a state that is not approved" "not readable" approval $V "$CLONE"
-newfix; gone "repos/$REPO/actions/runs/$RUNID/approvals"
-fail "approval: the API cannot be read" "could not be read (HTTP 404)" approval $V "$CLONE"
-newfix; approvals '[{"state":"approved","comment":"x","user":{"login":"evil;touch /tmp/pwned-g"},"environments":[{"name":"release"}]}]'
-fail "approval: a hostile login is refused" "not a plain GitHub login" approval $V "$CLONE"
-newfix; approvals "[{\"state\":\"approved\",\"comment\":\"\$(touch /tmp/pwned-g)\`touch /tmp/pwned-g\` $(printf 'x%.0s' $(seq 1 600))\\nsecond line\",\"user\":{\"login\":\"nabbisen\"},\"environments\":[{\"name\":\"release\"}]}]"
-pass "approval: a hostile comment is cleaned and cut, and still passes" approval $V "$CLONE"
-# shellcheck disable=SC2016  # the patterns are literal
-if [ "$(grep -c '' "$OUT")" = 2 ] && [ "$(grep '^ok ' "$OUT" | wc -c)" -lt 330 ] && ! grep -q '\$(' "$OUT" && ! grep -q '`' "$OUT"; then echo "ok   ... the comment is one line, cut at 200, without \$( or backticks"; else no "the comment was not cleaned"; fi
-if [ ! -e /tmp/pwned-g ]; then echo "ok   ... nothing was executed"; else no "/tmp/pwned-g exists"; fi
-newfix; RUN_ENV='' fail "approval: no run id" "GITHUB_RUN_ID is missing" approval $V "$CLONE"
-newfix; RUN_ENV='1;ls' fail "approval: a run id that is not a number" "GITHUB_RUN_ID is missing or not a number" approval $V "$CLONE"
-unset RUN_ENV
+# --- actor: who started this run (no network, no gh) -------------------------------------------------------------------------------
+OWNER=nabbisen
+arun() {   # arun VAR=value ... : the mode actor in an EMPTY environment plus the given variables (a variable not given is missing)
+  local rc=0
+  ( cd "$WORK" && env -i PATH="$PATH" "$@" "$SCRIPT" actor $V ) > "$OUT" 2>&1 || rc=$?
+  return $rc
+}
+GOOD=(GITHUB_EVENT_NAME=push GITHUB_REF_TYPE=tag "GITHUB_REF_NAME=$V" "GITHUB_ACTOR=$OWNER" "GITHUB_TRIGGERING_ACTOR=$OWNER" "GITHUB_REPOSITORY_OWNER=$OWNER")
+with() {   # with VAR=value ... : GOOD with the variables given replaced (an empty value is allowed); prints one NUL-ended word per variable (a value may hold a newline)
+  local g v name o
+  for g in "${GOOD[@]}"; do
+    name=${g%%=*}
+    for o in "$@"; do [ "${o%%=*}" = "$name" ] && continue 2; done
+    printf '%s\0' "$g"
+  done
+  for v in "$@"; do printf '%s\0' "$v"; done
+}
+apass() { local name=$1; shift; local rc=0; mapfile -d '' -t E < <(with "$@"); arun "${E[@]}" || rc=$?
+  if [ "$rc" = 0 ] && tail -n 1 "$OUT" | grep -q ' checks, 0 failed$' && ! grep -q '^FAIL' "$OUT"; then echo "ok   $name"; else no "$name (status $rc)"; fi; }
+afail() { local name=$1 want=$2; shift 2; local rc=0; mapfile -d '' -t E < <(with "$@"); arun "${E[@]}" || rc=$?
+  if [ "$rc" = 1 ] && grep -E '^FAIL ' "$OUT" | grep -qF -- "$want" && tail -n 1 "$OUT" | grep -Eq ' checks, [1-9][0-9]* failed$'; then echo "ok   $name"; else no "$name (wanted status 1 and a FAIL line with '$want', status $rc)"; fi; }
+
+apass "actor: the owner pushed the tag"
+has "... the actor is printed" "the owner nabbisen"
+if [ "$(grep -c '^ok ' "$OUT")" = 5 ]; then echo "ok   ... five checks, each its own line"; else no "not five ok lines"; fi
+afail "actor: the tag was pushed by another login" "actor:" GITHUB_ACTOR=mallory GITHUB_TRIGGERING_ACTOR=mallory
+afail "actor: another login started the run, the owner pushed (a push by the owner but GITHUB_ACTOR differs)" "actor:" GITHUB_ACTOR=mallory
+afail "actor: a re-run by someone else (the triggering actor differs)" "triggering-actor:" GITHUB_TRIGGERING_ACTOR=mallory
+apass "actor: a re-run by the owner themself passes" GITHUB_TRIGGERING_ACTOR=$OWNER
+afail "actor: the event is workflow_dispatch" "event:" GITHUB_EVENT_NAME=workflow_dispatch
+afail "actor: the event is pull_request" "event:" GITHUB_EVENT_NAME=pull_request
+afail "actor: the ref is a branch" "ref:" GITHUB_REF_TYPE=branch
+afail "actor: the ref is another tag" "ref:" GITHUB_REF_NAME=9.9.9
+afail "actor: the ref name is the version plus text" "ref:" "GITHUB_REF_NAME=$V-x"
+afail "actor: the repository owner is another login" "actor:" GITHUB_REPOSITORY_OWNER=someone-else
+for var in GITHUB_EVENT_NAME GITHUB_REF_TYPE GITHUB_REF_NAME GITHUB_ACTOR GITHUB_TRIGGERING_ACTOR GITHUB_REPOSITORY_OWNER; do
+  # a variable that is empty, and one that is missing altogether
+  mapfile -d '' -t E < <(with "$var=" ); rc=0; arun "${E[@]}" || rc=$?
+  if [ "$rc" = 1 ] && grep -q '^FAIL ' "$OUT"; then echo "ok   actor: $var empty fails"; else no "actor: $var empty (status $rc)"; fi
+  mapfile -d '' -t E < <(with | grep -zv "^$var="); rc=0; arun "${E[@]}" || rc=$?
+  if [ "$rc" = 1 ] && grep -q '^FAIL ' "$OUT"; then echo "ok   actor: $var missing fails"; else no "actor: $var missing (status $rc)"; fi
+done
+# shellcheck disable=SC2016  # the hostile values are literal
+for hostile in 'evil;touch /tmp/pwned-g' 'two words' 'a$(touch /tmp/pwned-g)' '`touch /tmp/pwned-g`' "$(printf 'nabbisen\nmallory')" "$(printf 'mallory\nnabbisen')" 'nab_bisen' 'nabbisen ' '-é'; do
+  mapfile -d '' -t E < <(with "GITHUB_ACTOR=$hostile" "GITHUB_TRIGGERING_ACTOR=$hostile" "GITHUB_REPOSITORY_OWNER=$hostile"); rc=0; arun "${E[@]}" || rc=$?
+  if [ "$rc" = 1 ] && grep -q '^FAIL logins' "$OUT" && ! grep -qF -- "$hostile" "$OUT"; then echo "ok   actor: a hostile login (${hostile//$'\n'/\\n}) is refused and never printed"; else no "actor: hostile login (status $rc)"; fi
+done
+# the hostile value in the owner only, and in each of the other two, one at a time
+for var in GITHUB_ACTOR GITHUB_TRIGGERING_ACTOR GITHUB_REPOSITORY_OWNER; do
+  mapfile -d '' -t E < <(with "$var=evil;touch /tmp/pwned-g"); rc=0; arun "${E[@]}" || rc=$?
+  if [ "$rc" = 1 ] && grep -q '^FAIL logins' "$OUT" && ! grep -q 'evil' "$OUT"; then echo "ok   actor: a hostile $var alone is refused and not printed"; else no "actor: hostile $var (status $rc)"; fi
+done
+mapfile -d '' -t E < <(with "GITHUB_REF_NAME=$(printf '%s\nx' "$V")"); rc=0; arun "${E[@]}" || rc=$?
+if [ "$rc" = 1 ] && grep -q '^FAIL ref' "$OUT"; then echo "ok   actor: a ref name with a second line is refused"; else no "actor: ref name with a newline (status $rc)"; fi
+mapfile -d '' -t E < <(with); arun "${E[@]}" || true
+if [ ! -s "$LOG" ] && [ ! -s "$UNEXPECTED" ]; then echo "ok   actor: no gh and no curl call was made by any actor case"; else no "the mode actor called gh or curl"; fi
+unset E
 
 # --- tag -------------------------------------------------------------------------------------------------------------------------
 newfix; pass "tag: unchanged, naming the run's commit, still verified" tag $V "$CLONE"

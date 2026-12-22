@@ -1,24 +1,26 @@
 #!/usr/bin/env bash
-# release-workflow-test.sh: the invariants of .github/workflows/release.yml as a test (RFC 053, job C2). The release workflow is the
+# release-workflow-test.sh: the invariants of .github/workflows/release.yml as a test (RFC 053, jobs C2, C4). The release workflow is the
 # one file that can publish; this keeps it that way. Plain text analysis with `python3 -I` (no third-party module); a step of ci.yml.
 # Usage: scripts/release-workflow-test.sh            checks the real file, then shows every assertion fail on a deliberately broken copy
 # RELEASE_WORKFLOW_FILE (a path) checks that file instead and skips the broken copies: how the checks were shown red.
 # The invariants (each a named assertion):
 #   (a) `environment:` occurs exactly once, in the job `publish`, and names `release`;
 #   (b) no `write` permission (and no `write-all`) anywhere but the job `publish`; `id-token` only there; the publish job has exactly
-#       contents: write, id-token: write, actions: read;
+#       contents: write, id-token: write (no `actions: read`: it was only for the approvals, which are gone);
 #   (c) CARGO_REGISTRY_TOKEN occurs exactly once, in the `env:` of the one step that runs scripts/release-publish-crates.sh, in the
 #       publish job, and in no `run:` text; the crates.io token output is used in that one step only;
 #   (d) every `uses:` that is not a local path is pinned by a 40-hex commit;
 #   (e) no `run:` text contains `${{ }}` at all (event and input text goes through `env:`);
 #   (f) the publish job's `if:` has the push event, the fork guard and the three `result == 'success'` conditions;
-#   (g) in the publish job the steps are, in this order: guard approval, guard tag, draft Release (`--draft`), crates.io token, publish
+#   (g) in the publish job the steps are, in this order: guard actor, guard tag, draft Release (`--draft`), crates.io token, publish
 #       crates, verify, make public (`gh release edit`), and `--draft=false` appears only in that last place;
 #   (h) the top-level `permissions:` is `contents: read` and nothing else;
 #   (i) the triggers are a push of version tags and workflow_dispatch: no pull_request(_target), schedule, workflow_run or branches;
 #   (j) no cache action; (k) every job that runs on a runner has timeout-minutes;
 #   (m) nothing that publishes (`cargo publish`, release-publish-crates.sh, `gh release`) appears outside the publish job;
 #   (l) the two workflows that release.yml calls have no write permission, no id-token and no environment;
+#   (o) no `approv` word (any case) in any `run:` text of the publish job: there is no approval click any more, and nothing may
+#       quietly come back to wait for one or to read approvals;
 #   (n) the one `gh release create` line has `--draft`, `--verify-tag` and `--target "$GITHUB_SHA"` (a quoted environment variable, no
 #       `${{ }}`): the check "may this token write workflows" then looks at the release commit, not at the latest push to main.
 # shellcheck disable=SC2016  # the mutations are Python text in single quotes: nothing is meant to expand
@@ -95,8 +97,8 @@ for l in keylines():
         m = re.match(r"^      ([A-Za-z-]+):\s*(\S+)\s*$", t)
         if m: pub_perm[m.group(1)] = m.group(2); continue
         in_perm = False
-if pub_perm != {"contents": "write", "id-token": "write", "actions": "read"}:
-    fail("b", "the publish job's permissions are %r, wanted contents: write, id-token: write, actions: read" % pub_perm)
+if pub_perm != {"contents": "write", "id-token": "write"}:
+    fail("b", "the publish job's permissions are %r, wanted exactly contents: write, id-token: write" % pub_perm)
 
 # ---- (c) the token -----------------------------------------------------------------------------------------------------------------
 tok = [l for l in keylines() if "CARGO_REGISTRY_TOKEN" in l["text"]]
@@ -135,7 +137,7 @@ else:
 # ---- (g) the order of the publish job's steps --------------------------------------------------------------------------------------
 pub_steps = sorted({l["step"] for l in lines if l["job"] == "publish" and l["step"] >= 0})
 def step_blob(i): return "\n".join(l["raw"] for l in lines if l["job"] == "publish" and l["step"] == i)
-marks = [("guard approval", "release-guard.sh approval"), ("guard tag", "release-guard.sh tag"), ("draft release", "gh release create"),
+marks = [("guard actor", "release-guard.sh actor"), ("guard tag", "release-guard.sh tag"), ("draft release", "gh release create"),
          ("crates.io token", "crates-io-auth-action@"), ("publish crates", "release-publish-crates.sh"),
          ("verify", "release-check-online.sh crates-state"), ("make public", "gh release edit")]
 pos = []
@@ -148,7 +150,7 @@ for label, needle in marks:
         if needle in body: hits.append((i, body.find(needle)))
     if len(hits) != 1: fail("g", "'%s' (%s) occurs in %d steps of the publish job, wanted exactly 1" % (label, needle, len(hits))); pos.append(None)
     else: pos.append(hits[0])
-if None not in pos and pos != sorted(pos): fail("g", "the publish job's steps are not in the order: guard approval, guard tag, draft, token, publish crates, verify, make public")
+if None not in pos and pos != sorted(pos): fail("g", "the publish job's steps are not in the order: guard actor, guard tag, draft, token, publish crates, verify, make public")
 for l in lines:
     body = l["raw"]
     if "gh release create" in body and l["job"] == "publish" and "--draft" not in body.replace("--draft=false", ""): fail("g", "line %d: the Release is not created as a draft" % l["n"])
@@ -204,6 +206,12 @@ for l in creates:
     for want in ("--draft", "--verify-tag", '--target "$GITHUB_SHA"'):
         if want not in l["raw"].replace("--draft=false", ""): fail("n", "line %d: `gh release create` lacks `%s`" % (l["n"], want))
 
+# ---- (o) no approval wording in the publish job's run texts -----------------------------------------------------------------------
+for l in lines:
+    if l["job"] != "publish": continue
+    body = l["raw"] if l["in_run"] else (l.get("run_inline") or "")
+    if re.search(r"approv", body, re.I): fail("o", "line %d: a run text of the publish job says `approv...`: %s" % (l["n"], body.strip()[:80]))
+
 # ---- (l) the called workflows ------------------------------------------------------------------------------------------------------
 if os.path.realpath(path) == os.path.realpath(os.environ.get("REAL_FILE", "")):
     d = os.path.dirname(path)
@@ -219,9 +227,9 @@ if os.path.realpath(path) == os.path.realpath(os.environ.get("REAL_FILE", "")):
 NAMES = {"a": "environment only in publish", "b": "write permissions and id-token only in publish", "c": "the token in one step only",
          "d": "actions pinned by commit", "e": "no ${{ }} in run texts", "f": "the publish job's condition", "g": "the order of the publish steps",
          "h": "top-level permissions", "i": "triggers", "j": "no cache", "k": "timeouts", "l": "the called workflows", "m": "nothing publishes outside publish",
-         "n": "the draft Release is created with --target"}
+         "n": "the draft Release is created with --target", "o": "no approval wording in the publish job's run texts"}
 bad = 0
-for k in "abcdefghijklmn":
+for k in "abcdefghijklmno":
     if k == "l" and os.path.realpath(path) != os.path.realpath(os.environ.get("REAL_FILE", "")): continue
     if k in problems:
         bad += 1
@@ -268,8 +276,9 @@ mutate "a second environment name" a 's.replace("    environment: release\n", " 
 mutate "contents: write on the report job" b 's.replace("  report:\n    needs: [version, gate, windows, flathub-update]\n    if: ${{ !cancelled() }}\n    runs-on: ubuntu-latest\n    timeout-minutes: 15\n    permissions:\n      contents: read\n", "  report:\n    needs: [version, gate, windows, flathub-update]\n    if: ${{ !cancelled() }}\n    runs-on: ubuntu-latest\n    timeout-minutes: 15\n    permissions:\n      contents: write\n", 1)'
 mutate "id-token on the gate job" b 's.replace("      actions: read   # the online check", "      id-token: write\n      actions: read   # the online check", 1)'
 mutate "write-all on a job" b 's.replace("  windows:\n    needs: version\n    permissions:\n      contents: read\n", "  windows:\n    needs: version\n    permissions: write-all\n", 1)'
-mutate "the publish job loses actions: read" b 's.replace("      actions: read      # the approvals", "      # the approvals", 1)'
-mutate "the token in another step's env" c 's.replace("        env:\n          GH_TOKEN: ${{ github.token }}\n        shell: bash\n        run: |\n          set -o pipefail\n          rc=0\n          bash scripts/release-guard.sh approval", "        env:\n          GH_TOKEN: ${{ github.token }}\n          CARGO_REGISTRY_TOKEN: ${{ steps.crates-io-auth.outputs.token }}\n        shell: bash\n        run: |\n          set -o pipefail\n          rc=0\n          bash scripts/release-guard.sh approval", 1)'
+mutate "the publish job gains actions: read" b 's.replace("      id-token: write    # the identity", "      actions: read\n      id-token: write    # the identity", 1)'
+mutate "the publish job gains pull-requests: write" b 's.replace("      id-token: write    # the identity", "      pull-requests: write\n      id-token: write    # the identity", 1)'
+mutate "the token in another step's env" c 's.replace("        env:\n          GH_TOKEN: ${{ github.token }}\n        shell: bash\n        run: |\n          set -o pipefail\n          rc=0\n          bash scripts/release-guard.sh tag", "        env:\n          GH_TOKEN: ${{ github.token }}\n          CARGO_REGISTRY_TOKEN: ${{ steps.crates-io-auth.outputs.token }}\n        shell: bash\n        run: |\n          set -o pipefail\n          rc=0\n          bash scripts/release-guard.sh tag", 1)'
 mutate "the token named in a run text" c 's.replace("          bash scripts/release-publish-crates.sh \"$VERSION\" 2>&1", "          echo \"$CARGO_REGISTRY_TOKEN\"\n          bash scripts/release-publish-crates.sh \"$VERSION\" 2>&1", 1)'
 mutate "an action pinned by a tag" d 's.replace("actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1", "actions/checkout@v7", 1)'
 mutate "the crates.io action pinned by a tag" d 's.replace("rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9", "rust-lang/crates-io-auth-action@v1", 1)'
@@ -281,10 +290,13 @@ mutate "the windows result removed" f 's.replace(" && needs.windows.result == '"
 mutate "the gate result removed" f 's.replace(" && needs.gate.result == '"'"'success'"'"' && needs.windows", " && needs.windows", 1)'
 mutate "the push-event condition removed" f 's.replace("!cancelled() && github.event_name == '"'"'push'"'"' && !github.event.repository.fork", "!cancelled() && !github.event.repository.fork", 1)'
 mutate "the tag guard removed" g 's.replace("release-guard.sh tag \"$VERSION\" 2>&1", "true 2>&1", 1)'
-mutate "the approval guard removed" g 's.replace("release-guard.sh approval \"$VERSION\" 2>&1", "true 2>&1", 1)'
+mutate "the actor guard removed" g 's.replace("release-guard.sh actor \"$VERSION\" 2>&1", "true 2>&1", 1)'
+mutate "the actor guard after the tag guard" g 'exec:a = re.search(r"      - name: .Guard 1: .*?\n          exit [^\n]*\n", s, re.S).group(0); t = s.replace(a, "", 1).replace("      - name: The draft GitHub Release", a + "      - name: The draft GitHub Release", 1)'
+mutate "an approval wait comes back in a run text" o 's.replace("          rc=0\n          bash scripts/release-guard.sh tag", "          rc=0\n          gh api repos/x/y/actions/runs/1/approvals\n          bash scripts/release-guard.sh tag", 1)'
+mutate "an approval word in the summary text" o 's.replace("echo \"### Publish: the tag\"", "echo \"### Publish: Approved by the owner\"", 1)'
 mutate "the Release created public" g 's.replace("gh release create \"$VERSION\" --draft --verify-tag", "gh release create \"$VERSION\" --verify-tag", 1)'
 mutate "the Release made public in the draft step" g 's.replace("gh release create \"$VERSION\" --draft --verify-tag", "gh release create \"$VERSION\" --draft=false --verify-tag", 1)'
-mutate "the token step moved before the guards" g 'exec:blk = re.search(r"      - name: Get a short-lived crates.io token.*?crates-io-auth-action@[0-9a-f]{40} # v1.0.6\n", s, re.S).group(0); t = s.replace(blk, "", 1).replace("      - name: \"Guard 1: the approval happened", blk + "\n      - name: \"Guard 1: the approval happened", 1)'
+mutate "the token step moved before the guards" g 'exec:blk = re.search(r"      - name: Get a short-lived crates.io token.*?crates-io-auth-action@[0-9a-f]{40} # v1.0.6\n", s, re.S).group(0); t = s.replace(blk, "", 1).replace("      - name: \"Guard 1: the owner pushed this tag", blk + "\n      - name: \"Guard 1: the approval happened", 1)'
 mutate "the top-level permissions widened" h 's.replace("permissions:\n  contents: read\n\n# One run per ref", "permissions:\n  contents: write\n\n# One run per ref", 1)'
 mutate "a pull_request trigger" i 's.replace("on:\n  push:\n", "on:\n  pull_request:\n  push:\n", 1)'
 mutate "a branch trigger" i 's.replace("  push:\n    tags:", "  push:\n    branches: [main]\n    tags:", 1)'
