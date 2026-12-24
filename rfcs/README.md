@@ -74,6 +74,7 @@ recommendation; the owner authorizes the plan.
 | [042](./accepted/042-dependency-refresh-and-advisories.md) | Dependency refresh: two `serde_json` advisories first, then the compatible updates, then the major versions one by one | P1 / P2 |
 | [043](./accepted/043-readme-as-entry-page.md) | The README becomes the entry page; the rest moves to the documentation | P2 |
 | [044](./accepted/044-flathub-update-from-a-tag.md) | Updating Flathub from a release tag: prepared and checked by scripts, committed by the owner | P2 |
+| [054](./accepted/054-snora-0-76-upgrade.md) | Upgrade snora 0.72 → 0.76 in one step: one mechanical change (the writing direction on 20 controls), two layout fixes found by the trial (the drop-zone card at 360×480, the Japanese navigation label), legible disabled controls | P2 |
 ### Proposed (`proposed/`)
 
 | # | Title | Priority |
