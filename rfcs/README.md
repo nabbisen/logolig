@@ -81,6 +81,7 @@ recommendation; the owner authorizes the plan.
 | --- | --- | --- |
 | [004](./proposed/004-locale-zh-cn.md) | Simplified Chinese locale (deferred) | P3 |
 | [007](./proposed/007-wayland-drag-hover-feedback.md) | Wayland drag-hover feedback follow-up | P3 |
+| [055](./proposed/055-microsoft-store-submission-from-the-release-pipeline.md) | Microsoft Store submission from the release pipeline: the signed tag is the decision; credentials proven read-only before the crates; a pinned, hash-checked `msstore`; certification stays Microsoft's gate | P2 |
 
 ### Archive (`archive/`)
 
