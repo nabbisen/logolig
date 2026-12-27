@@ -1,6 +1,6 @@
 # Developer Handoff — RFC 054, job U2: the real window after the upgrade (eyes, not tests)
 
-**Start only after job U1 is approved** (no concurrent jobs). Same rules as always; nothing is tagged, released or published; the architect works in the same tree.
+**Start only after job U1 (reissued after U0) is approved** (no concurrent jobs). Same rules as always; nothing is tagged, released or published; the architect works in the same tree.
 
 ## Why
 The headless matrix (RFC 035) proves sizes, Tab stops and clipping, not how the screens look. In snora 0.74 every button, chip and control **with words is 44 px wider (84 px at 200 % text)** and disabled controls are drawn with a slash: some screens will look different. The owner's rule is that users must not be confused: someone has to look.
@@ -11,3 +11,6 @@ Put the pictures in `.git-exclude/review-request/rfc-054-u2/` (untracked) with a
 Also compare `docs/assets/screenshot-01.png` with the new Result screen at the same size: say whether it still tells the truth (the MetaInfo and Flathub read it at the tag). Do not retake it; the architect decides.
 
 Report: `.git-exclude/review-request/rfc-054-u2/README.md` (report only its path). Keep it short.
+
+## Added by the 0.77 amendment: the keyboard, by hand
+snora 0.77 answers Tab and Shift+Tab inside `render`. On a real Wayland session (niri; real keyboard through `wtype` or the keys of the session, as the notes say), with the English and the Japanese interface and one text field focused: Tab and Shift+Tab through **every screen** (Home, Converting, Result with the preview open, Customize with the advanced drawer open, Settings): focus moves **once** per press, in order, never lands on a control that is not drawn, never leaves the focused control out of sight in a scrolled page (say which page, which size), and leaves a focused text field with its text kept. snora's guide says it does not know what a Wayland system sends while a word is being composed: try Tab during Japanese input composition if an input method is available, and say what happened (findings only).

@@ -1,6 +1,8 @@
+> **ON HOLD. Do not start this job.** It was written for snora 0.76. RFC 054 was amended on 2026-12-27: the target is **0.77**, whose `render` answers Tab itself, so our Tab wiring goes and six more tests change. The architect reissues this job (with the Tab part) **after the report of job U0**. What is below remains the basis for the layout and probe parts.
+
 # Developer Handoff — RFC 054, job U1: snora 0.72 → 0.76 (bump, one mechanical change, the probe, two layout fixes)
 
-Role and rules as always (commits on `main`, chained gates with status tested, **never a red push**, `git log origin/main..` before push, relative `cd`, CI green, **no tag, no release, no publication**; stage specific files only; the architect works in the same tree; Windows and Flathub files are untouched). The governing RFC is `rfcs/accepted/054-snora-0-76-upgrade.md`: read it first, it has the trial evidence and the decisions D1 to D5. If this handoff and the RFC differ, the RFC wins.
+Role and rules as always (commits on `main`, chained gates with status tested, **never a red push**, `git log origin/main..` before push, relative `cd`, CI green, **no tag, no release, no publication**; stage specific files only; the architect works in the same tree; Windows and Flathub files are untouched). The governing RFC is `rfcs/accepted/054-snora-0-77-upgrade.md`: read it first, it has the trial evidence and the decisions D1 to D5. If this handoff and the RFC differ, the RFC wins.
 
 ## Disk
 `/tmp` is a memory-backed volume and was full during the trial. Build in the repository's own `target/` as usual; do not put a second target directory in `/tmp`. If you need a scratch worktree for the red runs, give it its own `CARGO_TARGET_DIR` on the `/home` volume and delete it at the end.
