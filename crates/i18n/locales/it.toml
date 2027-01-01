@@ -1,0 +1,268 @@
+# logolig Italian dictionary (v1.5.0)
+#
+# Keys are the snake_case version of `MessageKey` enum variants in logolig (core).
+# Placeholders use `{name}` syntax, replaced at runtime by Translator using
+# args from AppError::args() or t_args() callers.
+#
+# When adding a key here, also add the matching variant to MessageKey in
+# logolig (core)/src/message_key.rs. The Translator's exhaustive match will
+# fail to compile until both sides agree.
+
+# --- App-wide ---
+app_title = "Logolig"
+
+# --- Drop zone ---
+drop_zone_instruction = "Trascina qui un file PNG, SVG, WebP o JPEG"
+drop_zone_secondary = "Fai clic in un punto qualsiasi qui, oppure trascina un file se il tuo sistema lo consente."
+drop_zone_accepted_formats = "Formati accettati: .png, .svg, .webp, .jpg, .jpeg"
+choose_file_button = "Scegli file…"
+change_file_button = "Cambia file…"
+importing_message = "Importazione in corso…"
+
+# --- Preview ---
+preview_browser_tab = "Scheda del browser (16×16)"
+preview_smartphone_home = "Schermata Home dello smartphone"
+preview_background_light = "Chiaro"
+preview_background_dark = "Scuro"
+preview_background_system = "Sistema"
+preview_source_label = "Origine"
+preview_no_source = "Nessun file importato"
+
+# --- Advanced drawer ---
+advanced_title = "Impostazioni avanzate"
+advanced_blurb = "I valori predefiniti sono ottimizzati per qualità e output minimo. Modificali solo se hai un'esigenza specifica."
+
+section_resize = "Come viene ridimensionata l'immagine"
+section_resize_blurb = "Come un PNG, WebP o JPEG viene scalato a ogni dimensione dell'icona (un SVG viene disegnato direttamente a ogni dimensione). La scelta consigliata va bene per la maggior parte dei loghi."
+algorithm_label = "Metodo:"
+
+section_svg = "Output SVG"
+section_svg_blurb = "I browser moderni preferiscono l'SVG sugli schermi ad alta densità di pixel. Disattiva la vettorizzazione per foto o immagini con molto rumore. Il preset regola vtracer in base allo stile dell'originale."
+include_svg_label = "Icona sempre nitida a qualsiasi dimensione (favicon.svg)"
+vectorize_on_raster_label = "Trasforma un PNG, WebP o JPEG in SVG (vtracer)"
+preset_label = "Preset:"
+
+section_files = "File da scrivere"
+section_files_blurb = "Ogni elemento può essere escluso se non serve al tuo progetto."
+include_ico_label = "favicon.ico (compatibilità con i browser datati)"
+include_apple_touch_label = "Icona per la schermata Home di iPhone e iPad (apple-touch-icon.png)"
+include_html_snippet_label = "Righe pronte da incollare nella tua pagina web (favicon-snippet.html)"
+
+section_png_sizes = "Dimensioni PNG"
+section_png_sizes_blurb = "Ogni dimensione diventa un file favicon-{size}.png separato. 32 / 192 / 512 copre schede, installazione PWA e splash ad alta densità. Intervallo: 16–1024 px."
+section_ico_sizes = "Dimensioni dei frame ICO"
+section_ico_sizes_blurb = "Dimensioni incorporate in favicon.ico. Ogni frame viene generato in modo indipendente dall'originale per ottenere risultati nitidi alle dimensioni piccole. Intervallo: 16–256 px (limite del formato ICO)."
+size_add_button = "Aggiungi"
+size_chip_remove = "×"
+size_input_placeholder = "es. 64 ({min}–{max})"
+empty_set_label = "(vuoto)"
+reset_button = "Ripristina i valori predefiniti"
+close_button = "Chiudi"
+
+# --- Buttons / actions ---
+export_button = "Esporta"
+toggle_advanced_button = "Mostra avanzate"
+toggle_theme_button = "Tema"
+
+# --- Resize algorithm names ---
+algorithm_lanczos3 = "Nitido e dettagliato, per la maggior parte dei loghi (Lanczos3, consigliato)"
+algorithm_mitchell_netravali = "Più morbido, con meno aloni attorno ai bordi (Mitchell-Netravali)"
+algorithm_catmull_rom = "Nitido, con aloni leggermente ridotti rispetto a Lanczos3 (Catmull-Rom)"
+algorithm_bilinear = "Il più morbido, senza aloni attorno ai bordi (Bilinear)"
+algorithm_nearest = "Mantiene i bordi netti dei pixel, per la pixel art (Nearest)"
+
+# --- vtracer preset names ---
+vtracer_preset_sharp = "Loghi e icone, mantiene gli angoli netti (Sharp)"
+vtracer_preset_default = "Un buon equilibrio per la maggior parte delle immagini (Default, consigliato)"
+vtracer_preset_photo_rich = "Foto e immagini colorate, mantiene un po' più di dettaglio nei colori (Photo-rich)"
+
+# --- Language selection ---
+section_language = "Lingua"
+section_language_blurb = "Logolig usa la lingua del sistema per impostazione predefinita. Cambiala qui se preferisci un'altra lingua."
+language_english = "English"
+language_japanese = "日本語"
+language_system_default = "Predefinita di sistema"
+
+# --- Toasts ---
+toast_export_title = "Esportazione completata"
+toast_export_body = "{count} file scritti in {dir}"
+toast_reset_title = "Impostazioni ripristinate"
+toast_reset_body = "Il piano di output è stato riportato ai valori predefiniti."
+toast_settings_load_failed_title = "Impossibile caricare le impostazioni"
+toast_settings_load_failed_body = "{error} — verranno usati i valori predefiniti. Le tue modifiche non verranno salvate."
+toast_settings_save_failed_title = "Salvataggio delle impostazioni non riuscito"
+toast_settings_save_failed_body = "{error} — la modifica resta solo in memoria."
+toast_size_already_in_set_title = "Già presente"
+toast_png_size_already_in_set_body = "La dimensione PNG di {size} px è già configurata."
+toast_ico_size_already_in_set_body = "La dimensione ICO di {size} px è già configurata."
+toast_invalid_size_title = "Dimensione non valida"
+toast_invalid_size_body = "'{input}' non è una dimensione in pixel valida."
+toast_size_out_of_range_title = "Dimensione fuori intervallo"
+toast_png_size_out_of_range_body = "Le dimensioni PNG devono essere comprese tra {min} e {max} px."
+toast_ico_size_out_of_range_body = "Le dimensioni ICO devono essere comprese tra {min} e {max} px (limite del formato ICO)."
+
+# --- Errors (AppError) ---
+error_unsupported_file = "{path} non è un'immagine supportata. Scegli un file PNG, SVG, WebP o JPEG."
+error_io = "Errore di I/O su {path}: {cause}"
+error_input_too_large = "{path} supera i {limit} MiB, più di quanto Logolig sia in grado di leggere. Scegli un file più piccolo e riprova."
+error_image_too_large = "{path} è troppo grande. Logolig accetta immagini fino a {limit} megapixel e {side} pixel su un lato. Riduci le dimensioni dell'immagine e riprova."
+error_decode = "Decodifica dell'immagine non riuscita: {detail}"
+error_rasterize = "Rasterizzazione dell'SVG non riuscita: {detail}"
+error_resize = "Ridimensionamento non riuscito: {detail}"
+error_manifest_invalid = "Le impostazioni del web manifest non sono valide (il valore di \"{field}\"). Correggile nella pagina Personalizza e riprova."
+error_export = "Esportazione non riuscita: {detail}"
+error_not_implemented = "Non implementato: {feature}"
+
+# --- Transparency checker (v1.7.0) ---
+toast_fully_opaque_title = "Nessuna trasparenza rilevata"
+toast_fully_opaque_body = "Questa immagine è completamente opaca. Potrebbe apparire come un quadrato bianco nelle schede scure del browser. Valuta di rimuovere lo sfondo prima di esportare."
+toast_fully_transparent_title = "L'immagine è vuota"
+toast_fully_transparent_body = "Ogni pixel di questa immagine è completamente trasparente. Volevi caricare un altro file?"
+preview_checker_label = "Mostra la scacchiera della trasparenza"
+
+# --- Web manifest (v1.8.0) ---
+section_web_manifest = "Dettagli per l'installazione come app (web manifest)"
+section_web_manifest_blurb = "Scrive manifest.webmanifest, che indica al browser nome, colori e icone da usare quando il tuo sito web viene installato come un'app; elenca le dimensioni PNG che hai selezionato. Lascia disattivato se ti servono solo le favicon."
+include_web_manifest_label = "Salva i dettagli dell'app (manifest.webmanifest)"
+web_manifest_name_label = "Nome dell'app"
+web_manifest_name_placeholder = "es. La mia app"
+web_manifest_short_name_label = "Nome breve (per gli spazi ridotti)"
+web_manifest_short_name_placeholder = "es. App"
+web_manifest_theme_color_label = "Colore del tema"
+web_manifest_background_color_label = "Colore di sfondo"
+toast_invalid_color_title = "Colore non valido"
+toast_invalid_color_body = "'{input}' non è un colore valido. Usa il formato #RRGGBB (7 caratteri, cifre esadecimali)."
+
+# --- Monochrome output (v1.9.0) ---
+section_monochrome = "Copie in scala di grigi"
+section_monochrome_blurb = "Salva copie in scala di grigi delle dimensioni PNG e del file ICO (ICO è il classico formato del file favicon.ico) in una cartella chiamata mono, per la stampa a un solo colore e usi simili. I file SVG non sono inclusi."
+include_monochrome_label = "Salva anche le copie in scala di grigi (nella cartella mono)"
+
+# --- UI redesign (v1.10.0) ---
+picker_label_view_as = "Visualizza come:"
+picker_label_surface = "Superficie:"
+preview_transparency_checker = "Scacchiera"
+group_what_to_export = "Cosa esportare"
+group_extras = "Extra"
+group_rendering_quality = "Qualità del rendering"
+group_app_preferences = "Preferenze dell'app"
+
+# --- Main panel refresh (v1.10.2) ---
+app_tagline = "generatore di favicon"
+drop_zone_headline = "Scegli un file PNG, SVG, WebP o JPEG"
+tooltip_language = "Lingua: alterna Predefinita di sistema → English → 日本語"
+tooltip_theme = "Tema: alterna Sistema → Chiaro → Scuro"
+tooltip_advanced = "Mostra le impostazioni avanzate"
+tooltip_close = "Chiudi l'app"
+
+# --- JPEG support (v1.11.0) ---
+# JPEG-specific educational warning. The format itself cannot store an alpha
+# channel, so the generic "no transparency detected" warning would be
+# misleading — it sounds like the user did something wrong with their PNG.
+# This message is honest about the format limit and recommends PNG instead.
+toast_jpeg_input_title = "Il JPEG non può avere trasparenza"
+toast_jpeg_input_body = "Logolig userà questa immagine, ma il JPEG non può memorizzare uno sfondo trasparente. Per una favicon che si adatta alle schede chiare e scure del browser, esporta il tuo logo in PNG con lo sfondo rimosso, poi caricalo qui."
+# RFC 014: the name suggests another format than the content. The content decides; one notice,
+# and for a JPEG it is followed, in the same toast, by the tail sentence (the advisory above
+# without its opening sentence).
+toast_format_mismatch_title = "Il nome del file non corrisponde al contenuto"
+toast_format_mismatch_body = "Il contenuto è {detected} (il nome indica {named}) e Logolig lo usa come {detected}."
+toast_format_mismatch_jpeg_tail = "Il JPEG non può memorizzare uno sfondo trasparente; per una favicon che si adatta alle schede chiare e scure del browser, esporta il tuo logo in PNG con lo sfondo rimosso, poi caricalo qui."
+# RFC 012: inline messages under a web manifest field, and the notice for a settings file with bad values.
+web_manifest_color_error = "Usa un colore come #1A2B3C o #1AB"
+web_manifest_name_error = "Inserisci un nome"
+toast_manifest_reset_title = "Le impostazioni del web manifest sono state reimpostate"
+toast_manifest_reset_body = "Alcuni valori del web manifest nelle tue impostazioni non erano validi, quindi sono stati riportati ai valori predefiniti."
+toast_non_square_input_title = "Il tuo logo non è quadrato"
+toast_non_square_input_body = "Viene mostrato per intero, con spazio vuoto attorno, quindi l'icona potrebbe apparire piccola. Una versione quadrata del logo darà un'icona più grande."
+toast_svg_parts_title = "Alcune parti del tuo SVG non vengono mostrate"
+toast_svg_images_body = "Fa riferimento a file immagine presenti sul tuo computer. Per la tua sicurezza Logolig non li legge. Incorpora le immagini nell'SVG per includerle."
+toast_svg_text_body = "Logolig non disegna ancora il testo nei file SVG. Converti il testo in tracciati (contorni) nel tuo strumento di progettazione e carica di nuovo l'SVG."
+
+# --- Edit-screen flow + preview redesign (v1.12.0) ---
+page_title_edit = "Anteprima e generazione della favicon"
+section_title_preview = "Anteprima"
+edit_cancel_button = "← Indietro"
+edit_repick_button = "↻ Scegli di nuovo"
+
+# --- Screen structure revision (v1.16.0) ---
+importing_please_wait = "Attendi…"
+result_success_headline = "Conversione completata!"
+result_assets_subheading = "Risorse generate"
+result_download_all_button = "Scarica tutto (ZIP)"
+result_download_one = "Salva"
+result_preview_toggle = "Anteprima"
+
+# --- Settings drawer → Right Sheet + flat layout (v1.17.0) ---
+settings_title = "Impostazioni"
+section_png_output_sizes = "Dimensioni delle icone (file PNG)"
+section_png_output_sizes_blurb = "Una favicon è la piccola icona mostrata nella scheda del browser. Ogni dimensione selezionata viene salvata come file immagine a sé, ad esempio favicon-32.png."
+add_custom_size = "+ Aggiungi un'altra dimensione"
+custom_size_placeholder = "es. 256"
+section_svg_conversion = "Trasformare un'immagine in SVG"
+section_svg_conversion_blurb = "Queste scelte si applicano quando un PNG, WebP o JPEG viene trasformato in SVG, cosa che avviene solo se l'opzione \"Trasforma un PNG, WebP o JPEG in SVG\" nelle Impostazioni avanzate è attiva (all'inizio lo è). Un file SVG che carichi viene copiato così com'è."
+svg_conversion_simple = "Semplice"
+svg_conversion_detailed = "Dettagliata"
+section_misc = "Aree trasparenti"
+keep_transparency = "Mantieni le aree trasparenti (alpha)"
+keep_transparency_blurb = "Se la disattivi, le aree trasparenti vengono riempite di bianco in tutte le immagini PNG e in favicon.ico. I file SVG non vengono modificati."
+
+# --- Microsoft app logos (v1.26.0) ---
+section_microsoft_app_logos = "Loghi per un'app Windows (Microsoft Store)"
+section_microsoft_app_logos_blurb = "Quattro immagini del logo per il pacchetto di un'app Windows: StoreLogo.png, Square44x44Logo.png, Square150x150Logo.png e Wide310x150Logo.png. Un sito web non ne ha bisogno."
+include_microsoft_app_logos_label = "Salva i quattro loghi per l'app Windows"
+
+advanced_extras_section = "Impostazioni avanzate"
+
+# --- Left sidebar + picker popups (v1.18.0) ---
+sidebar_label_settings = "Impostazioni"
+sidebar_label_locale = "Lingua"
+sidebar_label_theme = "Tema"
+locale_name_ja = "日本語"
+locale_name_en = "English"
+locale_system = "Sistema"
+theme_name_light = "Chiaro"
+theme_name_dark = "Scuro"
+theme_system = "Sistema"
+# RFC 013: what the System row does. {theme} is theme_name_light or theme_name_dark.
+theme_system_currently = "Sistema (attualmente {theme})"
+theme_system_not_reported = "Sistema (non comunicato; viene usato Chiaro)"
+
+# v1.22.0: side nav
+nav_home = "Home"
+nav_customize = "Personalizza"
+nav_settings = "Impostazioni"
+
+# v1.24.0: history card on the Empty screen
+history_last_conversion_label = "Ultima conversione"
+history_view_results_button = "Vedi i risultati →"
+
+# RFC 019 phase 2: keyboard shortcut list on the Settings page
+shortcuts_section_title = "Scorciatoie da tastiera"
+shortcut_choose_file = "Scegli un file"
+shortcut_download_all = "Scarica tutto (ZIP)"
+shortcut_escape = "Chiudi il messaggio, oppure torna all'inizio"
+shortcut_pages = "Vai a Home, Personalizza o Impostazioni"
+shortcut_help = "Mostra questo elenco"
+shortcuts_limit_note = "Spostarsi tra pulsanti e campi con il tasto Tab non è ancora disponibile."
+
+# RFC 031: no file dialog can appear (no portal, or no portal backend, and no zenity).
+toast_dialog_unavailable_title = "Nessuna finestra di selezione file disponibile"
+toast_dialog_unavailable_chooser_body = "Su questo sistema non è disponibile alcuna finestra di selezione file. Installa un desktop portal con una finestra di selezione file (ad esempio xdg-desktop-portal-gtk) oppure, se il tuo sistema lo consente, trascina un file sulla finestra."
+toast_dialog_unavailable_save_body = "Su questo sistema non è disponibile alcuna finestra di salvataggio. Installa un desktop portal con una finestra di selezione file (ad esempio xdg-desktop-portal-gtk)."
+
+# RFC 034, J24: the Interface size setting on the Settings page.
+section_interface_size = "Dimensione dell'interfaccia"
+section_interface_size_blurb = "Rende testo e pulsanti più grandi."
+interface_size_normal = "Normale"
+interface_size_large = "Grande"
+interface_size_extra_large = "Molto grande"
+
+# RFC 016, K4: text that was written in the code.
+toast_error_title = "Operazione non riuscita"
+file_dialog_images_filter = "Immagini"
+file_dialog_choose_title = "Scegli un file PNG, SVG, WebP o JPEG da cui creare le favicon"
+history_file_count = "File: {count}"
+preview_browser_tab_caption = "Scheda del browser — dimensione reale 16×16"
+preview_smartphone_home_caption = "Schermata Home dello smartphone — 60pt @2x"
+result_badge_png_mono = "PNG mono"
