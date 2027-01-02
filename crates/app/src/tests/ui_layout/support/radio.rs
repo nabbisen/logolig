@@ -153,28 +153,38 @@ fn points_of(row: Rectangle) -> impl Iterator<Item = Point> {
 /// How a row answers the pointer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(in super::super) enum Hand {
-    /// Nowhere in the row: a click would change nothing (the chosen option, or a disabled one).
+    /// Nowhere in the row does the pointer say anything: a click would change nothing and nothing
+    /// says so (the chosen option).
     Nowhere,
-    /// Over the whole row, to its corners.
+    /// Over the whole row, to its corners: a click chooses it.
     WholeRow,
     /// In some of the row only: what takes the click is smaller than the option.
     PartOfRow,
+    /// Over the whole row the pointer says **not allowed** (snora 0.73 on): the option is disabled;
+    /// there is no hand anywhere in it (RFC 054 D4).
+    NotAllowed,
 }
 
 /// What the pointer finds over `row`.
 pub(in super::super) fn hand_over<M>(probe: &mut Probe<'_, M>, row: Rectangle) -> Hand {
-    let found = points_of(row)
+    let total = points_of(row).count();
+    let hands = points_of(row)
         .filter(|p| probe.is_interactive_at(*p))
         .count();
-    match found {
-        0 => Hand::Nowhere,
-        n if n == points_of(row).count() => Hand::WholeRow,
+    let refused = points_of(row)
+        .filter(|p| probe.shows_not_allowed_at(*p))
+        .count();
+    match (hands, refused) {
+        (0, 0) => Hand::Nowhere,
+        (0, n) if n == total => Hand::NotAllowed,
+        (n, 0) if n == total => Hand::WholeRow,
         _ => Hand::PartOfRow,
     }
 }
 
 /// What is wrong with the pointer's side of an enabled group, if anything: **every option but the
-/// chosen one shows the hand, over its whole row**, inside the group's box. So at most one row (the
+/// chosen one shows the hand, over its whole row** (a disabled option shows not-allowed instead, RFC 054
+/// D4), inside the group's box. So at most one row (the
 /// chosen one's) shows none.
 pub(in super::super) fn hand_faults<M>(probe: &mut Probe<'_, M>, group: &RadioRows) -> Vec<String> {
     let hands: Vec<(Hand, &OptionRow)> = group

@@ -240,6 +240,15 @@ impl<'a, M> Probe<'a, M> {
         (statuses, messages)
     }
 
+    /// The redraw the window runs after an event, at the time `at` (RFC 054 U1): snora brings a
+    /// focus that has moved into view when the interface is drawn, and a toast's countdown reads
+    /// its time from this event alone. The time is given, never read from a clock, so a test
+    /// does not depend on when it runs.
+    pub(in super::super) fn redraw(&mut self, at: std::time::Instant) {
+        let event = Event::Window(iced::window::Event::RedrawRequested(at));
+        let _ = self.send(std::slice::from_ref(&event), mouse::Cursor::Unavailable);
+    }
+
     /// When the interface asks to be drawn again after these events: the runtime wakes the window
     /// then, whether or not anything else happens.
     pub(in super::super) fn redraw_asked(
@@ -358,12 +367,22 @@ impl<'a, M> Probe<'a, M> {
         }
     }
 
-    /// Does the pointer find something to press at `p`?
+    /// Does the pointer find something to press at `p`? **Not-allowed is not pressable** (RFC 054 D4):
+    /// snora (0.73 on) shows that pointer over a control that is disabled, and a click there does
+    /// nothing, so it is no hand, no clickable area, and no missing Tab stop.
     pub(in super::super) fn is_interactive_at(&mut self, p: Point) -> bool {
         !matches!(
             self.interaction_at(p),
-            mouse::Interaction::None | mouse::Interaction::Idle | mouse::Interaction::Hidden
+            mouse::Interaction::None
+                | mouse::Interaction::Idle
+                | mouse::Interaction::Hidden
+                | mouse::Interaction::NotAllowed
         )
+    }
+
+    /// Does the pointer say "not allowed" at `p` (a disabled control)?
+    pub(in super::super) fn shows_not_allowed_at(&mut self, p: Point) -> bool {
+        self.interaction_at(p) == mouse::Interaction::NotAllowed
     }
 
     /// The rectangle around `p` in which the pointer finds something to press: the contiguous

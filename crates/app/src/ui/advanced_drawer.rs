@@ -128,7 +128,7 @@ pub fn body<'a>(state: &'a AppState) -> Element<'a, Message> {
         .padding(6)
         .style(crate::ui::styles::input_style)
         .width(Length::Fixed(80.0)),
-        snora::control(text(t.t(MessageKey::AddCustomSize)).size(type_scale::BODY))
+        crate::ui::control(text(t.t(MessageKey::AddCustomSize)).size(type_scale::BODY))
             .padding([6, 10])
             .on_press(Message::PngSizeAddRequested)
             .style(secondary_drawer_button_style),
@@ -200,7 +200,7 @@ pub fn body<'a>(state: &'a AppState) -> Element<'a, Message> {
     };
     // `keeps_focus`: pressing it from the keyboard adds or removes Tab stops, and the focus
     // stays on this control (snora 0.66, RFC-137); a click focuses nothing.
-    let extras_header = snora::control(
+    let extras_header = crate::ui::control(
         row![
             icon_element_sized::<Message>(&Icon::Lucide(extras_chevron), type_scale::ICON_SMALL),
             text(t.t(MessageKey::AdvancedExtrasSection))
@@ -294,7 +294,7 @@ fn blurb<'a>(sentence: String, theme: &iced::Theme) -> Element<'a, Message> {
 pub fn footer<'a>(state: &'a AppState) -> Element<'a, Message> {
     let t = &state.translator;
     row![
-        snora::control(
+        crate::ui::control(
             row![
                 text("↻").size(type_scale::BODY),
                 text(t.t(MessageKey::ResetButton)).size(type_scale::BODY),

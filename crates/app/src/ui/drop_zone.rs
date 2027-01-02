@@ -35,6 +35,11 @@ use crate::ui::type_scale;
 // v1.14.0: replaced hardcoded HEADLINE_COLOR constant with colors::drop_zone_headline
 // — now tracks dark/light theme changes.
 
+/// What snora keeps beside the content of a control that has words, on each side, for the slash
+/// of its disabled state: `slash_room(16).total()`, the square of 1.25 × the 16 px label and a 2 px
+/// gap (snora-interaction pins it at 22).
+const SLASH_ROOM: u16 = 22;
+
 pub fn view<'a>(state: &'a AppState) -> Element<'a, Message> {
     let t = &state.translator;
     let theme = resolve_theme(state);
@@ -70,13 +75,19 @@ pub fn view<'a>(state: &'a AppState) -> Element<'a, Message> {
     // When the runtime reports a native file hover, use a stronger accent border
     // and tint. The same state is intentionally not required for operation: a
     // platform may support click-to-pick but not native file drop.
+    //
+    // RFC 054 D3: snora (0.74 on) keeps room for a slash on **both sides** of a control that has
+    // words, 22 px each (`slash_room(16).total()`), in every state, so the card's text lost 44 px of
+    // width and wrapped onto more lines, and the taller column did not fit the card at the smallest
+    // windows (the last lines were squeezed to nothing). The card is never disabled, so the room
+    // is never used: the side padding is 22 px less, and the text column has the width it had.
     let bordered = container(inner)
-        .padding(48)
+        .padding([48, 48 - SLASH_ROOM])
         .center_x(Length::Fill)
         .center_y(Length::Fill)
         .style(move |theme: &Theme| drop_zone_card_style(theme, state.file_drag_hovering));
 
-    let drop_area = snora::control(bordered)
+    let drop_area = crate::ui::control(bordered)
         .padding(0)
         .width(Length::Fill)
         .height(Length::Fill)
@@ -192,7 +203,7 @@ fn history_section<'a>(state: &'a AppState, theme: &Theme) -> Element<'a, Messag
         .color(colors::muted_text(theme));
 
     // "View results →" button with the History lucide icon.
-    let view_btn = snora::control(
+    let view_btn = crate::ui::control(
         row![
             icon_element_sized::<Message>(&Icon::Lucide(lucide::History), type_scale::ICON_SMALL),
             text(t.t(MessageKey::HistoryViewResultsButton)).size(type_scale::BODY),
@@ -200,7 +211,10 @@ fn history_section<'a>(state: &'a AppState, theme: &Theme) -> Element<'a, Messag
         .spacing(6)
         .align_y(iced::Alignment::Center),
     )
-    .padding([6, 14])
+    // RFC 054 D3: the button's own side padding was 14 px; snora now keeps 22 px on each side of its
+    // words for the slash, which made the button 44 px wider and the row's texts wrap at 360 px
+    // (the card above it lost 21 px). The room is the side padding now (the fill still covers it).
+    .padding([6, 0])
     .on_press(Message::ShowLastResultRequested)
     .style(history_button_style);
 

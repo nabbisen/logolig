@@ -53,7 +53,7 @@ impl Run {
         s.state.toasts = toasts;
         Self {
             s,
-            start: Instant::now(),
+            start: super::support::epoch(),
         }
     }
 
@@ -67,6 +67,8 @@ impl Run {
     /// does. Returns the ids of the toasts it dismissed, in ascending order.
     fn redraw(&mut self, secs: f64, cursor: Cursor) -> Vec<u64> {
         let event = self.redraw_event(secs);
+        // A Tab in this run redraws at the time of the last redraw, never earlier.
+        self.s.now = self.start + Duration::from_secs_f64(secs);
         let (_status, messages) = self.s.with(|p| p.send(&[event], cursor));
         let mut dismissed = Vec::new();
         for message in messages {
@@ -214,6 +216,8 @@ fn keyboard_focus_holds_a_toast_and_the_pointer_leaving_does_not_release_it() {
     assert_eq!(run.redraw(12.0, NOWHERE), NONE);
     assert_eq!(run.redraw(100.0, NOWHERE), NONE);
     // Only when the keyboard leaves too does the countdown start again, in full.
+    // The key is pressed at 100.1 s: the redraw that follows a Tab is drawn at the test's clock.
+    run.s.now = run.start + Duration::from_secs_f64(100.1);
     run.s.press_shift_tab();
     assert_eq!(run.redraw(100.1, NOWHERE), NONE);
     assert_eq!(run.redraw(104.0, NOWHERE), NONE);

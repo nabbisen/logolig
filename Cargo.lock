@@ -1091,7 +1091,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
- "windows-sys 0.59.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -3804,7 +3804,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys 0.12.1",
- "windows-sys 0.59.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -4125,9 +4125,9 @@ dependencies = [
 
 [[package]]
 name = "snora"
-version = "0.72.0"
+version = "0.78.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "99ac43f91a8f34e0ab9f995c20f5ab67e77ab924aa342480b6eb7b86c926c5c4"
+checksum = "d392e346e65602b4a619cefb11d8514cb86bc23ddb8c96093c86a4fa42f74e1d"
 dependencies = [
  "iced",
  "iced_runtime",
@@ -4138,18 +4138,18 @@ dependencies = [
 
 [[package]]
 name = "snora-core"
-version = "0.72.0"
+version = "0.78.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "197c2a3799906deae17f1c8f5c56e3c28475bbf12dcd8e11c0155db8d6110393"
+checksum = "1541ce8c08a67a8b87dc123428331c4cb12ed600569c63c5246ddd52033d033c"
 dependencies = [
  "lucide-icons",
 ]
 
 [[package]]
 name = "snora-interaction"
-version = "0.72.0"
+version = "0.78.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "20ed048625bcc40c2b91a9115311d58e85f5751b10981940c8d1b1b85f3088b1"
+checksum = "dd9751e8294e63b1d8a87551d1e4302d5d7354e4a52cbe6e497664dad612846d"
 dependencies = [
  "iced",
  "iced_core",
@@ -4158,11 +4158,12 @@ dependencies = [
 
 [[package]]
 name = "snora-widgets"
-version = "0.72.0"
+version = "0.78.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3d160a3350b80f66c351fcd940ba5783413efe65cb7cae6dc238ae71aa5fec76"
+checksum = "fa736ba1f2474588bd127c2fb3a610399ddf44d17cda94798053069a6d068385"
 dependencies = [
  "iced",
+ "iced_core",
  "lucide-icons",
  "snora-core",
  "snora-interaction",
@@ -4320,7 +4321,7 @@ dependencies = [
  "getrandom 0.4.4",
  "once_cell",
  "rustix 1.1.6",
- "windows-sys 0.59.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -5208,7 +5209,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.59.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

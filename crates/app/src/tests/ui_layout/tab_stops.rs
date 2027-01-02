@@ -6,7 +6,9 @@
 //! * **Every stop is pointable.** Each stop lies in an interactive area of the RFC 035 hover scan:
 //!   a control the keyboard reaches must be one the pointer can use, or the model has an orphan.
 //!   **A radio group's stop** (RFC 047) is pointable when every option but the chosen one shows the
-//!   hand inside the group's box; a disabled group is no stop and shows no hand.
+//!   hand inside the group's box; a disabled group is no stop, shows **not-allowed** (and no hand)
+//!   over every row, and none of it is a clickable area (RFC 054 D4: snora shows that pointer over
+//!   a disabled control, and the probe tells it from the hand).
 //! * **Every interactive area is a stop.** No exceptions: the controls that were not yet
 //!   `snora::control`s were listed by name until RFC 027's J14b migrated the last (a stale entry
 //!   failed the test); the list is gone and the test asserts completeness.
@@ -105,7 +107,7 @@ fn groups_of(case: Case) -> &'static [(usize, bool)] {
 }
 
 #[test]
-fn every_radio_group_is_found_and_a_disabled_one_is_no_stop_and_shows_no_hand() {
+fn every_radio_group_is_found_and_a_disabled_one_is_no_stop_and_shows_not_allowed_and_no_hand() {
     for combo in layout_matrix() {
         let state = combo.state();
         let mut p = probe_of(&state, Size::new(combo.size.width, 4000.0));
@@ -117,12 +119,19 @@ fn every_radio_group_is_found_and_a_disabled_one_is_no_stop_and_shows_no_hand() 
             .map(|g| (g.rows.len(), g.stop.is_some()))
             .collect();
         assert_eq!(shape, groups_of(combo.case), "{}", combo.describe());
+        let areas = p.interactive_areas(&seen);
         for group in groups.iter().filter(|g| g.stop.is_none()) {
             for row in &group.rows {
                 assert_eq!(
                     hand_over(&mut p, row.bounds),
-                    Hand::Nowhere,
-                    "{}: {:?} of a disabled group",
+                    Hand::NotAllowed,
+                    "{}: {:?} of a disabled group shows not-allowed, not the hand",
+                    combo.describe(),
+                    row.label
+                );
+                assert!(
+                    !areas.iter().any(|a| a.intersects(&row.bounds)),
+                    "{}: {:?} of a disabled group is a clickable area",
                     combo.describe(),
                     row.label
                 );
@@ -225,7 +234,7 @@ fn the_checks_can_fail() {
     // A plain iced button is clickable and no stop; a snora control is both.
     let mixed: iced::Element<'_, ()> = column![
         button(text("plain")).on_press(()),
-        snora::control(text("snora")).on_press(()),
+        snora::control(text("snora"), snora::LayoutDirection::Ltr).on_press(()),
     ]
     .spacing(20)
     .into();
@@ -260,32 +269,63 @@ fn the_checks_can_fail() {
     );
 }
 
-/// A radio group's stop is reported when an option that is not the chosen one shows no hand (here
-/// one that cannot be chosen), and not when only the chosen one shows none.
+/// The probe tells the three answers of a radio option apart (RFC 054 D4): the hand (an option a
+/// click chooses), nothing (the chosen one), and **not-allowed** (a disabled option). A disabled
+/// option is not a fault and not clickable; an option that answers nothing at all, though it is
+/// not the chosen one, is reported.
 #[test]
-fn a_radio_option_without_the_hand_is_reported() {
-    let faults = |unavailable: &[&'static str]| {
-        let group: iced::Element<'_, ()> = snora::radio_group(
-            ["first", "second", "third"],
-            Some(&"first"),
-            |_| (),
-            snora::LayoutDirection::Ltr,
-        )
-        .disabled_options(unavailable.iter().copied())
-        .into();
-        let mut p = super::support::Probe::new(group, Size::new(300.0, 300.0));
-        let seen = p.walk();
-        let areas = p.interactive_areas(&seen);
-        assert_eq!(p.focus_targets().len(), 1, "the group is one stop");
-        orphan_stops(&mut p, &seen, &areas)
-    };
-    assert_eq!(faults(&[]), Vec::<String>::new(), "the chosen option only");
-    let found = faults(&["third"]);
-    assert_eq!(found.len(), 1, "{found:?}");
-    assert!(
-        found[0].contains("\"first\", \"third\"") && found[0].contains("show no hand"),
-        "{found:?}"
+fn the_probe_tells_the_hand_from_not_allowed_and_reports_an_option_with_neither() {
+    use super::support::{OptionRow, RadioRows};
+    let group: iced::Element<'_, ()> = snora::radio_group(
+        ["first", "second", "third"],
+        Some(&"first"),
+        |_| (),
+        snora::LayoutDirection::Ltr,
+    )
+    .disabled_options(["third"])
+    .into();
+    let mut p = super::support::Probe::new(group, Size::new(300.0, 300.0));
+    let seen = p.walk();
+    let areas = p.interactive_areas(&seen);
+    assert_eq!(p.focus_targets().len(), 1, "the group is one stop");
+    let groups = radio_groups(&mut p, &seen);
+    let rows = &groups[0].rows;
+    let hands: Vec<Hand> = rows.iter().map(|r| hand_over(&mut p, r.bounds)).collect();
+    assert_eq!(
+        hands,
+        [Hand::Nowhere, Hand::WholeRow, Hand::NotAllowed],
+        "chosen, enabled, disabled"
     );
+    assert!(
+        !areas.iter().any(|a| a.intersects(&rows[2].bounds)),
+        "a disabled option is not a clickable area"
+    );
+    assert_eq!(
+        orphan_stops(&mut p, &seen, &areas),
+        Vec::<String>::new(),
+        "the disabled option is not a fault"
+    );
+    // Rows that answer nothing at all (plain text under the pointer) are reported.
+    let plain_page: iced::Element<'_, ()> =
+        iced::widget::column![iced::widget::text("a"), iced::widget::text("b")]
+            .spacing(20)
+            .into();
+    let mut plain = super::support::Probe::new(plain_page, Size::new(300.0, 300.0));
+    let walked = plain.walk();
+    let row_of = |label: &str| {
+        let t = walked.iter().find(|s| s.text == label).expect("the text");
+        OptionRow {
+            label: label.to_string(),
+            bounds: t.bounds,
+        }
+    };
+    let fabricated = RadioRows {
+        stop: None,
+        rows: vec![row_of("a"), row_of("b")],
+    };
+    let found = hand_faults(&mut plain, &fabricated);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(found[0].contains("show no hand"), "{found:?}");
 }
 
 /// A fixed header, a scroll area longer than its viewport and a fixed footer (the Result page):
@@ -294,13 +334,16 @@ fn a_radio_option_without_the_hand_is_reported() {
 #[test]
 fn a_fixed_header_an_area_and_a_fixed_footer_are_in_order() {
     use iced::widget::{column, scrollable, text};
-    let rows =
-        column((0..30).map(|i| snora::control(text(format!("row {i}"))).on_press(()).into()))
-            .spacing(8);
+    let rows = column((0..30).map(|i| {
+        snora::control(text(format!("row {i}")), snora::LayoutDirection::Ltr)
+            .on_press(())
+            .into()
+    }))
+    .spacing(8);
     let page: iced::Element<'_, ()> = column![
-        snora::control(text("header")).on_press(()),
+        snora::control(text("header"), snora::LayoutDirection::Ltr).on_press(()),
         scrollable(rows).height(200),
-        snora::control(text("footer")).on_press(()),
+        snora::control(text("footer"), snora::LayoutDirection::Ltr).on_press(()),
     ]
     .spacing(10)
     .into();

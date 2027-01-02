@@ -11,6 +11,13 @@ pub(in super::super) fn probe_of(state: &AppState, size: Size) -> Probe<'_, Mess
     Probe::new(crate::shell::view(state), size)
 }
 
+/// A fixed first instant for the tests' redraws: the tests move time by choosing the instants they
+/// draw at (RFC 054 U1), never by reading the clock again.
+pub(in super::super) fn epoch() -> std::time::Instant {
+    static EPOCH: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+    *EPOCH.get_or_init(std::time::Instant::now)
+}
+
 /// A key press as the window delivers it, without text (arrows, Enter, Space, Tab).
 pub(in super::super) fn key_press(key: iced::keyboard::Key) -> Event {
     key_press_with(key, iced::keyboard::Modifiers::empty())

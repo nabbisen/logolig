@@ -20,6 +20,8 @@ pub(super) struct Session {
     pub(super) state: AppState,
     size: Size,
     cache: Option<Cache>,
+    /// The time of the redraw that follows a Tab (see `press`); a test that reads time moves it.
+    pub(super) now: std::time::Instant,
 }
 
 impl Session {
@@ -34,6 +36,7 @@ impl Session {
             .state(),
             size,
             cache: None,
+            now: super::support::epoch(),
         }
     }
 
@@ -52,12 +55,27 @@ impl Session {
         self.with(|p| p.run_task(task));
     }
 
-    /// A key press as the window delivers it: to the tree, then, if nothing used it, to the
-    /// subscription's filter; every message that comes out is applied.
+    /// A key press as the window delivers it: to the tree (snora moves the focus on a Tab there),
+    /// then to the subscription's filter with the status the tree answered; every message that
+    /// comes out is applied.
     pub(super) fn press(&mut self, key: Named, modifiers: Modifiers) {
         let event = key_press_with(Key::Named(key), modifiers);
-        let (statuses, messages) =
-            self.with(|p| p.send(std::slice::from_ref(&event), Cursor::Unavailable));
+        let now = self.now;
+        let (statuses, messages) = self.with(|p| {
+            let answered = p.send(std::slice::from_ref(&event), Cursor::Unavailable);
+            // The window redraws after a Tab (snora asks for it), and snora brings the focus into
+            // view then. Only after a Tab: a redraw after another key would be one more event.
+            if matches!(
+                event,
+                iced_test::core::Event::Keyboard(iced_test::core::keyboard::Event::KeyPressed {
+                    key: Key::Named(Named::Tab),
+                    ..
+                })
+            ) {
+                p.redraw(now);
+            }
+            answered
+        });
         let mut all = messages;
         all.extend(runtime_event(event, *statuses.last().expect("a status")));
         for message in all {
@@ -252,9 +270,34 @@ fn esc_in_a_field_leaves_it_and_tab_starts_again() {
     assert_eq!(s.focus().0, Some(FIRST));
 }
 
+/// One press, one stop, with the application's own Tab arm connected (RFC 054 D6): `Session::tab`
+/// sends the key to the interface, hands it to the subscription's filter and applies the message it
+/// makes and the task of that message, as the window does. The arm keeps the control in view and
+/// must move nothing: had it moved the focus too (snora's old `traverse`, called by a listener that
+/// ignores the status, did), one press would go two stops.
+#[test]
+fn one_press_is_one_stop_with_the_applications_tab_arm_connected() {
+    for case in [Case::Settings, Case::CustomizeAdvanced, Case::ResultDefault] {
+        let mut s = Session::new(case, SIZE);
+        for want in 0..6 {
+            s.tab();
+            assert_eq!(s.focus().0, Some(want), "{case:?}: Tab to stop {want}");
+        }
+        for want in (0..5).rev() {
+            s.press_shift_tab();
+            assert_eq!(
+                s.focus().0,
+                Some(want),
+                "{case:?}: Shift+Tab to stop {want}"
+            );
+        }
+    }
+}
+
 /// The guarantee behind all of these: on **every** page state and size of the matrix that has
 /// stops, from nothing focused, Tab focuses the first stop; after the last stop one more Tab
-/// leaves the group and the next starts again. Tab never does nothing, and never traps.
+/// goes round to the first (snora 0.78), and Shift+Tab on the first goes round to the last. Tab
+/// never does nothing, and never traps.
 #[test]
 fn tab_never_does_nothing_on_a_page_that_has_stops() {
     use super::focus_keys::{focused, tab};
@@ -288,15 +331,15 @@ fn tab_never_does_nothing_on_a_page_that_has_stops() {
         tab(&mut p);
         assert_eq!(
             focused(&mut p),
-            None,
-            "[{}] Tab leaves the group",
+            Some(0),
+            "[{}] Tab goes round to the first stop",
             combo.describe()
         );
-        tab(&mut p);
+        super::focus_keys::shift_tab(&mut p);
         assert_eq!(
             focused(&mut p),
-            Some(0),
-            "[{}] and starts again",
+            Some(stops - 1),
+            "[{}] Shift+Tab at the first stop goes round to the last",
             combo.describe()
         );
     }

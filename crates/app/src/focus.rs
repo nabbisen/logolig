@@ -1,33 +1,36 @@
-//! Keyboard focus movement (RFC 027, job J14a).
+//! Keyboard focus (RFC 027 J14a; RFC 054: snora 0.78 moves the focus on Tab itself).
 //!
-//! iced 0.14 moves no focus on Tab by itself, and snora's router answers only the shortcut routes
-//! an application opts into. The one engine for Tab and Shift+Tab is `snora::keyboard::traverse`
-//! (the same two passes as iced's `focus_next` and `focus_previous`, started from the control
-//! last clicked when nothing has focus); this module only hands it the key. `shortcuts.rs` stays
-//! the one owner of shortcuts: a Tab is not a shortcut, and nothing handles it twice (a focused
-//! text field passes Tab on, so the subscription's filter, which sees only unused keys, gets it).
+//! `snora::render` answers Tab and Shift+Tab: it offers the key to the widget under the focus first
+//! (a text field passes it on), then moves the focus one stop in layout order, **going round at the
+//! ends** (snora's rule, RFC 054 D8), over the page and any overlay, captures the key, and brings the
+//! focused control into view at the redraw that follows. The application moves nothing, and no code of
+//! ours may: a second move would make one press go two stops (a listener that ignores the status and
+//! calls snora's old `traverse` did exactly that, RFC 054 U0). What snora cannot know is **the line
+//! under a field** that explains an invalid value (it scrolls to the control, not to its line): that is
+//! `keep_in_view` below, run by the subscription's Tab arm (`app.rs`) after snora has moved the focus.
+//! `shortcuts.rs` stays the one owner of shortcuts: a Tab is not a shortcut.
 
 use iced::advanced::widget::Id;
 use iced::advanced::widget::operation::{Focusable, Operation, Outcome, Scrollable};
-use iced::keyboard::{Key, Modifiers, key::Named};
+use iced::keyboard::Modifiers;
 use iced::widget::operation::AbsoluteOffset;
 use iced::{Point, Rectangle, Task, Vector};
 
 use crate::app::Message;
 
-/// What a Tab (or Shift+Tab) that nothing used does: moves the focus to the next (previous) Tab
-/// stop, in layout order. At the last stop the focus leaves the group and the next Tab starts
-/// again (no wrap: snora's rule, so a keyboard user is never trapped in a group). Ctrl, Alt and
-/// Cmd with Tab are not Tab: `traverse` answers `None` and nothing happens.
-pub(crate) fn on_tab(modifiers: Modifiers) -> Task<Message> {
-    snora::keyboard::traverse(Key::Named(Named::Tab), modifiers)
-        .map(|moved| moved.chain(keep_in_view()))
-        .unwrap_or_else(Task::none)
+/// What the application does after a Tab (or Shift+Tab) that `render` has answered: keep the focused
+/// control, and the line under it, in view. It **moves no focus**. Ctrl, Alt and Cmd with Tab are not
+/// Tab (`render` leaves them alone), so nothing happens after them.
+pub(crate) fn after_tab(modifiers: Modifiers) -> Task<Message> {
+    if modifiers.control() || modifiers.alt() || modifiers.logo() {
+        return Task::none();
+    }
+    keep_in_view()
 }
 
 /// Scrolls the control that holds the focus into view, if a scroll area holds it. iced's scrollable
 /// does not do this by itself, so a Tab into a control below the fold would show the reader
-/// nothing. Run after a focus move (`on_tab` chains it). Two passes of one operation, no timer and
+/// nothing. Run after a focus move (`after_tab` does, and a rebuilt page does). Two passes of one operation, no timer and
 /// no guess: the first finds the focused control and **which scroll areas it is inside** (by the
 /// tree: an area's callback comes right before the traversal of its children), the second asks
 /// each of those to scroll **by the least amount** that shows the control and a margin for its

@@ -90,7 +90,7 @@ pub fn view<'a>(state: &'a AppState) -> Element<'a, Message> {
 
     // 4. ZIP "Save all" button: the fixed footer.
     let download_all = container(
-        snora::control(
+        crate::ui::control(
             row![
                 icon_element_sized::<Message>(&Icon::Lucide(lucide::Save), type_scale::ICON_SMALL),
                 text(t.t(MessageKey::ResultDownloadAllButton)).size(type_scale::BODY),
@@ -116,7 +116,7 @@ pub fn view<'a>(state: &'a AppState) -> Element<'a, Message> {
     };
     // `keeps_focus`: pressing it from the keyboard adds or removes Tab stops, and the focus
     // stays on this control (snora 0.66, RFC-137); a click focuses nothing.
-    let preview_toggle = snora::control(
+    let preview_toggle = crate::ui::control(
         row![
             icon_element_sized::<Message>(&Icon::Lucide(chevron), type_scale::ICON_SMALL),
             text(t.t(MessageKey::ResultPreviewToggle)).size(type_scale::BODY),
@@ -145,7 +145,7 @@ pub fn view<'a>(state: &'a AppState) -> Element<'a, Message> {
     // 7. Header: the Back button only (re-selecting drops a new file, so explicit Re-select was
     //    removed in v1.16). Fixed, like the footer.
     let header = row![
-        snora::control(text(t.t(MessageKey::EditCancelButton)).size(type_scale::BODY))
+        crate::ui::control(text(t.t(MessageKey::EditCancelButton)).size(type_scale::BODY))
             .padding([12, 16])
             .on_press(Message::EditCancelled)
             .style(secondary_button_style),
@@ -270,7 +270,7 @@ fn asset_card<'a>(
     };
 
     // The save button uses icon + text so the action is visible without hover.
-    let dl_button = snora::control(
+    let dl_button = crate::ui::control(
         row![
             icon_element_sized::<Message>(&Icon::Lucide(lucide::Save), type_scale::ICON_SMALL),
             text(t.t(MessageKey::ResultDownloadOne))

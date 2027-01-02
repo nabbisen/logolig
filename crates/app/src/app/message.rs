@@ -105,8 +105,9 @@ pub enum Message {
     NavPageSelected(NavPage),
     /// RFC 019 phase 2: a global keyboard shortcut was pressed (see `crate::shortcuts`).
     ShortcutPressed(crate::shortcuts::Shortcut),
-    /// RFC 027: a Tab key press that nothing used (a focused text field passes it on). The
-    /// application moves the focus with snora's traversal; Ctrl, Alt and Cmd+Tab are not Tab.
+    /// RFC 054 D6: a Tab key press, after the interface has dealt with it (`snora::render` moved the
+    /// focus and captured the key). The application does not move the focus; it keeps the focused
+    /// control, with the line under it, in view. Ctrl, Alt and Cmd+Tab are not Tab.
     TabPressed(iced::keyboard::Modifiers),
     /// Locale confirmed in the Settings page. None = follow OS locale.
     LocalePicked(Option<Locale>),

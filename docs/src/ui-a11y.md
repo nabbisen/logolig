@@ -77,11 +77,10 @@ covered by unit tests of the key mapping only, not by a run on such a layout.
   within a row, from left to right. A page's fixed top and bottom parts (the
   "Back" row, "Save all", "Reset to defaults") come before and after what
   scrolls.
-- **There is no wrap.** After the last stop the focus leaves (nothing is focused) and
-  the next Tab starts again at the first one; Shift+Tab at the first stop does the
-  same the other way round. The same happens after a control that had the focus goes
-  away (Back, a page change) or after Esc in a text field: nothing is focused and
-  the next Tab starts at the first stop.
+- **The ends go round** (snora 0.78, RFC 054): after the last stop the next Tab goes
+  to the first one; Shift+Tab at the first stop goes to the last. After a control that
+  had the focus goes away (Back, a page change) or after Esc in a text field nothing
+  is focused, and the next Tab starts at the first stop (Shift+Tab at the last).
 - The focused control is drawn with a **ring**: a 2 px outline in the text colour
   (black on the light theme, white on the dark one), its outer edge 4 px from the control. It
   is separate from the marks of selection, so a checked box is never confused with
@@ -303,8 +302,9 @@ system's display scaling, see the user guide), a run in a real window, Windows o
   rows** are 30.5 px high (label at 16 px plus the engine's padding; held to 30 by the test), and the
   **close control of a message** is 23.75 px (the engine sizes it at the larger of 24 px and one and a
   half times the text). Both are open requests for the engine's maintainers.
-- **What the larger text changed:** the side navigation is 112 px wide (it was 90) so that the Japanese
-  labels stay on one line at 14 px; below a window width of 900 px the result grid has two columns
+- **What the larger text changed:** the side navigation is 144 px wide (it was 90, then 112) so that the
+  Japanese labels stay on one line at 14 px (snora keeps room for a slash beside the words of a
+  control, 44 px in all, RFC 054); below a window width of 900 px the result grid has two columns
   (three above), so that the longest file name stays on one line and the Save buttons of a row stay
   level; on a phone the size of a result card moves to a line of its own; the custom-size button moves
   under its field when the two do not fit one line. The Result screen's scrolling middle is at least

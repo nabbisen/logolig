@@ -360,9 +360,9 @@ fn the_subscription_filter_answers_an_ignored_chord_once_and_a_captured_key_not_
 fn focus_text_input_finds_the_field_among_other_focus_targets() {
     use iced::widget::{column, text, text_input};
     let view: iced::Element<'_, ()> = column![
-        snora::control(text("a")).on_press(()),
+        snora::control(text("a"), snora::LayoutDirection::Ltr).on_press(()),
         text_input("first", ""),
-        snora::control(text("b")).on_press(()),
+        snora::control(text("b"), snora::LayoutDirection::Ltr).on_press(()),
         text_input("second", ""),
     ]
     .into();

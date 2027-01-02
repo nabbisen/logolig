@@ -7,7 +7,8 @@ use std::path::{Path, PathBuf};
 use iced::Size;
 use logolig_i18n::Locale;
 
-use super::support::{Case, Combo, probe_of};
+use super::support::{Case, Combo, Kind, Probe, probe_of};
+use crate::app::NavPage;
 use crate::ui::type_scale::{BODY, CAPTION, HEADING, ICON_LARGE, ICON_SMALL, SECONDARY, TITLE};
 
 #[test]
@@ -168,13 +169,47 @@ fn no_navigation_label_wraps() {
                     .iter()
                     .find(|s| s.text == want)
                     .unwrap_or_else(|| panic!("no nav label {want:?}"));
+                // The label's own width on one line, as a text of its own (RFC 054 D3): a label that
+                // wraps is narrower than this, whatever height the bar leaves it.
+                let page = [NavPage::Home, NavPage::Customize, NavPage::Settings][[
+                    logolig_core::MessageKey::NavHome,
+                    logolig_core::MessageKey::NavCustomize,
+                    logolig_core::MessageKey::NavSettings,
+                ]
+                .iter()
+                .position(|k| *k == key)
+                .expect("one of the three")];
+                let alone: iced::Element<'_, ()> = iced::widget::text(want.clone())
+                    .size(SECONDARY)
+                    .font(crate::ui::sidebar::label_font(state.nav_page == page))
+                    .into();
+                let natural = Probe::new(alone, Size::new(600.0, 100.0))
+                    .walk()
+                    .iter()
+                    .find(|s| s.kind == Kind::Text)
+                    .expect("the label alone")
+                    .bounds
+                    .width;
+                assert!(
+                    (piece.bounds.width - natural).abs() < 0.6,
+                    "{locale:?} {} {want:?}: {:.1} px wide, {natural:.1} on one line: it wraps",
+                    if bottom { "phone" } else { "desktop" },
+                    piece.bounds.width
+                );
                 assert!(
                     piece.bounds.height < SECONDARY * 1.6,
                     "{locale:?} {} {want:?}: {:.1} px high: it wraps",
                     if bottom { "phone" } else { "desktop" },
                     piece.bounds.height
                 );
-                assert!(piece.bounds.width <= if bottom { size.width / 3.0 } else { 112.0 });
+                assert!(
+                    piece.bounds.width
+                        <= if bottom {
+                            size.width / 3.0
+                        } else {
+                            crate::ui::sidebar::SIDEBAR_WIDTH
+                        }
+                );
             }
         }
     }

@@ -64,7 +64,7 @@ pub fn view<'a>(state: &'a AppState) -> Element<'a, Message> {
     // is centred in the page, so the room the button takes below is given above as well, and a test
     // holds `CANCEL_SLOT` to the button's real height.
     let cancel =
-        snora::control(text(t.t(MessageKey::CancelButton)).size(crate::ui::type_scale::BODY))
+        crate::ui::control(text(t.t(MessageKey::CancelButton)).size(crate::ui::type_scale::BODY))
             .padding([12, 16])
             .on_press(Message::LoadCancelRequested)
             .style(crate::ui::result_view::secondary_button_style);

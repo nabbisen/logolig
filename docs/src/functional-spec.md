@@ -480,7 +480,7 @@ operating system's configuration folder:
   with the accent and an unchecked one is an outline, so the state does not rest on the tick.
 - Keyboard: every control can be reached and operated without the mouse. Tab and
   Shift+Tab move the focus through the controls in the order of the screen (side
-  navigation, then the page; no wrap), a neutral ring shows the focused control and
+  navigation, then the page; the ends go round), a neutral ring shows the focused control and
   the page scrolls to keep it in view; Enter and Space do what a click does; the
   arrow keys choose within a group of choices. Global shortcuts: Ctrl+O (choose a
   file, Home page), Ctrl+S (save all), Esc (close the newest message, or go

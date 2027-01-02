@@ -3,9 +3,10 @@
 //! A keyboard user who tabs into a control below the fold must see it: after every Tab and
 //! Shift+Tab the focused control lies **fully inside the window and inside every scroll area that
 //! holds it** (the control's own bounds; the ring lies 2 px off the control and is 2 px thick, so it
-//! reaches 4 px out, and the margin the scrolling leaves keeps it visible). Measured on the real key path (`focus_keys::press_tab`: the event,
-//! the subscription's filter, `focus::on_tab`, the widget operations), over every page state and
-//! size of the matrix, walking forward through all stops and back again.
+//! reaches 4 px out, and the margin the scrolling leaves keeps it visible). Measured on what `snora::render`
+//! does with the key alone (`focus_keys::press_tab`: the event, then the redraw that follows; nothing of the
+//! application's), over every page state and size of the matrix, walking forward through all stops,
+//! round to the first, round to the last, and back again.
 
 use iced::widget::{column, scrollable, text};
 use iced::{Element, Size};
@@ -37,6 +38,11 @@ fn after_every_tab_and_shift_tab_the_focused_control_is_fully_visible() {
             tab(&mut p);
             check(&mut p, format!("Tab to stop {i} of {stops}"));
         }
+        // The ends go round: the first stop is at the top of the page again, the last at its foot.
+        tab(&mut p);
+        check(&mut p, "Tab round to the first stop".to_string());
+        shift_tab(&mut p);
+        check(&mut p, "Shift+Tab round to the last stop".to_string());
         for i in (0..stops.saturating_sub(1)).rev() {
             shift_tab(&mut p);
             check(&mut p, format!("Shift+Tab back to stop {i} of {stops}"));
@@ -65,8 +71,12 @@ fn after_every_tab_and_shift_tab_the_focused_control_is_fully_visible() {
 #[test]
 fn a_control_below_the_fold_fails_the_check_until_it_is_scrolled_into_view() {
     let long: Element<'_, ()> = scrollable(
-        column((0..30).map(|i| snora::control(text(format!("row {i}"))).on_press(()).into()))
-            .spacing(8),
+        column((0..30).map(|i| {
+            snora::control(text(format!("row {i}")), snora::LayoutDirection::Ltr)
+                .on_press(())
+                .into()
+        }))
+        .spacing(8),
     )
     .height(200)
     .into();

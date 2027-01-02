@@ -67,6 +67,7 @@ pub fn bottom_view(state: &AppState) -> Element<'_, Message> {
         &Icon::Lucide(lucide::Home),
         t.t(MessageKey::NavHome),
         state.nav_page == NavPage::Home,
+        5,
         Message::NavPageSelected(NavPage::Home),
         &theme,
     );
@@ -74,6 +75,7 @@ pub fn bottom_view(state: &AppState) -> Element<'_, Message> {
         &Icon::Lucide(lucide::SlidersHorizontal),
         t.t(MessageKey::NavCustomize),
         state.nav_page == NavPage::Customize,
+        6,
         Message::NavPageSelected(NavPage::Customize),
         &theme,
     );
@@ -81,10 +83,14 @@ pub fn bottom_view(state: &AppState) -> Element<'_, Message> {
         &Icon::Lucide(lucide::Settings),
         t.t(MessageKey::NavSettings),
         state.nav_page == NavPage::Settings,
+        5,
         Message::NavPageSelected(NavPage::Settings),
         &theme,
     );
 
+    // The three items are not the same width (5 : 6 : 5): the middle label is the longest ("Customize",
+    // "カスタマイズ" at 84 px), and each item keeps 44 px for snora's slash beside its label (RFC 054
+    // D3), which three equal thirds of a 360 px window (117 px) cannot give it in Japanese (128).
     // RING_GAP at both ends and below: the ring of the first and the last item (and the bottom of
     // every item, which fills the bar) is 4 px outside it and would be cut by the window edge.
     container(row![nav_home, nav_customize, nav_settings].spacing(0))
@@ -130,9 +136,9 @@ fn nav_item<'a>(
     .width(Length::Fill)
     .align_x(Alignment::Center);
 
-    let item = snora::control(inner)
+    let item = crate::ui::control(inner)
         .width(Length::Fill)
-        .padding(Padding::default().top(10).bottom(10).left(4).right(4))
+        .padding(Padding::default().top(10).bottom(10))
         .on_press(on_press)
         .style(move |t: &Theme, s| nav_item_style(t, s, active));
 
@@ -154,6 +160,7 @@ fn bottom_nav_item<'a>(
     icon: &'a Icon,
     label: String,
     active: bool,
+    portion: u16,
     on_press: Message,
     theme: &Theme,
 ) -> Element<'a, Message> {
@@ -173,8 +180,8 @@ fn bottom_nav_item<'a>(
     .width(Length::Fill)
     .align_x(Alignment::Center);
 
-    let item = snora::control(inner)
-        .width(Length::Fill)
+    let item = crate::ui::control(inner)
+        .width(Length::FillPortion(portion))
         .padding(Padding::default().top(6).bottom(8))
         .on_press(on_press)
         .style(move |t: &Theme, s| nav_item_style(t, s, active));
@@ -182,6 +189,7 @@ fn bottom_nav_item<'a>(
     // The bar on the edge facing the content (the page is above the bottom bar).
     column![bar(active, Length::Fill, Length::Fixed(BAR)), item]
         .spacing(RING_GAP)
+        .width(Length::FillPortion(portion))
         .into()
 }
 
@@ -190,9 +198,12 @@ fn bottom_nav_item<'a>(
 // the edge facing the content. Three cues, so the state is never colour alone.
 // ---------------------------------------------------------------------------
 
-/// The desktop sidebar's width (RFC 034 J22): 112 px, up from 90, so that the Japanese labels
-/// ("カスタマイズ") are one line at 14 px. The bound set by the architect.
-pub(crate) const SIDEBAR_WIDTH: f32 = 112.0;
+/// The desktop sidebar's width (RFC 034 J22, RFC 054 D3): it was 90, then 112, so that the Japanese
+/// labels ("カスタマイズ", 84 px at 14 px) are one line. snora (0.74 on) keeps room for a slash on both
+/// sides of a control that has words, 22 px each (44 px in all), which the label lost: the item now
+/// needs 6 (the ring's room) + 44 + 84 (the longest label) + 7 (the bar and the gap to it) = 141 px,
+/// and the item has no side padding of its own (it had 4 + 4). 144 leaves 3 px.
+pub(crate) const SIDEBAR_WIDTH: f32 = 144.0;
 
 /// Thickness of the accent bar, in pixels.
 const BAR: f32 = 3.0;

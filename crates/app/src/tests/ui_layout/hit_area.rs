@@ -216,10 +216,12 @@ fn p3_reports_a_radio_option_row_that_is_24_px_high() {
         let mark = container(space()).width(20).height(20);
         container(row![mark, text(label)].spacing(8).align_y(iced::Center)).height(height)
     };
-    let group: iced::Element<'_, ()> =
-        snora::control(column![option("low", 24.0), option("high enough", 32.0)])
-            .on_press(())
-            .into();
+    let group: iced::Element<'_, ()> = snora::control(
+        column![option("low", 24.0), option("high enough", 32.0)],
+        snora::LayoutDirection::Ltr,
+    )
+    .on_press(())
+    .into();
     let mut probe = super::support::Probe::new(group, Size::new(300.0, 300.0));
     let seen = probe.walk();
     let (found, groups) = radio_findings(&mut probe, &seen);
